@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/ platforms/",
+    "test": "node --test \"test/**/*.test.mjs\" \"platforms/**/*.test.mjs\"",
     "e2e": "playwright test",
     "build": "node scripts/build.mjs",
     "catalog": "node scripts/build-catalog.mjs",
