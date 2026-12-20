@@ -61,7 +61,7 @@ By hand, it's the same commands. You need [Node.js](https://nodejs.org) 18+ and 
 same network as the TV:
 
 ```sh
-git clone https://github.com/MarkySmarky/lg-tv-app.git && cd lg-tv-app && npm install
+git clone https://github.com/MarkySmarky/live-tv.git && cd live-tv && npm install
 npm run tv -- find                          # lists the TVs on your network
 npm run tv -- doctor <lg|samsung> --tv <ip> # what's missing, and who fixes it
 npm run tv -- install <lg|samsung> --tv <ip>
