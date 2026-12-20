@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Samsung (Tizen) app manifest; build.mjs copies it into dist/samsung/. Never change the ids. -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://family.livetv/LiveTV" version="1.0.0" viewmodes="maximized">
+  <tizen:application id="LiveTVapp1.LiveTV" package="LiveTVapp1" required_version="2.3"/>
+  <tizen:profile name="tv-samsung"/>
+  <name>Live TV</name>
+  <icon src="tizen-icon.png"/>
+  <content src="index.html"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+  <!-- Streams and the channel catalog come from anywhere on the internet, over http and https. -->
+  <access origin="*" subdomains="true"/>
+  <tizen:allow-navigation>*</tizen:allow-navigation>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable"
+                 encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

@@ -1,0 +1,156 @@
+// Countries: your country and pinned ones first, then every country A–Z as round flags.
+// CH+/CH- jump a letter at a time. Categories: every category as a coloured tile.
+(function (App) {
+  'use strict';
+  var UI = App.UI, Nav = App.Nav;
+  var GRID = { cols: 8, tileH: 190, rowGap: 24, colGap: 30, height: 560 };
+  var LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+  function Countries(ctx) {
+    this.ctx = ctx;
+    this.section = 'countries';
+    this.el = UI.el('div', 'screen countries-screen');
+    var header = UI.el('div', 'header');
+    header.appendChild(UI.el('h1', null, 'Countries'));
+    var d = ctx.catalog.data;
+    header.appendChild(UI.el('div', 'count', d.countries.length + ' countries · ' + App.Format.channels(d.channels.length)));
+    this.el.appendChild(header);
+    this.mineWrap = UI.el('div', 'mine');
+    this.el.appendChild(this.mineWrap);
+    this.el.appendChild(UI.el('h2', 'az-title', 'A–Z'));
+    var self = this, sections = ctx.catalog.countrySections(ctx.localCountry);
+    this.az = sections.az;
+    this.names = this.az.map(function (c) { return c.name; });
+    this.grid = new UI.VirtualGrid({
+      items: this.az, cols: GRID.cols, tileH: GRID.tileH, rowGap: GRID.rowGap, colGap: GRID.colGap, height: GRID.height,
+      make: function (c) { return UI.countryTile(c, ctx.store); },
+      ok: function (c) { ctx.openList('country', c.code); },
+      onFocus: function (i) { self.markLetter(i); }
+    });
+    this.grid.el.classList.add('cgrid');
+    this.el.appendChild(this.grid.el);
+    this.strip = UI.el('div', 'az');
+    this.letterEls = {};
+    LETTERS.forEach(function (l) { self.letterEls[l] = self.strip.appendChild(UI.el('div', null, l)); });
+    this.el.appendChild(this.strip);
+    this.inMine = false;
+    this.mi = 0;
+    this.buildMine(sections.mine);
+    if (this.mine.length && this.mine[0].code === ctx.localCountry) this.focusMine(0);
+    else this.focusGrid(0);
+  }
+
+  Countries.prototype.buildMine = function (mine) {
+    var self = this, ctx = this.ctx;
+    this.mine = mine;
+    this.mineWrap.innerHTML = '';
+    this.mineWrap.style.display = mine.length ? '' : 'none';
+    this.mineWrap.appendChild(UI.el('h2', null, 'Yours & pinned'));
+    var track = UI.el('div', 'track');
+    this.mineEls = mine.map(function (c, i) {
+      var t = UI.countryTile(c, ctx.store);
+      t.addEventListener('mouseenter', function () { self.focusMine(i); });
+      t.addEventListener('click', function () { ctx.openList('country', c.code); });
+      return track.appendChild(t);
+    });
+    this.mineWrap.appendChild(track);
+    if (this.inMine) {
+      if (mine.length) this.focusMine(Math.min(this.mi, mine.length - 1)); else this.focusGrid(0);
+    }
+  };
+
+  Countries.prototype.focusMine = function (i) {
+    if (!this.mine.length) return;
+    this.inMine = true;
+    this.grid.blur();
+    if (this.mineEls[this.mi]) this.mineEls[this.mi].classList.remove('focused');
+    this.mi = Math.max(0, i);
+    this.mineEls[this.mi].classList.add('focused');
+    this.markLetter(-1);
+  };
+
+  Countries.prototype.focusGrid = function (i) {
+    this.inMine = false;
+    if (this.mineEls[this.mi]) this.mineEls[this.mi].classList.remove('focused');
+    this.grid.setIndex(i);
+  };
+
+  Countries.prototype.markLetter = function (i) {
+    var on = i >= 0 ? Nav.letterOf(this.names[i]) : '';
+    for (var l in this.letterEls) this.letterEls[l].className = l === on ? 'on' : '';
+  };
+
+  Countries.prototype.current = function () { return this.inMine ? this.mine[this.mi] : this.grid.current(); };
+
+  Countries.prototype.onShow = function () {
+    if (this.inMine) this.focusMine(this.mi); else this.grid.refocus();
+    UI.hints([['OK', 'Open'], ['CH+/CH−', 'Jump letter'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
+  };
+
+  Countries.prototype.togglePin = function () {
+    var c = this.current();
+    if (!c) return;
+    this.ctx.togglePin('country', c.code);
+    var i = this.az.indexOf(c);
+    if (i >= 0) this.grid.refreshTile(i);
+    this.buildMine(this.ctx.catalog.countrySections(this.ctx.localCountry).mine);
+  };
+
+  Countries.prototype.onAction = function (a) {
+    if (a === 'fav') { this.togglePin(); return true; }
+    if (a === 'ok') { var c = this.current(); if (c) this.ctx.openList('country', c.code); return true; }
+    if (this.inMine) {
+      if (a === 'left') { if (this.mi === 0) return false; this.focusMine(this.mi - 1); return true; }
+      if (a === 'right') { if (this.mi < this.mine.length - 1) this.focusMine(this.mi + 1); return true; }
+      if (a === 'down' || a === 'chup' || a === 'chdown') { this.focusGrid(Math.max(0, this.grid.index)); return true; }
+      return a === 'up';
+    }
+    if (a === 'chup' || a === 'chdown') {
+      this.grid.setIndex(Nav.letterJump(this.names, this.grid.index, a === 'chup' ? 'next' : 'prev'));
+      return true;
+    }
+    if (a === 'up' || a === 'down' || a === 'left' || a === 'right') {
+      if (this.grid.move(a)) return true;
+      if (a === 'up' && this.mine.length) { this.focusMine(Math.min(this.mi, this.mine.length - 1)); return true; }
+      return a !== 'left';
+    }
+    return false;
+  };
+
+  // ----- Categories -----
+  function Categories(ctx) {
+    this.ctx = ctx;
+    this.section = 'categories';
+    this.el = UI.el('div', 'screen categories-screen');
+    var header = UI.el('div', 'header');
+    header.appendChild(UI.el('h1', null, 'Categories'));
+    this.items = ctx.catalog.data.categories;
+    header.appendChild(UI.el('div', 'count', this.items.length + ' categories'));
+    this.el.appendChild(header);
+    var store = ctx.store;
+    this.grid = new UI.VirtualGrid({
+      items: this.items, cols: 5, tileH: 150, rowGap: 30, colGap: 30, height: 800,
+      make: function (k, i) { return UI.categoryTile(k, store, i); },
+      ok: function (k) { ctx.openList('category', k.id); }
+    });
+    this.el.appendChild(this.grid.el);
+    this.grid.setIndex(0);
+  }
+
+  Categories.prototype.onShow = function () {
+    this.grid.refocus();
+    UI.hints([['OK', 'Open'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
+  };
+
+  Categories.prototype.onAction = function (a) {
+    var k = this.grid.current();
+    if (a === 'ok') { if (k) this.ctx.openList('category', k.id); return true; }
+    if (a === 'fav') { if (k) { this.ctx.togglePin('category', k.id); this.grid.refreshTile(this.grid.index); } return true; }
+    if (a === 'up' || a === 'down' || a === 'left' || a === 'right') return this.grid.move(a) || a !== 'left';
+    return false;
+  };
+
+  App.Screens = App.Screens || {};
+  App.Screens.Countries = Countries;
+  App.Screens.Categories = Categories;
+})(window.App = window.App || {});

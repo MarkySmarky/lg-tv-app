@@ -1,0 +1,8 @@
+HTTP/1.1 200 OK
+Location: http://192.0.2.20:1280/
+Cache-Control: max-age=1800
+Server: WebOS/4.1.0 UPnP/1.0
+EXT: 
+USN: uuid:00000000-0000-0000-0000-000000000000::upnp:rootdevice
+ST: upnp:rootdevice
+

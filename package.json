@@ -1,0 +1,20 @@
+{
+  "name": "lg-tv-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/ platforms/",
+    "e2e": "playwright test",
+    "build": "node scripts/build.mjs",
+    "catalog": "node scripts/build-catalog.mjs",
+    "serve": "node scripts/build.mjs browser && node scripts/serve.mjs 8080 dist/browser",
+    "tv": "node scripts/tv.mjs",
+    "deploy": "node scripts/tv.mjs install lg",
+    "deploy:samsung": "node scripts/tv.mjs install samsung --tv $SAMSUNG_TV"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@webos-tools/cli": "^3.2.6",
+    "acorn": "^8.19.2"
+  }
+}

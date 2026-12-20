@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.ipk
+test-results/
+playwright-report/
+.cache/
+.superpowers/
+
+# Local working notes (plans, specs, research): not part of the open-source repo
+docs/superpowers/
+docs/design.md
+research_notes/
+reports/
+
+# The channel list is built at install time / on the TV from iptv-org; never committed
+app/data/

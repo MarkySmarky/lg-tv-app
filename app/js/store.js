@@ -1,0 +1,120 @@
+// Preferences kept on the TV: favorites, pinned countries/categories,
+// recently watched, and channels that recently failed to play.
+(function (App) {
+  'use strict';
+  var KEY = 'livetv.v1';
+  var FAILED_TTL = 3 * 24 * 3600 * 1000; // retry "failed" channels normally after 3 days
+  var MIN = 60 * 1000, HOUR = 60 * MIN;
+  // How long a failing stream URL is tried last, by what went wrong.
+  var URL_TTL = { dead: 24 * HOUR, invalid: 24 * HOUR, forbidden: 7 * 24 * HOUR, transient: 30 * MIN, video: 30 * MIN };
+  var MAX_URL_FAILS = 500;
+  var RECENT_MAX = 12;
+
+  // defer(fn): runs fn a little later (default 2 s). Writing localStorage on the TV takes a frame
+  // or more, so the frequent updates made while zapping are written together.
+  function Store(storage, now, defer) {
+    this.storage = storage;
+    this.now = now || function () { return Date.now(); };
+    this.defer = defer || function (fn) { setTimeout(fn, 2000); };
+    this.waiting = false;
+    this.d = { favorites: [], pins: [], recent: [], failed: {}, good: {}, urlFail: {} };
+    var saved = null;
+    try { saved = JSON.parse(storage.getItem(KEY)); } catch (e) { saved = null; }
+    if (saved && typeof saved === 'object') {
+      if (Array.isArray(saved.favorites)) this.d.favorites = saved.favorites;
+      if (Array.isArray(saved.pins)) this.d.pins = saved.pins;
+      if (Array.isArray(saved.recent)) this.d.recent = saved.recent;
+      if (saved.failed && typeof saved.failed === 'object') this.d.failed = saved.failed;
+      if (saved.good && typeof saved.good === 'object') this.d.good = saved.good;
+      if (saved.urlFail && typeof saved.urlFail === 'object') this.d.urlFail = saved.urlFail;
+      this.pruneUrlFails();
+    }
+  }
+
+  // Favorites and pins: written at once (just chosen).
+  Store.prototype.save = function () {
+    this.waiting = false;
+    try { this.storage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { /* storage full: keep in memory */ }
+  };
+
+  // Watching history and stream memory: written a moment later, together.
+  Store.prototype.saveSoon = function () {
+    if (this.waiting) return;
+    this.waiting = true;
+    var self = this;
+    this.defer(function () { self.flush(); });
+  };
+
+  // Write anything waiting now (the app is going away).
+  Store.prototype.flush = function () { if (this.waiting) this.save(); };
+
+  Store.prototype.isFav = function (id) { return this.d.favorites.indexOf(id) !== -1; };
+  Store.prototype.toggleFav = function (id) {
+    var i = this.d.favorites.indexOf(id);
+    if (i === -1) this.d.favorites.push(id); else this.d.favorites.splice(i, 1);
+    this.save();
+    return i === -1;
+  };
+  Store.prototype.favorites = function () { return this.d.favorites.slice(); };
+
+  function pinIndex(pins, type, id) {
+    for (var i = 0; i < pins.length; i++) if (pins[i].type === type && pins[i].id === id) return i;
+    return -1;
+  }
+  Store.prototype.isPinned = function (type, id) { return pinIndex(this.d.pins, type, id) !== -1; };
+  Store.prototype.togglePin = function (type, id) {
+    var i = pinIndex(this.d.pins, type, id);
+    if (i === -1) this.d.pins.push({ type: type, id: id }); else this.d.pins.splice(i, 1);
+    this.save();
+    return i === -1;
+  };
+  Store.prototype.pins = function () { return this.d.pins.slice(); };
+
+  Store.prototype.addRecent = function (id) {
+    var r = this.d.recent.filter(function (x) { return x !== id; });
+    r.unshift(id);
+    this.d.recent = r.slice(0, RECENT_MAX);
+    this.saveSoon();
+  };
+  Store.prototype.recent = function () { return this.d.recent.slice(); };
+
+  Store.prototype.markFailed = function (id) { this.d.failed[id] = this.now(); this.saveSoon(); };
+  Store.prototype.clearFailed = function (id) {
+    if (this.d.failed[id]) { delete this.d.failed[id]; this.saveSoon(); }
+  };
+  Store.prototype.isFailed = function (id) {
+    var t = this.d.failed[id];
+    return !!t && this.now() - t < FAILED_TTL;
+  };
+
+  // ----- which stream URL works, per channel -----
+  Store.prototype.goodUrl = function (chId) { return this.d.good[chId] || null; };
+  Store.prototype.setGoodUrl = function (chId, url) {
+    if (this.d.good[chId] === url && !this.d.urlFail[url]) return;
+    this.d.good[chId] = url;
+    delete this.d.urlFail[url];
+    this.saveSoon();
+  };
+  Store.prototype.urlFailed = function (url, kind) {
+    this.d.urlFail[url] = { k: kind, at: this.now() };
+    for (var id in this.d.good) if (this.d.good[id] === url) delete this.d.good[id];
+    this.pruneUrlFails();
+    this.saveSoon();
+  };
+  Store.prototype.urlFailure = function (url) {
+    var f = this.d.urlFail[url];
+    return f && this.now() - f.at < (URL_TTL[f.k] || 30 * MIN) ? f.k : null;
+  };
+  Store.prototype.pruneUrlFails = function () {
+    var fails = this.d.urlFail, keys = [];
+    for (var u in fails) {
+      if (this.urlFailure(u)) keys.push(u); else delete fails[u];
+    }
+    if (keys.length > MAX_URL_FAILS) {
+      keys.sort(function (a, b) { return fails[a].at - fails[b].at; });
+      keys.slice(0, keys.length - MAX_URL_FAILS).forEach(function (u) { delete fails[u]; });
+    }
+  };
+
+  App.Store = Store;
+})(window.App = window.App || {});

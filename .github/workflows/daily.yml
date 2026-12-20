@@ -1,0 +1,26 @@
+name: daily
+
+# Keeps an LG TV's Developer Mode session alive, so LG doesn't remove the app. Only useful in a repo
+# whose owner set the DEVMODE_TOKEN secret (see README, "Keep Developer Mode alive"); skipped otherwise.
+# (The channel list is not built or published here: each TV downloads it from iptv-org itself.)
+on:
+  schedule:
+    - cron: '17 2 * * *'   # every day, 02:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  renew-devmode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Renew LG Developer Mode session
+        env:
+          TOKEN: ${{ secrets.DEVMODE_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::notice::DEVMODE_TOKEN is not set: nothing to renew"; exit 0; fi
+          RESP="$(curl -sS --fail-with-body --max-time 30 \
+            "https://developer.lge.com/secure/ResetDevModeSession.dev?sessionToken=${TOKEN}")"
+          echo "$RESP" | grep -qi '"result" *: *"success"' || { echo "::error::Renewal not confirmed: $RESP"; exit 1; }
+          echo "Developer Mode session renewed."

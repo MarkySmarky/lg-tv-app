@@ -1,0 +1,41 @@
+// The app must run on old TV browser engines: LG webOS 5 (Chromium 68) and Samsung Tizen 4.0
+// (2018, older still). Node runs newer JavaScript happily, so unit tests alone don't catch a
+// too-new feature; this parses every app script as ES2017 and fails on anything newer
+// (e.g. the \p{L} regex escape, ES2018, which broke opening a country on the Samsung).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse } from 'acorn';
+import { loadApp } from './load-browser.mjs';
+
+const root = new URL('../app/js/', import.meta.url).pathname;
+function scripts(dir) {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? scripts(p) : p.endsWith('.js') ? [p] : [];
+  });
+}
+
+for (const file of scripts(root)) {
+  test(`ES2017 only: ${file.slice(root.length)}`, () => {
+    assert.doesNotThrow(() => parse(readFileSync(file, 'utf8'), { ecmaVersion: 2017, sourceType: 'script' }));
+  });
+}
+
+test('tile initials keep letters and digits of any script, drop punctuation', () => {
+  const { initials } = loadApp(['ui.js']).UI;
+  assert.equal(initials('Kan 11'), 'K1');
+  assert.equal(initials('i24 News'), 'IN');
+  assert.equal(initials('A&E'), 'AE');
+  assert.equal(initials('France 24 (English)'), 'F2');
+  assert.equal(initials('כאן 11'), 'כ1');
+  assert.equal(initials('Первый канал'), 'ПК');
+  assert.equal(initials('!!!'), '?');
+});
+
+test('index.html has no inline script (Samsung only runs scripts from files)', () => {
+  const html = readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, 'inline <script> block');
+  assert.doesNotMatch(html, /\son[a-z]+=/i, 'inline event handler attribute');
+});

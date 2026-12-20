@@ -1,0 +1,349 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadApp, memoryStorage } from './load-browser.mjs';
+
+const App = loadApp(['keys.js', 'nav.js', 'store.js', 'catalog.js', 'format.js'], { platform: 'lg' });
+// Values from the sandbox have its own Array/Object prototypes: compare as plain JSON.
+// The app writes watching history a moment later (a timer); these tests have no timers, so unless
+// a test passes its own, the store writes at once.
+const LaterStore = App.Store;
+App.Store = function (storage, now, defer) { return new LaterStore(storage, now, defer || ((fn) => fn())); };
+const same = (actual, expected, msg) => assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected, msg);
+
+// ---------- keys ----------
+test('remote keys map to actions', () => {
+  const a = (keyCode, inInput) => App.Keys.actionFor({ keyCode }, inInput);
+  assert.equal(a(461), 'back');
+  assert.equal(a(33), 'chup');
+  assert.equal(a(34), 'chdown');
+  assert.equal(a(405), 'fav');
+  assert.equal(a(65), null);
+});
+
+test('every brand: arrows and OK are shared, and its own keys map through', () => {
+  for (const platform of ['lg', 'samsung', 'browser']) {
+    const A = loadApp(['keys.js'], { platform });
+    assert.equal(A.Keys.actionFor({ keyCode: 37 }), 'left', platform);
+    assert.equal(A.Keys.actionFor({ keyCode: 13 }), 'ok', platform);
+    const [code, action] = Object.entries(A.Platform.keys)[0];
+    assert.equal(A.Keys.actionFor({ keyCode: Number(code) }), action, platform);
+  }
+});
+
+test('desktop: typing y or b in the search box types letters (not favorite/blue)', () => {
+  const A = loadApp(['keys.js'], { platform: 'browser' });
+  assert.equal(A.Keys.actionFor({ keyCode: 89 }, true), null);
+  assert.equal(A.Keys.actionFor({ keyCode: 66 }, true), null);
+  assert.equal(A.Keys.actionFor({ keyCode: 89 }), 'fav');
+});
+
+test('typing in a text field only lets up/down/ok/back escape', () => {
+  const a = (keyCode) => App.Keys.actionFor({ keyCode }, true);
+  assert.equal(a(89), null, "'y' is a letter while typing");
+  assert.equal(a(37), null, 'left moves the text cursor');
+  assert.equal(a(40), 'down');
+  assert.equal(a(13), 'ok');
+});
+
+// ---------- grid navigation (10 items, 4 columns) ----------
+// 0 1 2 3
+// 4 5 6 7
+// 8 9
+test('gridMove handles edges and a short last row', () => {
+  const g = (i, d) => App.Nav.gridMove(i, 10, 4, d);
+  assert.equal(g(0, 'left'), -1);
+  assert.equal(g(0, 'up'), -1);
+  assert.equal(g(3, 'right'), -1);
+  assert.equal(g(9, 'right'), -1);
+  assert.equal(g(5, 'down'), 9);
+  assert.equal(g(7, 'down'), 9, 'down into a short last row clamps to last item');
+  assert.equal(g(9, 'down'), -1);
+  assert.equal(g(9, 'up'), 5);
+  assert.equal(App.Nav.gridMove(0, 0, 4, 'down'), -1, 'empty grid');
+});
+
+// ---------- rows navigation ----------
+test('rowsMove skips empty rows and remembers column per row', () => {
+  const lengths = [1, 0, 5, 3];
+  const mem = [0, 0, 4, 1];
+  same(App.Nav.rowsMove({ r: 0, c: 0 }, lengths, mem, 'down'), { r: 2, c: 4 });
+  same(App.Nav.rowsMove({ r: 2, c: 4 }, lengths, mem, 'down'), { r: 3, c: 1 });
+  same(App.Nav.rowsMove({ r: 2, c: 4 }, lengths, mem, 'up'), { r: 0, c: 0 });
+  assert.equal(App.Nav.rowsMove({ r: 3, c: 1 }, lengths, mem, 'down'), null);
+  assert.equal(App.Nav.rowsMove({ r: 2, c: 4 }, lengths, mem, 'right'), null);
+  same(App.Nav.rowsMove({ r: 2, c: 4 }, lengths, mem, 'left'), { r: 2, c: 3 });
+});
+
+// ---------- store ----------
+test('favorites and pins toggle and persist', () => {
+  const storage = memoryStorage();
+  const s = new App.Store(storage);
+  assert.equal(s.toggleFav('a'), true);
+  assert.equal(s.toggleFav('b'), true);
+  assert.equal(s.togglePin('country', 'IL'), true);
+  const s2 = new App.Store(storage);
+  same(s2.favorites(), ['a', 'b']);
+  assert.equal(s2.isPinned('country', 'IL'), true);
+  assert.equal(s2.isPinned('category', 'IL'), false);
+  assert.equal(s2.toggleFav('a'), false);
+  assert.equal(s2.togglePin('country', 'IL'), false);
+  same(new App.Store(storage).favorites(), ['b']);
+});
+
+test('recent is most-recent-first, de-duplicated and capped', () => {
+  const s = new App.Store(memoryStorage());
+  for (let i = 0; i < 15; i++) s.addRecent('c' + i);
+  s.addRecent('c5');
+  const r = s.recent();
+  assert.equal(r.length, 12);
+  assert.equal(r[0], 'c5');
+  assert.equal(r.filter((x) => x === 'c5').length, 1);
+});
+
+test('failed channels expire after 3 days', () => {
+  let now = 1_000_000;
+  const s = new App.Store(memoryStorage(), () => now);
+  s.markFailed('x');
+  assert.equal(s.isFailed('x'), true);
+  now += 3 * 24 * 3600 * 1000 + 1;
+  assert.equal(s.isFailed('x'), false);
+  s.markFailed('y');
+  s.clearFailed('y');
+  assert.equal(s.isFailed('y'), false);
+});
+
+test('corrupt storage does not crash the app', () => {
+  const s = new App.Store(memoryStorage({ 'livetv.v1': '{not json' }));
+  same(s.favorites(), []);
+});
+
+// ---------- catalog ----------
+const data = {
+  updated: 'x',
+  countries: [
+    { code: 'IL', name: 'Israel', flag: '', count: 2 },
+    { code: 'US', name: 'United States', flag: '', count: 3 },
+  ],
+  categories: [{ id: 'news', name: 'News', count: 3 }],
+  channels: [
+    { id: 'i24.il', n: 'i24 News', c: 'IL', k: ['news'], l: '', s: [{ u: 'https://a', q: '' }] },
+    { id: 'kan.il', n: 'Kan 11', c: 'IL', k: ['news'], l: '', s: [{ u: 'https://b', q: '' }] },
+    { id: 'abc.us', n: 'ABC News', c: 'US', k: ['news'], l: '', s: [{ u: 'https://c', q: '' }] },
+    { id: 'kids.us', n: 'Kidz', c: 'US', k: [], l: '', s: [{ u: 'https://d', q: '' }] },
+    { id: 'news12.us', n: 'News 12', c: 'US', k: [], l: '', s: [{ u: 'https://e', q: '' }] },
+  ],
+};
+
+test('lists by country/category with failed channels last', () => {
+  const store = new App.Store(memoryStorage());
+  const cat = new App.Catalog(data, store);
+  store.markFailed('i24.il');
+  same(cat.listFor('country', 'IL').map((c) => c.id), ['kan.il', 'i24.il']);
+  same(cat.listFor('category', 'news').map((c) => c.id), ['kan.il', 'abc.us', 'i24.il']);
+  same(cat.listFor('country', 'ZZ'), []);
+});
+
+test('favorites list skips ids that vanished from the catalog', () => {
+  const store = new App.Store(memoryStorage());
+  store.toggleFav('kan.il');
+  store.toggleFav('gone.xx');
+  const cat = new App.Catalog(data, store);
+  same(cat.listFor('favorites').map((c) => c.id), ['kan.il']);
+});
+
+test('countries sorted by size with the local country first', () => {
+  const cat = new App.Catalog(data, new App.Store(memoryStorage()));
+  same(cat.countriesByPopularity().map((c) => c.code), ['US', 'IL']);
+  same(cat.countriesByPopularity('IL').map((c) => c.code), ['IL', 'US']);
+  same(cat.countriesByPopularity('ZZ').map((c) => c.code), ['US', 'IL']);
+});
+
+test('search ranks prefix matches first and is case-insensitive', () => {
+  const cat = new App.Catalog(data, new App.Store(memoryStorage()));
+  same(cat.search('NEWS').map((c) => c.id), ['news12.us', 'i24.il', 'abc.us']);
+  same(cat.search('  '), []);
+});
+
+test('isValidCatalog rejects empty/broken data', () => {
+  assert.equal(App.isValidCatalog(data), true);
+  assert.equal(App.isValidCatalog(null), false);
+  assert.equal(App.isValidCatalog({ channels: [] }), false);
+});
+
+// ---------- redesign helpers ----------
+test('letterJump moves between letter groups', () => {
+  const names = ['Albania', 'Austria', 'Belgium', 'Brazil', 'Chile'];
+  assert.equal(App.Nav.letterJump(names, 0, 'next'), 2);
+  assert.equal(App.Nav.letterJump(names, 3, 'next'), 4);
+  assert.equal(App.Nav.letterJump(names, 4, 'next'), 4);
+  assert.equal(App.Nav.letterJump(names, 4, 'prev'), 2);
+  assert.equal(App.Nav.letterJump(names, 1, 'prev'), 0);
+  assert.equal(App.Nav.letterJump(names, 0, 'prev'), 0);
+});
+
+test('countrySections puts mine first and lists all A–Z', () => {
+  const store = new App.Store(memoryStorage());
+  store.togglePin('country', 'US');
+  store.togglePin('category', 'news');
+  store.togglePin('country', 'IL');
+  store.togglePin('country', 'ZZ'); // no longer in the catalog: skipped
+  const cat = new App.Catalog(data, store);
+  const s = cat.countrySections('IL');
+  same(s.mine.map((c) => c.code), ['IL', 'US']);
+  same(s.az.map((c) => c.name), ['Israel', 'United States']);
+  same(cat.countrySections('').mine.map((c) => c.code), ['US', 'IL']);
+});
+
+test('searchAll finds countries, categories and channels', () => {
+  const cat = new App.Catalog(data, new App.Store(memoryStorage()));
+  const r = cat.searchAll('is');
+  same(r.countries.map((c) => c.code), ['IL']);
+  same(cat.searchAll('STATES').countries.map((c) => c.code), ['US']);
+  const n = cat.searchAll('new');
+  same(n.categories.map((c) => c.id), ['news']);
+  same(n.channels.map((c) => c.id), ['news12.us', 'i24.il', 'abc.us']);
+  same(cat.searchAll(' '), { countries: [], categories: [], channels: [] });
+});
+
+test('greeting by hour', () => {
+  assert.equal(App.Format.greeting(7), 'Good morning');
+  assert.equal(App.Format.greeting(5), 'Good morning');
+  assert.equal(App.Format.greeting(12), 'Good afternoon');
+  assert.equal(App.Format.greeting(17), 'Good afternoon');
+  assert.equal(App.Format.greeting(21), 'Good evening');
+  assert.equal(App.Format.greeting(3), 'Good evening');
+});
+
+test('quality label from picture height', () => {
+  assert.equal(App.Format.quality(2160), '4K');
+  assert.equal(App.Format.quality(1080), 'HD 1080p');
+  assert.equal(App.Format.quality(720), 'HD 720p');
+  assert.equal(App.Format.quality(480), 'SD');
+  assert.equal(App.Format.quality(0), '');
+  assert.equal(App.Format.quality(undefined), '');
+});
+
+test('category icons', () => {
+  assert.equal(App.Format.categoryIcon('news'), '📰');
+  assert.equal(App.Format.categoryIcon('kids'), '🧸');
+  assert.equal(App.Format.categoryIcon('nope'), '📺');
+});
+
+test('flag images use the flag service codes (UK is gb)', () => {
+  const UIApp = loadApp(['format.js', 'ui.js']);
+  assert.equal(UIApp.UI.flagUrl('UK'), 'https://flagcdn.com/w160/gb.png');
+  assert.equal(UIApp.UI.flagUrl('IL'), 'https://flagcdn.com/w160/il.png');
+});
+
+test('channel counts read naturally', () => {
+  assert.equal(App.Format.channels(1), '1 channel');
+  assert.equal(App.Format.channels(3), '3 channels');
+  assert.equal(App.Format.channels(9993), '9,993 channels');
+});
+
+test('stream memory: the URL that worked per channel survives a restart', () => {
+  const storage = memoryStorage();
+  const s = new App.Store(storage);
+  assert.equal(s.goodUrl('kan'), null);
+  s.setGoodUrl('kan', 'https://k/2.m3u8');
+  assert.equal(new App.Store(storage).goodUrl('kan'), 'https://k/2.m3u8');
+});
+
+test('stream memory: failures expire by kind', () => {
+  let t = 0;
+  const storage = memoryStorage();
+  const s = new App.Store(storage, () => t);
+  s.urlFailed('https://x/dead', 'dead');
+  s.urlFailed('https://x/geo', 'forbidden');
+  s.urlFailed('https://x/slow', 'transient');
+  s.urlFailed('https://x/vid', 'video');
+  t = 29 * 60 * 1000;
+  assert.equal(s.urlFailure('https://x/slow'), 'transient');
+  t = 31 * 60 * 1000;
+  assert.equal(s.urlFailure('https://x/slow'), null);
+  assert.equal(s.urlFailure('https://x/vid'), null);
+  assert.equal(s.urlFailure('https://x/dead'), 'dead');
+  t = 25 * 3600 * 1000;
+  assert.equal(s.urlFailure('https://x/dead'), null);
+  assert.equal(s.urlFailure('https://x/geo'), 'forbidden');
+  t = 8 * 24 * 3600 * 1000;
+  assert.equal(s.urlFailure('https://x/geo'), null);
+  assert.equal(new App.Store(storage, () => t).urlFailure('https://x/geo'), null);
+});
+
+test('stream memory: a URL that fails stops being the good one; one that plays is forgiven', () => {
+  const s = new App.Store(memoryStorage());
+  s.setGoodUrl('kan', 'https://k/1.m3u8');
+  s.urlFailed('https://k/1.m3u8', 'video');
+  assert.equal(s.goodUrl('kan'), null);
+  s.setGoodUrl('kan', 'https://k/1.m3u8');
+  assert.equal(s.urlFailure('https://k/1.m3u8'), null);
+});
+
+test('stream memory: expired entries are dropped when the app starts', () => {
+  let t = 0;
+  const storage = memoryStorage();
+  const s = new App.Store(storage, () => t);
+  s.urlFailed('https://x/slow', 'transient');
+  t = 3600 * 1000;
+  new App.Store(storage, () => t).setGoodUrl('a', 'https://a');
+  assert.ok(!storage.dump()['livetv.v1'].includes('x/slow'));
+});
+
+test('off-air wording says why', () => {
+  const ch = (s) => ({ n: 'Kan 11', s });
+  const one = [{ u: 'a' }], two = [{ u: 'a' }, { u: 'b' }];
+  same(App.Format.offAir('geo', ch(one), 'Israel'), { msg: "Kan 11 isn't available in your country", note: 'Its broadcaster only allows viewers in Israel.' });
+  same(App.Format.offAir('geo', ch(one), ''), { msg: "Kan 11 isn't available in your country", note: 'Its broadcaster only allows viewers in some countries.' });
+  same(App.Format.offAir('gone', ch([{ u: 'a', n: 1 }]), 'Israel'), { msg: 'Kan 11 is off-air right now', note: "It doesn't broadcast around the clock. Try again later." });
+  same(App.Format.offAir('gone', ch(one), 'Israel'), { msg: 'Kan 11 is off-air right now', note: 'Its streams have stopped. Free channels come and go; it may be back later.' });
+  same(App.Format.offAir('down', ch(two), 'Israel'), { msg: "Kan 11 isn't responding right now", note: 'We tried all 2 sources. It may be a passing problem; try again in a minute.' });
+  same(App.Format.offAir(undefined, ch(one), ''), { msg: "Kan 11 isn't responding right now", note: 'We tried its only source. It may be a passing problem; try again in a minute.' });
+  assert.equal(App.Format.offAirShort('geo'), 'Not available in your country');
+  assert.equal(App.Format.offAirShort('gone'), 'Off-air right now');
+  assert.equal(App.Format.offAirShort('down'), 'Not responding right now');
+});
+
+test("keyboard 'b' stands in for the Blue button (desktop)", () => {
+  assert.equal(App.Keys.actionFor({ keyCode: 406 }, false), 'blue', 'LG Blue');
+  const Desk = loadApp(['keys.js'], { platform: 'browser' });
+  assert.equal(Desk.Keys.actionFor({ keyCode: 66 }, false), 'blue');
+  assert.equal(Desk.Keys.actionFor({ keyCode: 66 }, true), null);
+});
+
+// ----- 2026-12-19 speed: no storage writes on every move -----
+function countingStorage() {
+  const storage = memoryStorage(), set = storage.setItem;
+  storage.writes = 0;
+  storage.setItem = (k, v) => { storage.writes++; set(k, v); };
+  return storage;
+}
+
+test('store: watching history is saved in one write a moment later; favorites and pins at once', () => {
+  const storage = countingStorage(), later = [];
+  const s = new App.Store(storage, () => 1000, (fn) => later.push(fn));
+  s.addRecent('a');
+  s.setGoodUrl('a', 'https://u');
+  s.urlFailed('https://x', 'dead');
+  s.markFailed('b');
+  assert.equal(storage.writes, 0);
+  assert.equal(later.length, 1, 'one write scheduled');
+  later[0]();
+  assert.equal(storage.writes, 1);
+  same(new App.Store(storage).recent(), ['a']);
+  s.toggleFav('c');
+  s.togglePin('country', 'IL');
+  assert.equal(storage.writes, 3, 'favorites and pins are saved at once');
+});
+
+test('store: flush writes what is waiting (the app is closing), and only then', () => {
+  const storage = countingStorage();
+  const s = new App.Store(storage, () => 1000, () => {});
+  s.flush();
+  assert.equal(storage.writes, 0, 'nothing waiting');
+  s.addRecent('a');
+  s.flush();
+  s.flush();
+  assert.equal(storage.writes, 1);
+  same(new App.Store(storage).recent(), ['a']);
+});

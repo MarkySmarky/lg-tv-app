@@ -1,0 +1,9 @@
+{
+  "name": "Samsung",
+  "os": "Tizen",
+  "minVersion": "4.0",
+  "engine": "Chromium 56 era",
+  "testedModels": ["2018 model (Tizen 4.0)"],
+  "package": "wgt",
+  "status": "supported"
+}

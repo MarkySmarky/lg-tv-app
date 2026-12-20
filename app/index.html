@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Live TV</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- The one <video>, behind the screens; App.Tuner moves it between the preview box and full screen. -->
+  <div id="video-layer"><video id="video" playsinline></video></div>
+  <div id="app"></div>
+  <div id="menu"></div>
+  <div id="splash"><img src="largeIcon.png" alt=""><div class="spinner big"></div><div class="splash-text">Loading channels…</div></div>
+  <div id="hints"></div>
+  <div id="toast"></div>
+  <!-- Classic scripts (not ES modules): module scripts don't load from file:// on webOS. -->
+  <script src="js/config.js"></script>
+  <script src="js/keys.js"></script>
+  <script src="js/platform.js"></script>  <!-- the TV brand's adapter, put here by scripts/build.mjs -->
+  <script src="js/nav.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/catalog-build.js"></script>
+  <script src="js/catalog-source.js"></script>
+  <script src="js/format.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/diag.js"></script>
+  <script src="js/probe.js"></script>
+  <script src="js/tuner.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/screens/home.js"></script>
+  <script src="js/screens/list.js"></script>
+  <script src="js/screens/countries.js"></script>
+  <script src="js/screens/search.js"></script>
+  <script src="js/screens/player.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

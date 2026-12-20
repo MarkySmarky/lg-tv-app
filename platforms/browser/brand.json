@@ -1,0 +1,7 @@
+{
+  "name": "Desktop browser",
+  "os": "any",
+  "minVersion": "-",
+  "testedModels": [],
+  "status": "dev"
+}

@@ -1,0 +1,104 @@
+// The channel list comes straight from iptv-org, built on the TV in a background worker.
+import { test, expect } from './fixtures.mjs';
+
+// A tiny iptv-org API: one fresh channel.
+const RAW = {
+  channels: [{ id: 'fresh.il', name: 'Fresh TV', country: 'IL', categories: ['news'], is_nsfw: false, closed: null }],
+  streams: [{ channel: 'fresh.il', url: 'https://s/fresh-ok.m3u8', quality: '720p', labels: [] }],
+  logos: [], countries: [{ code: 'IL', name: 'Israel', flag: '' }], categories: [{ id: 'news', name: 'News' }], blocklist: [],
+};
+async function iptvOrg(page) {
+  const asked = [];
+  await page.route('https://iptv-org.github.io/api/*.json', (r) => {
+    const f = r.request().url().split('/').pop().replace('.json', '');
+    asked.push(f);
+    return r.fulfill({ json: RAW[f], headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  return asked;
+}
+// The list the TV remembers, from its IndexedDB (null when none).
+const cached = (page) => page.evaluate(() => new Promise((resolve) => {
+  const r = indexedDB.open('livetv', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => {
+    const g = r.result.transaction('kv').objectStore('kv').get('livetv.catalog');
+    g.onsuccess = () => { r.result.close(); resolve(g.result ? JSON.parse(g.result) : null); };
+  };
+}));
+// What the TV does when the person switches to another app (and back).
+const setHidden = (page, hidden) => page.evaluate((h) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, hidden);
+
+test('with no list in the package, the TV builds one from iptv-org', async ({ page }) => {
+  await iptvOrg(page);
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' }));
+  await page.goto('/');
+  await expect(page.locator('.row h2').first()).toHaveText('Countries', { timeout: 10000 });
+  await expect(page.locator('.screen:visible')).toContainText('Israel');
+  expect((await cached(page)).channels.map((c) => c.n)).toEqual(['Fresh TV']);
+});
+
+test('an old list is refreshed from iptv-org in the background and remembered', async ({ page }) => {
+  const asked = await iptvOrg(page);
+  const workers = [];
+  page.on('worker', (w) => workers.push(w));
+  await page.goto('/');                                   // the packaged list is from 2026-01-01: stale
+  await expect.poll(async () => (await cached(page)) && (await cached(page)).channels.length, { timeout: 10000 }).toBe(1);
+  expect(asked.sort()).toEqual(['blocklist', 'categories', 'channels', 'countries', 'logos', 'streams']);
+  expect(workers.length).toBe(1);                        // built off the screen's thread
+});
+
+test('the remembered list is used on the next launch, without asking iptv-org again', async ({ page }) => {
+  const asked = await iptvOrg(page);
+  await page.goto('/');
+  await expect.poll(async () => !!(await cached(page)), { timeout: 10000 }).toBe(true);
+  asked.length = 0;
+  await page.reload();
+  await expect(page.locator('.screen:visible h1')).toHaveText(/^Good /);
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);                              // fresh (just built): no new download
+});
+
+test('a refreshed list waits until the app is out of sight, so the screen never jumps', async ({ page }) => {
+  await iptvOrg(page);
+  await page.goto('/');                                   // packaged list: Israel, France, …
+  await expect.poll(async () => !!(await cached(page)), { timeout: 10000 }).toBe(true);
+  await page.waitForTimeout(200);
+  await expect(page.locator('.screen:visible')).toContainText('France');   // still the list on screen
+  await setHidden(page, true);
+  await setHidden(page, false);
+  await expect(page.locator('.screen:visible')).not.toContainText('France'); // fresh list: Israel only
+  await expect(page.locator('.screen:visible')).toContainText('Israel');
+});
+
+test('a list an earlier version left in localStorage is removed (it crowded out favorites)', async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('livetv.catalog', 'x'.repeat(1000)); } });
+  await page.goto('/');
+  await expect(page.locator('.screen:visible h1')).toHaveText(/^Good /);
+  expect(await page.evaluate(() => localStorage.getItem('livetv.catalog'))).toBe(null);
+});
+
+// First launch with no list anywhere and iptv-org out of reach (TV offline): never a dead end.
+async function firstLaunchOffline(page) {
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' }));
+  await page.goto('/');                                    // iptv-org is unreachable (fixtures)
+  await expect(page.locator('#splash')).toContainText('Press OK to try again', { timeout: 10000 });
+}
+
+test('first launch offline: OK tries again once the TV is online', async ({ page }) => {
+  await firstLaunchOffline(page);
+  await iptvOrg(page);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.screen:visible')).toContainText('Israel', { timeout: 10000 });
+  await expect(page.locator('#splash')).toBeHidden();
+});
+
+test('first launch offline: coming back to the app tries again', async ({ page }) => {
+  await firstLaunchOffline(page);
+  await iptvOrg(page);
+  await setHidden(page, true);
+  await setHidden(page, false);
+  await expect(page.locator('.screen:visible')).toContainText('Israel', { timeout: 10000 });
+});

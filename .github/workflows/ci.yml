@@ -1,0 +1,39 @@
+name: ci
+
+# Every pull request and every push to main: unit + contract tests, a build of every TV brand,
+# and the Playwright tests that drive the app with the keyboard as the remote.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit, contract and installer tests
+        run: npm test
+      - name: Build every brand
+        run: |
+          for b in $(ls platforms); do
+            [ -d "platforms/$b" ] && node scripts/build.mjs "$b"
+          done
+      - run: npx playwright install --with-deps chromium
+      - name: End-to-end (Playwright)
+        run: npm run e2e
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/

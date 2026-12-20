@@ -1,0 +1,22 @@
+// Edit here to change where the app looks for channel data.
+(function (App) {
+  'use strict';
+  App.config = {
+    // The list packaged with the app (made on the installer's computer; not kept in the repo).
+    localCatalog: 'data/catalog.json',
+    // The TV builds a fresh list from iptv-org's public API itself (js/catalog-source.js).
+    iptvApi: 'https://iptv-org.github.io/api/',
+    maxAgeHours: 12,       // refresh the list when it is older than this
+    minChannels: 1000,     // a smaller result means iptv-org had a bad moment: keep the current list
+    refreshDelayMs: 8000,  // let the app settle before downloading
+    useWorker: true,       // build in a background worker so the screen never freezes
+    // Two-letter code to put first in Countries; empty = guess from the TV's language setting.
+    homeCountry: '',
+    // Playback timings (ms): source start timeout, guide preview delay, stall badge delay, stuck limit.
+    startTimeout: 12000,
+    previewDelay: 250,   // short enough to feel instant, long enough that holding ▲▼ doesn't tune every row
+    stallDelay: 600,
+    stuckMs: 10000,
+    liveOffset: 16    // seconds behind live: room for the TV to buffer ahead
+  };
+})(window.App = window.App || {});

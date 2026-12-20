@@ -1,0 +1,49 @@
+// Small text helpers shared by the screens.
+(function (App) {
+  'use strict';
+  var ICONS = {
+    news: '📰', sports: '⚽', kids: '🧸', movies: '🎬', music: '🎵', documentary: '🌿', animation: '🎨',
+    auto: '🚗', business: '💼', classic: '📼', comedy: '😂', cooking: '🍳', culture: '🎭', education: '🎓',
+    entertainment: '⭐', family: '👪', general: '📺', interactive: '🎮', legislative: '🏛', lifestyle: '🌸',
+    outdoor: '🏕', public: '📡', relax: '🧘', religious: '🕊', science: '🔬', series: '🎞', shop: '🛍',
+    travel: '✈️', weather: '⛅'
+  };
+  function greeting(hour) {
+    if (hour >= 5 && hour <= 11) return 'Good morning';
+    if (hour >= 12 && hour <= 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+  function quality(height) {
+    if (!height) return '';
+    if (height >= 2160) return '4K';
+    if (height >= 1080) return 'HD 1080p';
+    if (height >= 720) return 'HD 720p';
+    return 'SD';
+  }
+  function categoryIcon(id) { return ICONS[id] || '📺'; }
+  // "1 channel", "3 channels", "9,993 channels".
+  function channels(n) { return n.toLocaleString('en') + (n === 1 ? ' channel' : ' channels'); }
+
+  // Why a channel can't be watched, in words. reason: geo | gone | down (from the tuner).
+  function offAir(reason, ch, countryName) {
+    var n = ch.n;
+    if (reason === 'geo') {
+      return { msg: n + " isn't available in your country",
+        note: 'Its broadcaster only allows viewers in ' + (countryName || 'some countries') + '.' };
+    }
+    if (reason === 'gone') {
+      var partTime = ch.s.some(function (s) { return s.n; });
+      return { msg: n + ' is off-air right now',
+        note: partTime ? "It doesn't broadcast around the clock. Try again later."
+          : 'Its streams have stopped. Free channels come and go; it may be back later.' };
+    }
+    return { msg: n + " isn't responding right now",
+      note: (ch.s.length > 1 ? 'We tried all ' + ch.s.length + ' sources.' : 'We tried its only source.') +
+        ' It may be a passing problem; try again in a minute.' };
+  }
+  var SHORT = { geo: 'Not available in your country', gone: 'Off-air right now' };
+  function offAirShort(reason) { return SHORT[reason] || 'Not responding right now'; }
+
+  App.Format = { greeting: greeting, quality: quality, categoryIcon: categoryIcon, channels: channels,
+    offAir: offAir, offAirShort: offAirShort };
+})(window.App = window.App || {});

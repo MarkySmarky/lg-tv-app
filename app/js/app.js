@@ -1,0 +1,220 @@
+// App shell: screen stack, remote-key dispatch, Back/exit behaviour, catalog loading.
+(function (App) {
+  'use strict';
+  var UI = App.UI, S = App.Screens;
+  var stack = [];
+  var root, ctx, menu, lastBack = 0;
+
+  function top() { return stack[stack.length - 1]; }
+
+  function push(screen) {
+    var t = top();
+    if (t) { if (t.onHide) t.onHide(); t.el.style.display = 'none'; }
+    stack.push(screen);
+    root.appendChild(screen.el);
+    syncMenu();
+    if (screen.onShow) screen.onShow();
+  }
+
+  // The strip shows on every screen but the player, highlighting the screen's own section.
+  function syncMenu() {
+    var t = top();
+    if (menu && t) menu.setSection(t.section || null, !t.fullscreen);
+  }
+
+  // Menu choice: back to Home, then open that section on top of it.
+  function goSection(name) {
+    while (stack.length > 1) pop();
+    if (name === 'search') ctx.openSearch();
+    else if (name === 'favorites') ctx.openList('favorites');
+    else if (name === 'countries') ctx.openCountries();
+    else if (name === 'categories') ctx.openCategories();
+  }
+
+  function pop() {
+    var s = stack.pop();
+    if (s.destroy) s.destroy();
+    root.removeChild(s.el);
+    var t = top();
+    t.el.style.display = '';
+    syncMenu();
+    if (t.onShow) t.onShow();
+  }
+
+  function exitApp() {
+    if (Date.now() - lastBack < 2500) { App.Platform.exit(window); return; }
+    lastBack = Date.now();
+    UI.toast('Press Back again to exit');
+  }
+
+  function onKey(e) {
+    var active = document.activeElement;
+    var inInput = !!active && active.tagName === 'INPUT';
+    var a = App.Keys.actionFor(e, inInput);
+    if (!a) return;
+    if (!top()) { // still starting: only "try again" and leaving make sense
+      e.preventDefault();
+      if (a === 'ok' && failed) start(); else if (a === 'back') exitApp();
+      return;
+    }
+    e.preventDefault();
+    if (menu.isOpen) { menu.onAction(a); return; }
+    if (top().onAction(a)) return;
+    if (a === 'left' && !top().fullscreen) { menu.open(top().section); return; }
+    if (a === 'back') { if (stack.length > 1) pop(); else exitApp(); }
+  }
+
+  function localCountry() {
+    if (App.config.homeCountry) return App.config.homeCountry;
+    var m = /-([A-Za-z]{2})$/.exec(navigator.language || '');
+    return m ? m[1].toUpperCase() : '';
+  }
+
+  function setCatalog(data) {
+    ctx.catalog = new App.Catalog(data, ctx.store);
+  }
+
+  // The channel list: the one remembered on the TV (or the packaged one) shows at once; when it is
+  // older than maxAgeHours the TV builds a fresh one from iptv-org in a background worker and
+  // remembers it. Reading a 2.6 MB list takes the TV about half a second, so a fresh list is put
+  // on screen only when nobody is looking: while the app is hidden, or at the next launch.
+  var Src = App.CatalogSource, building = null, waiting = null, newestDate = '';
+  var starting = false, failed = false;
+
+  function cache() { return Src.idbCache(window.indexedDB); }
+
+  function workerKit() {
+    if (!App.config.useWorker || typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
+      return Promise.resolve(null);
+    }
+    return App.loadText('js/catalog-build.js').then(function (script) {
+      return { Worker: Worker, Blob: Blob, URL: URL, script: script };
+    }).catch(function () { return null; });
+  }
+
+  // → Promise<{ json, channels, updated }>, remembered on the TV. One build at a time.
+  function buildFromIptv() {
+    if (!building) {
+      building = workerKit().then(function (kit) {
+        return Src.build({
+          api: App.config.iptvApi, minChannels: App.config.minChannels, worker: kit,
+          load: function (url) { return App.loadJson(url, 120000); }
+        });
+      }).then(function (r) {
+        newestDate = r.updated;
+        return cache().put(r.json).then(function () { building = null; return r; });
+      }, function (err) { building = null; throw err; });
+    }
+    return building;
+  }
+
+  function applyWaiting() {
+    if (!waiting) return;
+    var c = Src.parse(waiting);
+    waiting = null;
+    if (!c) return;
+    setCatalog(c);
+    if (stack.length === 1) top().onShow(); // refresh Home in place
+  }
+
+  function maybeRefresh() {
+    if (!stack.length) { if (failed) start(); return; } // the first list never came: try again
+    if (building || !Src.isStale({ updated: newestDate }, Date.now(), App.config.maxAgeHours * 3600e3)) return;
+    buildFromIptv().then(function (r) {
+      waiting = r.json;
+      if (document.hidden) applyWaiting();
+    }).catch(function (err) { console.warn('Channel list not refreshed:', err.message); });
+  }
+
+  function boot() {
+    root = document.getElementById('app');
+    var store = new App.Store(window.localStorage), probe = new App.Probe(), diag = new App.Diag(window.localStorage);
+    ctx = {
+      // The tuner checks a channel's URLs first (probe), remembers which one works (store) and
+      // logs what it decided (diag; read it in the web inspector with App.ctx.diag.dump()).
+      tuner: new App.Tuner(document.getElementById('video'), { probe: probe, memory: store, log: function (e) { diag.log(e); } }),
+      store: store,
+      probe: probe,
+      diag: diag,
+      // Check these channels' URLs in the background, so tuning to them starts on a live one.
+      warm: function (channels) {
+        var urls = [];
+        channels.forEach(function (ch) { if (ch) ch.s.forEach(function (st) { urls.push(st.u); }); });
+        probe.warm(urls, App.config.probeMs || 4000);
+      },
+      catalog: null,
+      localCountry: localCountry(),
+      // onReturn(index): called when the player closes, so a guide list can keep the stream going.
+      play: function (list, i, onReturn, title) { push(new S.Player(ctx, list, i, onReturn, title)); },
+      openList: function (type, id) { push(new S.ChannelList(ctx, type, id)); },
+      openCountries: function () { push(new S.Countries(ctx)); },
+      openCategories: function () { push(new S.Categories(ctx)); },
+      goSection: function (name) { goSection(name); },
+      back: function () { if (stack.length > 1) pop(); },
+      openSearch: function () { push(new S.Search(ctx)); },
+      toggleFav: function (ch) {
+        var on = ctx.store.toggleFav(ch.id);
+        UI.toast(on ? 'Added ' + ch.n + ' to Favorites' : 'Removed ' + ch.n + ' from Favorites');
+      },
+      togglePin: function (type, id) {
+        var on = ctx.store.togglePin(type, id), name = ctx.catalog.titleFor(type, id);
+        UI.toast(on ? 'Pinned ' + name + ' to Home' : 'Unpinned ' + name);
+      }
+    };
+    App.ctx = ctx; // handy for debugging with ares-inspect
+    menu = new App.SideMenu(document.getElementById('menu'), goSection);
+
+    App.Platform.registerKeys(window);
+    document.addEventListener('keydown', onKey);
+    // Watching history and the diagnostics log are written a moment late (see Store): write them
+    // now if the app is going away.
+    function flush() { store.flush(); diag.flush(); }
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { flush(); applyWaiting(); }
+      var t = top();
+      if (t && t.onVisibility) t.onVisibility(document.hidden);
+      if (!document.hidden) maybeRefresh();
+    });
+    App.Platform.onResume(window, maybeRefresh);
+
+    // An earlier test version kept the list in localStorage, crowding out favorites: drop it.
+    try { window.localStorage.removeItem('livetv.catalog'); } catch (e) { /* nothing to drop */ }
+
+    start();
+  }
+
+  // Remembered list first (no download); else the packaged one; else build it now.
+  function start() {
+    if (starting) return;
+    starting = true; failed = false;
+    var say = function (t, waitingForPerson) {
+      document.querySelector('#splash .splash-text').textContent = t;
+      document.querySelector('#splash .spinner').style.display = waitingForPerson ? 'none' : '';
+    };
+    say('Loading channels…');
+    cache().get().then(Src.parse).then(function (remembered) {
+      if (remembered) return remembered;
+      return App.loadJson(App.config.localCatalog, 20000).then(function (d) {
+        return App.isValidCatalog(d) ? d : null;
+      }, function () { return null; });
+    }).then(function (data) {
+      if (data) return data;
+      say('Getting the channel list from iptv-org…');
+      return buildFromIptv().then(function (r) { return Src.parse(r.json); });
+    }).then(function (data) {
+      starting = false;
+      newestDate = data.updated;
+      setCatalog(data);
+      document.getElementById('splash').style.display = 'none';
+      push(new S.Home(ctx));
+      setTimeout(maybeRefresh, App.config.refreshDelayMs);
+    }).catch(function (err) {
+      starting = false; failed = true;
+      say('Could not get the channel list (' + err.message + '). Check that the TV is online. Press OK to try again.', true);
+    });
+  }
+
+  App.boot = boot;
+})(window.App = window.App || {});

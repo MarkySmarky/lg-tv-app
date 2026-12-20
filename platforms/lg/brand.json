@@ -1,0 +1,9 @@
+{
+  "name": "LG",
+  "os": "webOS",
+  "minVersion": "5",
+  "engine": "Chromium 68",
+  "testedModels": ["2020 model (webOS 5)"],
+  "package": "ipk",
+  "status": "supported"
+}

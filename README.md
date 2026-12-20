@@ -1,0 +1,184 @@
+<p align="center">
+  <img src="assets/icon-400.png" alt="Live TV app icon" width="128" height="128">
+</p>
+
+<h1 align="center">Live TV</h1>
+
+<p align="center">
+  <b>Free live TV from around the world, as a real app on your smart TV.</b><br>
+  Thousands of public channels, organised by country and category, all driven by the remote.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <img alt="LG webOS 5+" src="https://img.shields.io/badge/LG-webOS%205%2B-a50034.svg">
+  <img alt="Samsung Tizen 4+" src="https://img.shields.io/badge/Samsung-Tizen%204%2B-1428a0.svg">
+  <a href="https://github.com/iptv-org/iptv"><img alt="Channels: iptv-org" src="https://img.shields.io/badge/channels-iptv--org-ffb020.svg"></a>
+  <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-success.svg">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="The Live TV home screen: countries as round flags and colourful category tiles" width="880">
+</p>
+
+Live TV turns the community-maintained [iptv-org](https://github.com/iptv-org/iptv) channel list into a
+TV app you install on your own TV, so you don't have to use the TV's web browser. Pick a country or a
+category, rest on a channel to preview it, press OK for full screen, and use CH+/CH- to zap. It has no
+account, no ads and no tracking. It is plain JavaScript that runs on TV engines as old as 2018.
+
+## Features
+
+- **About 10,000 channels**, grouped by country (round flags) and category (News, Kids, Movies, Music…).
+- **Remote-first:** arrows, OK, Back, CH+/CH- and the coloured buttons. The LG Magic Remote pointer works too.
+- **Instant preview:** rest on a channel in a list and it starts playing, with sound, beside the list.
+- **Copes with unreliable streams:** it tries each channel's other sources, recovers from stalls without
+  re-tuning, and says clearly when a channel is off-air, with *Next channel*, *Try again* and *Back*.
+- **Favorites and pins:** the Yellow button stars a channel, or pins a country or category to Home.
+- **Search** across all channels.
+- **Always current, straight from the source:** the TV downloads the channel list from iptv-org's
+  public API itself, in the background, about twice a day. This project hosts no channel list.
+  The package also carries a copy made at install time, so the first launch is instant.
+- **No build step and no framework:** vanilla ES2017, checked automatically so it keeps working on old TVs.
+
+## Supported TVs
+
+| Maker | Platform | Tested on | Install method |
+|---|---|---|---|
+| LG | webOS 5+ (Chromium 68) | a 2020 model | Developer Mode + `npm run tv` |
+| Samsung | Tizen 4.0+ | a 2018 model | Developer Mode + `npm run tv` (container) |
+
+Have another TV? Most smart TVs that can install apps from a computer can run it, and the TV-specific
+code is small: see [Adding a TV brand](#adding-a-tv-brand). Out of scope: Roku (not a web platform)
+and TVs whose apps load from a web address (Hisense VIDAA, Philips/Titan OS).
+
+## Install it on your TV
+
+**Easiest: ask your coding agent.** Clone this repo, open your agent in it (Claude Code, Codex,
+Cursor, …) and say *"install Live TV on my TV"*. It follows [AGENTS.md](AGENTS.md): it finds the TV,
+checks everything, does what it can itself, and tells you the few things to do on the TV.
+
+By hand, it's the same commands. You need [Node.js](https://nodejs.org) 18+ and a computer on the
+same network as the TV:
+
+```sh
+git clone https://github.com/MarkySmarky/lg-tv-app.git && cd lg-tv-app && npm install
+npm run tv -- find                          # lists the TVs on your network
+npm run tv -- doctor <lg|samsung> --tv <ip> # what's missing, and who fixes it
+npm run tv -- install <lg|samsung> --tv <ip>
+```
+
+`doctor` walks you through the TV side. In short:
+
+### LG (webOS)
+
+1. Create a free account at <https://webostv.developer.lge.com>.
+2. On the TV: LG Content Store → **Developer Mode** → install, open, sign in. Turn on **Dev Mode
+   Status** (the TV restarts), open the app again and turn on **Key Server**.
+3. `npm run tv -- install lg --tv <ip> --passphrase <code>` with the passphrase the Developer Mode
+   app shows. Later updates: `npm run deploy`.
+4. **Keep Developer Mode alive.** LG removes developer apps when the Developer Mode session runs out.
+   The included workflow renews it every night from GitHub:
+   ```sh
+   npx ares-novacom -d tv --run "cat /var/luna/preferences/devmode_enabled"   # prints the session token
+   gh secret set DEVMODE_TOKEN                                                 # paste it
+   gh workflow run daily
+   ```
+
+### Samsung (Tizen)
+
+Samsung's tools run inside a container, so you don't install Samsung's developer studio. You need
+Docker Desktop or [Colima](https://github.com/abiosoft/colima) (`brew install colima docker`;
+`doctor` tells you exactly what to run). Samsung's Developer Mode doesn't expire.
+
+1. On the TV: open **Apps** and type **1 2 3 4 5** on the remote. Switch Developer Mode **On**, enter
+   this computer's address as **Host PC IP** (`doctor` shows it), then restart the TV.
+   - No number buttons? `npm run tv -- remote samsung --tv <ip> KEY_1 KEY_2 KEY_3 KEY_4 KEY_5`
+     presses them over the network (the TV asks once to allow it). A USB keyboard works too.
+   - If the TV's menus are in a right-to-left language, Left and Right are swapped in the address boxes.
+2. `npm run tv -- install samsung --tv <ip>`. The first run downloads Samsung's tools (about 1 GB)
+   and creates a signing certificate in `~/.livetv/samsung/`. **Keep that folder:** Samsung only
+   accepts updates signed by the same certificate.
+
+Developer Mode only accepts the computer at the Host PC IP. If your router gives the computer a new
+address, `doctor` says so; update it on the TV, or reserve the address in the router.
+
+## Using it
+
+| Remote | What it does |
+|---|---|
+| Arrows + **OK** | Move and open. Resting on a channel in a list plays it in the preview box. |
+| **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories). |
+| **OK** on a previewed channel | Full screen, without re-tuning. |
+| **Yellow** | Favorite a channel, or pin a country or category to Home. |
+| **CH+ / CH-** (or Up/Down) while watching | Next or previous channel. |
+| **◀ Left** while watching | Show the channel list over the picture. |
+| **OK** while watching | Show what's on. |
+| **CH+ / CH-** in a list | Page up or down. On Countries, jump to the next or previous letter. |
+| **Back** | Go back. Press it twice on Home to exit. |
+
+## Development
+
+```sh
+npm install
+npm test            # unit, contract, installer and docs tests (and an ES2017 check of the app)
+npm run e2e         # Playwright: drives the app in Chromium, using the keyboard as the remote
+npm run serve       # preview at http://localhost:8080 (use a 1920x1080 window)
+npm run build -- <brand>   # dist/<brand>/: the app packaged for one TV brand
+npm run catalog     # build app/data/catalog.json from iptv-org (not committed) and print what was filtered out and why
+npm run tv -- find | doctor | install | remote   # see "Install it on your TV"
+```
+
+To debug on the TV: **LG** `npx ares-inspect -d tv -a com.family.livetv --open`.
+
+
+### How it fits together
+
+```mermaid
+flowchart LR
+  app["app/ (shared, ES2017)"] --> build["scripts/build.mjs"]
+  brand["platforms/brand/<br/>adapter + manifest"] --> build
+  build --> dist["dist/brand/"] --> tv["npm run tv -- install"] --> TV["the TV"]
+```
+
+More diagrams (channel data, app layers, install flow): [docs/architecture.md](docs/architecture.md).
+
+| Path | What it is |
+|---|---|
+| `app/` | The TV app, the same on every TV: classic scripts (ES modules and `fetch` don't work from `file://` on TVs), native HLS playback, a virtualised channel grid, fallback across each channel's stream sources. |
+| `platforms/<brand>/` | Everything brand-specific: remote keys and exit (`platform.js`), the app manifest (`files/`), finding and installing on that TV (`installer.mjs`). Contract: [platforms/README.md](platforms/README.md). |
+| `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
+| `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.6 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
+| `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). |
+
+### Adding a TV brand
+
+Copy the closest folder in `platforms/`, fill it in, and run `npm test` until the contract test is
+green for your folder; then test on a real TV and open a pull request. The step-by-step guide (for
+people and coding agents) is in [AGENTS.md](AGENTS.md#adding-a-tv-brand).
+
+## Contributing
+
+Issues and pull requests are welcome, especially support for new TVs, translations and fixes for
+specific TV models. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Broken or missing channel?** The channel list comes from iptv-org. Report it to
+[iptv-org/iptv](https://github.com/iptv-org/iptv/issues), and every Live TV install picks up the fix
+the next day.
+
+## Disclaimer
+
+Live TV is a player. It doesn't host, store, relay or publish any video, and it doesn't keep or
+publish a channel list: each TV downloads the list of publicly available streams directly from the
+[iptv-org](https://github.com/iptv-org/iptv) project's public API and plays them from the stations'
+own servers. The availability, legality and content of those streams are the responsibility of the
+stations that publish them. A stream removed from iptv-org (for example after a takedown request to
+[iptv-org](https://github.com/iptv-org/iptv#legal)) disappears from every TV at its next refresh.
+Some streams only work in their own country. This project is not affiliated with LG Electronics,
+Samsung Electronics or iptv-org. Channel names and logos belong to their owners. Use it where
+watching these streams is allowed.
+
+## License
+
+[MIT](LICENSE) for this project's code. The channel data the TV downloads comes from
+[iptv-org](https://github.com/iptv-org), released under the
+[Unlicense](https://github.com/iptv-org/iptv/blob/master/LICENSE).

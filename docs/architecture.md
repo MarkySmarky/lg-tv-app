@@ -1,0 +1,62 @@
+# How Live TV fits together
+
+Three pictures: where the channels come from, how the app is layered, and how a build gets onto a
+TV. Everything TV-specific lives in `platforms/<brand>/`; the contract for that folder is in
+[platforms/README.md](../platforms/README.md).
+
+## 1. Channel data
+
+```mermaid
+flowchart LR
+  iptv["iptv-org public API<br/>(channels, streams, logos)"] -->|"~3 MB download, about twice a day"| worker["background worker on the TV<br/>catalog-build.js"]
+  worker -->|"channel list ~2.6 MB"| store["kept on the TV<br/>(its own storage)"]
+  store --> app["Live TV app"]
+  install["at install time:<br/>scripts/build-catalog.mjs"] -.->|"starting copy in the package"| app
+  streams["stations' own servers"] -->|"video"| app
+```
+
+This project hosts no channel list. Each TV downloads iptv-org's ~18 MB of JSON itself (about 3 MB
+compressed) when its list is older than 12 hours, and turns it into a compact list in a background
+worker (dropping NSFW, closed and blocklisted channels and streams that need custom headers), so the
+screen never freezes. It is kept in the TV's IndexedDB and put on screen when the app is out of sight
+(or at the next launch), because reading it takes the TV about half a second. The package carries a starting copy made on the installer's computer, never
+committed to the repo. Video always comes straight from the stations' servers.
+
+## 2. App layers
+
+```mermaid
+flowchart TB
+  subgraph screens["Screens (app/js/screens)"]
+    home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"]
+  end
+  subgraph core["Shared core (app/js), identical on every TV, ES2017"]
+    nav["nav + keys"] --- store["store"] --- catalog["catalog"] --- tuner["tuner + probe"] --- ui["ui + menu"]
+  end
+  screens --> core
+  core -->|"only through"| contract{{"App.Platform<br/>id, keys, registerKeys, exit, onResume"}}
+  contract --> lg["platforms/lg"]
+  contract --> samsung["platforms/samsung"]
+  contract --> browser["platforms/browser<br/>(desktop, tests)"]
+  contract -.-> next["platforms/your-tv"]
+```
+
+The shared app never mentions a TV brand (a test checks this). Remote keys, exiting the app and "the
+app came back to the front" are the brand's job, through `App.Platform`.
+
+## 3. Build and install
+
+```mermaid
+flowchart LR
+  app["app/"] --> build["scripts/build.mjs brand"]
+  brand["platforms/brand/<br/>platform.js + files/"] --> build
+  build --> dist["dist/brand/"]
+  agent["you or your agent:<br/>npm run tv -- install brand --tv ip"] --> doctor["installer.mjs checks()<br/>who fixes what: agent or human"]
+  doctor -->|"all ok"| install["installer.mjs install()"]
+  dist --> install
+  install -->|"LG: webOS tools from npm install"| tvlg["LG TV"]
+  install -->|"Samsung: Tizen tools in a container"| tvs["Samsung TV"]
+```
+
+`npm run tv -- find` discovers TVs on the network, `doctor` reports each prerequisite with its fix
+and who does it (the agent, or the person at the TV), and `install` builds and installs. Re-running
+`install` updates the app in place, so favorites stay.
