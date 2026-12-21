@@ -10,7 +10,7 @@
   function Countries(ctx, onPick) {
     this.ctx = ctx;
     this.onPick = onPick;
-    this.section = 'countries';
+    this.section = onPick ? 'settings' : 'countries';
     this.el = UI.el('div', 'screen countries-screen');
     var header = UI.el('div', 'header');
     header.appendChild(UI.el('h1', null, onPick ? 'Choose your country' : 'Countries'));
@@ -90,7 +90,8 @@
 
   Countries.prototype.onShow = function () {
     if (this.inMine) this.focusMine(this.mi); else this.grid.refocus();
-    UI.hints([['OK', 'Open'], ['CH+/CH−', 'Jump letter'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
+    UI.hints(this.onPick ? [['OK', 'Choose'], ['CH+/CH−', 'Jump letter'], ['Back', 'Settings']]
+      : [['OK', 'Open'], ['CH+/CH−', 'Jump letter'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
   };
 
   Countries.prototype.togglePin = function () {

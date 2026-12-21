@@ -648,6 +648,7 @@ test('Settings: choosing another country puts it first on Home and survives a re
   await expect(focused(page)).toHaveText(/Your country\s*Israel \(from the TV\)/);
   await press(page, 'Enter');
   await expect(screenTitle(page)).toHaveText('Choose your country');
+  await expect(page.locator('#hints')).not.toContainText('Pin to Home');
   await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // France
   await expect(screenTitle(page)).toHaveText('Settings');
   await expect(focused(page)).toHaveText(/Your country\s*France$/);
