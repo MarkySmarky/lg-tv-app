@@ -208,7 +208,7 @@ test('searchAll finds countries, categories and channels', () => {
 test('part of the day by hour', () => {
   const at = (h) => App.Format.dayPart(h);
   assert.deepEqual([5, 7, 8, 11, 12, 14, 15, 17, 18, 19, 20, 23, 0, 4].map(at),
-    ['dawn', 'dawn', 'morning', 'morning', 'noon', 'noon', 'afternoon', 'afternoon', 'sunset', 'sunset', 'night', 'night', 'night', 'night']);
+    ['dawn', 'dawn', 'morning', 'morning', 'midday', 'midday', 'afternoon', 'afternoon', 'sunset', 'sunset', 'night', 'night', 'night', 'night']);
 });
 
 test('greeting by hour', () => {
@@ -378,4 +378,13 @@ test('clock: 24-hour by default, 12-hour when chosen', () => {
   assert.equal(App.Format.clock(d), '21:05');
   assert.equal(App.Format.clock(d, true), '9:05 PM');
   assert.equal(App.Format.clock(new Date(2026, 11, 21, 0, 30), true), '12:30 AM');
+});
+
+test('spotlight: the top working channels of the home country, else of the biggest country', () => {
+  const store = new App.Store(memoryStorage());
+  const cat = new App.Catalog(data, store);
+  store.markFailed('i24.il');
+  same(cat.spotlight('IL', 5).map((c) => c.id), ['kan.il']);
+  same(cat.spotlight('ZZ', 2).map((c) => c.id), ['abc.us', 'kids.us']);
+  same(cat.spotlight('', 5).map((c) => c.id), ['abc.us', 'kids.us', 'news12.us']);
 });

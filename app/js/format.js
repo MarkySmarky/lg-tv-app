@@ -13,11 +13,11 @@
     if (hour >= 12 && hour <= 17) return 'Good afternoon';
     return 'Good evening';
   }
-  // The Home sky follows the hour: dawn, morning, noon, afternoon, sunset, night.
+  // The Home sky follows the hour: dawn, morning, midday, afternoon, sunset, night.
   function dayPart(hour) {
     if (hour >= 5 && hour <= 7) return 'dawn';
     if (hour >= 8 && hour <= 11) return 'morning';
-    if (hour >= 12 && hour <= 14) return 'noon';
+    if (hour >= 12 && hour <= 14) return 'midday';
     if (hour >= 15 && hour <= 17) return 'afternoon';
     if (hour >= 18 && hour <= 19) return 'sunset';
     return 'night';

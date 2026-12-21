@@ -10,7 +10,7 @@
     this.ctx = ctx;
     this.section = 'home';
     this.el = UI.el('div', 'screen home');
-    // The hero: greeting, date and clock; under it (Rows) a card for the last channel and favorites.
+    // The hero: greeting, date and clock; under it (Rows) a card that cycles through the home country's main channels.
     this.header = UI.el('div', 'header hero-top');
     var hi = UI.el('div', 'hero-hi');
     this.title = UI.el('h1');
@@ -69,7 +69,6 @@
     this.heroItems = heroList;
 
     var recentRow = this.listRow('recent', 'Continue watching', 'recent');
-    if (heroList.length) recentRow.items.shift();  // the hero already shows the last channel
     if (recentRow.items.length) rows.push(recentRow);
     if (store.favorites().length) rows.push(this.listRow('favorites', 'Favorites', 'favorites'));
 
@@ -113,14 +112,12 @@
     this.pendingFocus = prev || { key: rows[0].key, c: 0 };
   };
 
-  var HERO_MAX = 6, HERO_MS = 8000;
+  var HERO_MAX = 6, HERO_POOL = 12, HERO_MS = 8000;
 
-  // The last channel watched, then favorites.
+  // A random few of the home country's main channels, new each time Home is built.
   Home.prototype.heroList = function () {
-    var cat = this.ctx.catalog, seen = {}, out = [];
-    cat.listFor('recent').slice(0, 1).concat(cat.listFor('favorites')).forEach(function (ch) {
-      if (!seen[ch.id] && out.length < HERO_MAX) { seen[ch.id] = 1; out.push(ch); }
-    });
+    var pool = this.ctx.catalog.spotlight(this.ctx.localCountry, HERO_POOL), out = [];
+    while (pool.length && out.length < HERO_MAX) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     return out;
   };
 
@@ -131,7 +128,7 @@
     card.className = 'hero-card' + (focused ? ' focused' : '');
     card.appendChild(UI.plate(ch, 'hero-logo'));
     var text = UI.el('div', 'hero-text');
-    text.appendChild(UI.el('div', 'hero-kicker', this.heroAt === 0 && ctx.store.recent()[0] === ch.id ? '▶ Continue watching' : '★ Favorite'));
+    text.appendChild(UI.el('div', 'hero-kicker', '● On now'));
     text.appendChild(UI.el('div', 'hero-name', ch.n));
     var country = ctx.catalog.countryByCode[ch.c];
     if (country) text.appendChild(UI.where(country));
