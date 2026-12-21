@@ -13,13 +13,15 @@
     if (hour >= 12 && hour <= 17) return 'Good afternoon';
     return 'Good evening';
   }
-  // The Home sky follows the hour: dawn, morning, midday, afternoon, sunset, night.
+  // The Home sky follows the hour, in eight moods from the early bird to the night owl.
   function dayPart(hour) {
-    if (hour >= 5 && hour <= 7) return 'dawn';
-    if (hour >= 8 && hour <= 11) return 'morning';
-    if (hour >= 12 && hour <= 14) return 'midday';
-    if (hour >= 15 && hour <= 17) return 'afternoon';
-    if (hour >= 18 && hour <= 19) return 'sunset';
+    if (hour === 4) return 'earlybird';
+    if (hour >= 5 && hour <= 6) return 'dawn';
+    if (hour >= 7 && hour <= 10) return 'morning';
+    if (hour >= 11 && hour <= 13) return 'midday';
+    if (hour >= 14 && hour <= 16) return 'afternoon';
+    if (hour >= 17 && hour <= 18) return 'sunset';
+    if (hour >= 19 && hour <= 21) return 'evening';
     return 'night';
   }
   function quality(height) {
