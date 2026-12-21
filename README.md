@@ -94,7 +94,7 @@ address, `doctor` says so; update it on the TV, or reserve the address in the ro
 ## Using it
 
 <p align="center">
-  <img src="docs/screenshots/remote.png" alt="The remote: arrows move, OK opens, Left opens the side menu, Yellow favorites, CH+/CH- change channel, Back goes back" width="880">
+  <img src="docs/screenshots/remote.png" alt="The remote: arrows move, OK opens, Left opens the side menu, Yellow favorites, Blue edits Home rows or returns to the last channel, CH+/CH- change channel, numbers jump to a channel, Back goes back" width="880">
 </p>
 
 <details>
