@@ -36,7 +36,11 @@
           UI.toast('Favorites cleared');
         }],
       ['Reset home rows', function () { return ''; },
-        function () { store.resetHome(); UI.toast('Home rows reset'); }]
+        function () { store.resetHome(); UI.toast('Home rows reset'); }],
+      ['Your country', function () {
+        var c = ctx.catalog.countryByCode[ctx.localCountry];
+        return (c ? c.name : 'Not set') + (store.country() ? '' : ' (from the TV)');
+      }, function () { ctx.openCountries(function (c) { ctx.setCountry(c.code); ctx.back(); }); }]
     ];
     this.list = UI.el('div', 'settings-list');
     this.el.appendChild(this.list);

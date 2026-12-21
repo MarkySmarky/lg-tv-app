@@ -129,6 +129,12 @@
 
   Store.prototype.setting = function (k) { return !!this.d.settings[k]; };
   Store.prototype.setSetting = function (k, v) { this.d.settings[k] = !!v; this.save(); };
+  // The country picked in Settings ('' = guess from the TV).
+  Store.prototype.country = function () {
+    var c = this.d.settings.country;
+    return typeof c === 'string' && /^[A-Z]{2}$/.test(c) ? c : '';
+  };
+  Store.prototype.setCountry = function (code) { this.d.settings.country = code; this.save(); };
   Store.prototype.clearOffAir = function () { this.d.failed = {}; this.d.urlFail = {}; this.d.good = {}; this.save(); };
   Store.prototype.clearFavorites = function () { this.d.favorites = []; this.save(); };
 

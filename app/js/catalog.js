@@ -10,6 +10,7 @@
     this.byCategory = {};
     this.countryByCode = {};
     this.categoryById = {};
+    this.local = '';
     var i, j, ch;
     for (i = 0; i < data.countries.length; i++) this.countryByCode[data.countries[i].code] = data.countries[i];
     for (i = 0; i < data.categories.length; i++) this.categoryById[data.categories[i].id] = data.categories[i];
@@ -36,13 +37,24 @@
     return ok.concat(bad);
   };
 
+  // A category: channels of the TV's country (this.local) first, in the list's order, then the rest A-Z,
+  // so no country is favoured abroad. Kept per category until the country changes.
+  Catalog.prototype.localFirst = function (id) {
+    var key = this.local + ':' + id;
+    this.sorted = this.sorted && this.sorted.key0 === this.local ? this.sorted : { key0: this.local };
+    if (this.sorted[key]) return this.sorted[key];
+    var list = this.byCategory[id] || [], mine = [], rest = [];
+    for (var i = 0; i < list.length; i++) (list[i].c === this.local ? mine : rest).push(list[i]);
+    rest.sort(function (a, b) { return a.n.localeCompare(b.n); });
+    return (this.sorted[key] = mine.concat(rest));
+  };
+
   // country: optional, narrows a category list to one country.
   Catalog.prototype.listFor = function (type, id, country) {
     if (type === 'country') return this.failedLast(this.byCountry[id] || []);
     if (type === 'category') {
-      var list = this.byCategory[id] || [];
-      if (country) list = list.filter(function (ch) { return ch.c === country; });
-      return this.failedLast(list);
+      if (!country) return this.failedLast(this.localFirst(id));
+      return this.failedLast((this.byCategory[id] || []).filter(function (ch) { return ch.c === country; }));
     }
     if (type === 'favorites') return this.idsToChannels(this.store.favorites());
     if (type === 'recent') return this.idsToChannels(this.store.recent());
