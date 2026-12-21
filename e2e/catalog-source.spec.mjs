@@ -127,12 +127,19 @@ test('a remembered list from an older app version is rebuilt at launch, not show
 
 test('the opening screen shows the name and a moving loader; the loader stops when it waits on the person', async ({ page }) => {
   await page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' }));
+  // Hold the download until the loader is checked, else it can fail first and hide the bar.
+  let release;
+  const held = new Promise((res) => { release = res; });
+  await page.route('**/iptv-org.github.io/**', async (r) => { await held; await r.abort(); });
   await page.goto('/');
   await expect(page.locator('#splash .splash-title')).toHaveText('Live TV');
   await expect(page.locator('#splash .splash-bar')).toBeVisible();
   await expect(page.locator('#splash .splash-static')).toHaveCount(1);       // tuning static
   await expect(page.locator('#splash .splash-crt')).toHaveCount(1);          // power-on line
-  await expect(page.locator('#splash .splash-wall i')).toHaveCount(3);       // channel-tile rows
+  await expect(page.locator('#splash .splash-wall i')).toHaveCount(2);       // channel-tile rows
+  await expect(page.locator('#splash .splash-globe')).toHaveCount(1);        // the world behind the logo
+  await expect(page.locator('#splash .splash-ticker')).toContainText('Tokyo'); // live cities ticker
+  release();
   await expect(page.locator('#splash')).toContainText('Press OK to try again', { timeout: 10000 });
   await expect(page.locator('#splash .splash-bar')).toBeHidden();
 });
