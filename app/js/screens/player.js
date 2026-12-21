@@ -66,16 +66,12 @@
       // the strip's tile shows the loader
     } else if (st.type === 'tuning') {
       var box = UI.el('div', 'center');
-      box.appendChild(UI.plate(ch, 'big'));
-      box.appendChild(UI.spinner('big'));
-      box.appendChild(UI.el('div', 'msg', 'Tuning in to ' + ch.n + '…'));
-      if (st.source > 1) {
-        box.appendChild(UI.el('div', 'note', 'Source ' + (st.source - 1) + " didn't answer · trying source " + st.source + ' of ' + st.total));
-        var bar = UI.el('div', 'bar'), fill = UI.el('i');
-        fill.style.width = Math.round(100 * st.source / st.total) + '%';
-        bar.appendChild(fill);
-        box.appendChild(bar);
-      }
+      box.appendChild(UI.plate(ch, 'big lit', true));
+      box.appendChild(UI.el('div', 'msg', ch.n));
+      box.appendChild(UI.el('div', 'note', st.source > 1
+        ? 'Source ' + (st.source - 1) + " didn't answer · trying " + st.source + ' of ' + st.total
+        : 'Connecting…'));
+      box.appendChild(UI.loadbar());
       s.appendChild(box);
     } else if (st.type === 'buffering') {
       var b = UI.el('div', 'buffer-badge');
@@ -84,7 +80,7 @@
       s.appendChild(b);
     } else if (st.type === 'offair') {
       var c = UI.el('div', 'center');
-      c.appendChild(UI.plate(ch, 'big grey'));
+      c.appendChild(UI.plate(ch, 'big lit grey', true));
       var country = this.ctx.catalog.countryByCode[ch.c], words = App.Format.offAir(st.reason, ch, country ? country.name : '');
       c.appendChild(UI.el('div', 'msg', words.msg));
       c.appendChild(UI.el('div', 'note', words.note));
@@ -165,16 +161,17 @@
     var next = this.neighbour(1), prev = this.neighbour(-1);
     if (next) {
       var nav = UI.el('div', 'nav');
+      var row = function (cls, key, name) {   // remote key chip + channel it leads to
+        var r = UI.el('div', cls); r.appendChild(key); r.appendChild(UI.el('span', 'name', name)); nav.appendChild(r);
+      };
       if (!this.strip) {   // the strip already shows the neighbours
-        nav.appendChild(UI.el('div', null, 'CH+  ' + next.n));
-        nav.appendChild(UI.el('div', null, 'CH−  ' + prev.n));
+        row('', UI.el('b', null, 'CH+'), next.n);
+        row('', UI.el('b', null, 'CH−'), prev.n);
       }
       var last = this.lastIndex !== null ? this.list[this.lastIndex] : null;
       if (last) {
-        var l = UI.el('div', 'last');
-        l.appendChild(UI.el('i', 'blue-dot'));
-        l.appendChild(document.createTextNode('Last: ' + last.n));
-        nav.appendChild(l);
+        var k = UI.el('b'); k.appendChild(UI.el('i', 'blue-dot')); k.appendChild(document.createTextNode('LAST'));
+        row('last', k, last.n);
       }
       bar.appendChild(nav);
     }

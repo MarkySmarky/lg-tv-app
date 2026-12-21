@@ -22,16 +22,26 @@
   var FLAG_CODES = { UK: 'gb' };
   function flagUrl(code) { return 'https://flagcdn.com/w160/' + (FLAG_CODES[code] || code.toLowerCase()) + '.png'; }
 
+  // imgur refuses TV browsers (429), so its logos ship in the install (scripts/fetch-logos.mjs).
+  function logoSrc(ch) {
+    return /imgur\.com/.test(ch.l) ? 'data/logos/' + String(ch.id).replace(/[^\w.-]/g, '_') + '.webp' : ch.l;
+  }
+
   // Logo on a light plate (white logos get a thin dark outline); initials until the logo loads.
-  function plate(ch, cls) {
+  // named: no logo shows the whole name as type (imgur refuses TV browsers, so this is common).
+  function plate(ch, cls, named) {
     var p = el('div', 'plate' + (cls ? ' ' + cls : ''));
-    p.appendChild(el('div', 'initials', initials(ch.n)));
+    p.appendChild(el('div', 'initials', named ? ch.n : initials(ch.n)));
     if (ch.l) {
       var img = new Image();
       img.className = 'logo';
       img.onload = function () { img.classList.add('loaded'); p.classList.add('has-logo'); };
-      img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
-      img.src = ch.l;
+      img.onerror = function () {
+        // No bundled copy (preview, or a channel added since install): try the original once.
+        if (img.src.indexOf('data/logos/') >= 0) { img.src = ch.l; return; }
+        if (img.parentNode) img.parentNode.removeChild(img);
+      };
+      img.src = logoSrc(ch);
       p.appendChild(img);
     }
     return p;
@@ -51,11 +61,14 @@
 
   function spinner(cls) { return el('div', 'spinner' + (cls ? ' ' + cls : '')); }
 
+  // Tuning: a thin line of light sweeping across a track.
+  function loadbar() { var b = el('div', 'loadbar'); b.appendChild(el('i')); return b; }
+
   // Channel tile: logo plate + name (+ country line) + favorite/offline badges.
-  // opts: {showCountry: bool, country: Country}
+  // opts: {showCountry: bool, country: Country, card: bool (Home: a wide logo card)}
   function channelTile(ch, store, opts) {
-    var t = el('div', 'tile channel');
-    var art = plate(ch, 'art');
+    var t = el('div', 'tile channel' + (opts && opts.card ? ' card' : ''));
+    var art = plate(ch, 'art', opts && opts.card);
     t.appendChild(art);
     t.appendChild(el('div', 'name', ch.n));
     if (opts && opts.showCountry && opts.country) t.appendChild(where(opts.country));
@@ -156,10 +169,15 @@
     tile.classList.add('focused');
     // Horizontal: keep the focused tile in view with a little left context.
     // (offsetLeft is measured from .rows, so take away where the track itself starts.)
-    var x = Math.max(0, tile.offsetLeft - this.tracks[pos.r].offsetLeft - 140);
-    this.tracks[pos.r].style.transform = 'translateX(' + -x + 'px)';
-    // Vertical: bring the focused row near the top.
-    var y = Math.max(0, this.rowEls[pos.r].offsetTop - 40);
+    // Never scroll a row whose tiles all fit, and never past its last tile.
+    var track = this.tracks[pos.r], room = this.el.clientWidth - track.offsetLeft - 90;
+    var x = Math.max(0, Math.min(tile.offsetLeft - track.offsetLeft - 140, track.scrollWidth - room));
+    track.style.transform = 'translateX(' + -x + 'px)';
+    // Vertical: bring the focused row to the top, but not past the end: then stop at the first row
+    // that keeps the last one in view, so no row is ever half cut at the top.
+    var y = this.rowEls[pos.r].offsetTop, end = this.inner.offsetHeight - this.el.clientHeight;
+    if (y > end) for (var i = 0; i <= pos.r; i++) if (this.rowEls[i].offsetTop >= end) { y = this.rowEls[i].offsetTop; break; }
+    y = Math.max(0, y);
     this.inner.style.transform = 'translateY(' + -y + 'px)';
     this.onFocusChange(this.current());
   };
@@ -301,6 +319,6 @@
 
   App.UI = {
     el: el, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
-    actionTile: actionTile, plate: plate, where: where, spinner: spinner, flagUrl: flagUrl, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
+    actionTile: actionTile, plate: plate, where: where, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
   };
 })(window.App = window.App || {});
