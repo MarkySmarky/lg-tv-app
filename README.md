@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="assets/icon-400.png" alt="Live TV app icon" width="128" height="128">
+</p>
+
+<p align="center">
   <img src="docs/screenshots/hero.png" alt="Live TV: thousands of live channels from around the world, as a real app on your smart TV (LG webOS, Samsung Tizen)" width="100%">
 </p>
 
@@ -101,6 +105,13 @@ address, `doctor` says so; update it on the TV, or reserve the address in the ro
 
 ## Using it
 
+<p align="center">
+  <img src="docs/screenshots/remote.png" alt="The remote: arrows move, OK opens, Left opens the side menu, Yellow favorites, CH+/CH- change channel, Back goes back" width="880">
+</p>
+
+<details>
+<summary>The same, as a table</summary>
+
 | Remote | What it does |
 |---|---|
 | Arrows + **OK** | Move and open. Resting on a channel in a list plays it in the preview box. |
@@ -112,6 +123,8 @@ address, `doctor` says so; update it on the TV, or reserve the address in the ro
 | **OK** while watching | Show what's on. |
 | **CH+ / CH-** in a list | Page up or down. On Countries, jump to the next or previous letter. |
 | **Back** | Go back. Press it twice on Home to exit. |
+
+</details>
 
 ## Development
 
