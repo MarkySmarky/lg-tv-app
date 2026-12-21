@@ -613,3 +613,12 @@ test('moving a row skips rows that are not shown (no empty Favorites in between)
   await press(page, 'b', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'Enter'); // Countries up (top), then down
   await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
 });
+
+test('hiding every Home row leaves one tile that brings them all back', async ({ page }) => {
+  await press(page, 'b', 'y');                             // hide Countries
+  await expect(page.locator('#toast')).toContainText('Reset home rows');
+  await press(page, 'b', 'y');                             // hide Categories: nothing left
+  await expect(focused(page)).toContainText('Show all rows');
+  await press(page, 'Enter');
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
+});

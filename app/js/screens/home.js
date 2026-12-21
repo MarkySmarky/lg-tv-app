@@ -97,12 +97,18 @@
     this.allKeys = App.Nav.arrangeRows(Object.keys(byKey), store.homeOrder());
     rows = this.allKeys.map(function (k) { return byKey[k]; })
       .filter(function (row) { return row.items.length && !store.isHidden(row.key); });
+    if (!rows.length) {  // every row hidden: one tile brings them back (no hunting through Settings)
+      rows.push({ key: 'empty', title: 'Home is empty', fixed: true, items: [{
+        make: function () { return UI.actionTile('Show all rows', 'Bring back every Home row', 'all'); },
+        ok: function () { store.resetHome(); self.onShow(); },
+        fav: function () {}
+      }] });
+    }
 
     var prev = this.rows && this.rows.pos ? { key: this.rows.rows[this.rows.pos.r].key, c: this.rows.pos.c } : null;
     if (this.rows) this.el.removeChild(this.rows.el);
     this.rows = new UI.Rows(rows);
     this.el.appendChild(this.rows.el);
-    if (!rows.length) this.editing = false;
     this.tick();
     // Focus needs layout (offsets), so do it once attached.
     this.pendingFocus = prev || { key: rows.length ? rows[0].key : null, c: 0 };
@@ -147,7 +153,8 @@
       var shown = this.rows.rows.map(function (x) { return x.key; });
       store.setHomeOrder(App.Nav.moveKey(this.allKeys, row.key, a, shown));
     } else if (a === 'fav') {
-      if (row.pin) this.ctx.togglePin(row.pin.type, row.pin.id); else store.hideRow(row.key);
+      if (row.pin) this.ctx.togglePin(row.pin.type, row.pin.id);
+      else { store.hideRow(row.key); UI.toast('Hidden. Settings → Reset home rows brings it back'); }
       this.editing = false;
     } else if (a === 'ok' || a === 'back' || a === 'blue') {
       this.editing = false;
@@ -158,7 +165,7 @@
 
   Home.prototype.onAction = function (a) {
     if (this.editing) return this.onEdit(a);
-    if (a === 'blue') { if (this.rows.pos) { this.editing = true; this.showEditing(); } return true; }
+    if (a === 'blue') { if (this.rows.pos && !this.rows.rows[this.rows.pos.r].fixed) { this.editing = true; this.showEditing(); } return true; }
     if (a === 'ok') { var it = this.rows.current(); if (it) it.ok(); return true; }
     if (a === 'fav') { var cur = this.rows.current(); if (cur) { cur.fav(); this.onShow(); } return true; }
     if (a === 'left' || a === 'right' || a === 'up' || a === 'down') return this.rows.move(a) || a !== 'left';
