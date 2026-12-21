@@ -41,7 +41,7 @@
   // so no country is favoured abroad. Kept per category until the country changes.
   Catalog.prototype.localFirst = function (id) {
     var key = this.local + ':' + id;
-    this.sorted = this.sorted && this.sorted.key0 === this.local ? this.sorted : { key0: this.local };
+    this.sorted = this.sorted || {};
     if (this.sorted[key]) return this.sorted[key];
     var list = this.byCategory[id] || [], mine = [], rest = [];
     for (var i = 0; i < list.length; i++) (list[i].c === this.local ? mine : rest).push(list[i]);
