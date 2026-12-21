@@ -25,6 +25,8 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 - **Favorites and pins:** the Yellow button stars a channel, or pins a country or category to Home.
 - **Your own Home:** press Blue on a Home row to move it up or down or hide it. Settings → *Reset home
   rows* brings everything back.
+- **Your country first:** your country leads Countries and each category; the TV's language setting
+  picks it, and Settings → *Your country* changes it.
 - **Search** across all channels.
 - **Always current, straight from the source:** the TV downloads the channel list from iptv-org's
   public API itself, in the background, about twice a day. This project hosts no channel list.

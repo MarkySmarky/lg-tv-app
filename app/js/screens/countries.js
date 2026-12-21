@@ -6,12 +6,14 @@
   var GRID = { cols: 8, tileH: 190, rowGap: 24, colGap: 30, height: 560 };
   var LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-  function Countries(ctx) {
+  // onPick(country): Settings choosing the person's country; OK picks instead of opening the list.
+  function Countries(ctx, onPick) {
     this.ctx = ctx;
-    this.section = 'countries';
+    this.onPick = onPick;
+    this.section = onPick ? 'settings' : 'countries';
     this.el = UI.el('div', 'screen countries-screen');
     var header = UI.el('div', 'header');
-    header.appendChild(UI.el('h1', null, 'Countries'));
+    header.appendChild(UI.el('h1', null, onPick ? 'Choose your country' : 'Countries'));
     var d = ctx.catalog.data;
     header.appendChild(UI.el('div', 'count', d.countries.length + ' countries · ' + App.Format.channels(d.channels.length)));
     this.el.appendChild(header);
@@ -24,7 +26,7 @@
     this.grid = new UI.VirtualGrid({
       items: this.az, cols: GRID.cols, tileH: GRID.tileH, rowGap: GRID.rowGap, colGap: GRID.colGap, height: GRID.height,
       make: function (c) { return UI.countryTile(c, ctx.store); },
-      ok: function (c) { ctx.openList('country', c.code); },
+      ok: function (c) { self.open(c); },
       onFocus: function (i) { self.markLetter(i); }
     });
     this.grid.el.classList.add('cgrid');
@@ -50,7 +52,7 @@
     this.mineEls = mine.map(function (c, i) {
       var t = UI.countryTile(c, ctx.store);
       t.addEventListener('mouseenter', function () { self.focusMine(i); });
-      t.addEventListener('click', function () { ctx.openList('country', c.code); });
+      t.addEventListener('click', function () { self.open(c); });
       return track.appendChild(t);
     });
     this.mineWrap.appendChild(track);
@@ -80,11 +82,16 @@
     for (var l in this.letterEls) this.letterEls[l].className = l === on ? 'on' : '';
   };
 
+  Countries.prototype.open = function (c) {
+    if (this.onPick) this.onPick(c); else this.ctx.openList('country', c.code);
+  };
+
   Countries.prototype.current = function () { return this.inMine ? this.mine[this.mi] : this.grid.current(); };
 
   Countries.prototype.onShow = function () {
     if (this.inMine) this.focusMine(this.mi); else this.grid.refocus();
-    UI.hints([['OK', 'Open'], ['CH+/CH−', 'Jump letter'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
+    UI.hints(this.onPick ? [['OK', 'Choose'], ['CH+/CH−', 'Jump letter'], ['Back', 'Settings']]
+      : [['OK', 'Open'], ['CH+/CH−', 'Jump letter'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
   };
 
   Countries.prototype.togglePin = function () {
@@ -97,8 +104,8 @@
   };
 
   Countries.prototype.onAction = function (a) {
-    if (a === 'fav') { this.togglePin(); return true; }
-    if (a === 'ok') { var c = this.current(); if (c) this.ctx.openList('country', c.code); return true; }
+    if (a === 'fav') { if (!this.onPick) this.togglePin(); return true; }
+    if (a === 'ok') { var c = this.current(); if (c) this.open(c); return true; }
     if (this.inMine) {
       if (a === 'left') { if (this.mi === 0) return false; this.focusMine(this.mi - 1); return true; }
       if (a === 'right') { if (this.mi < this.mine.length - 1) this.focusMine(this.mi + 1); return true; }

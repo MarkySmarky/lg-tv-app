@@ -139,7 +139,7 @@ test('lists by country/category with failed channels last', () => {
   const cat = new App.Catalog(data, store);
   store.markFailed('i24.il');
   same(cat.listFor('country', 'IL').map((c) => c.id), ['kan.il', 'i24.il']);
-  same(cat.listFor('category', 'news').map((c) => c.id), ['kan.il', 'abc.us', 'i24.il']);
+  same(cat.listFor('category', 'news').map((c) => c.id), ['abc.us', 'kan.il', 'i24.il']);
   same(cat.listFor('country', 'ZZ'), []);
 });
 
@@ -152,6 +152,24 @@ test('categories narrowed to one country', () => {
   same(cat.listFor('category', 'news', 'IL').map((c) => c.id), ['i24.il', 'kan.il']);
   assert.equal(cat.titleFor('category', 'news', 'IL'), 'News · Israel');
   assert.equal(cat.titleFor('category', 'news'), 'News');
+});
+
+test('category lists put the local country first, the rest A-Z', () => {
+  const cat = new App.Catalog(data, new App.Store(memoryStorage()));
+  cat.local = 'IL';
+  same(cat.listFor('category', 'news').map((c) => c.id), ['i24.il', 'kan.il', 'abc.us']);
+  cat.local = 'US';
+  same(cat.listFor('category', 'news').map((c) => c.id), ['abc.us', 'i24.il', 'kan.il']);
+});
+
+test('the chosen country is kept; anything but a two-letter code is ignored', () => {
+  const storage = memoryStorage();
+  const s = new App.Store(storage);
+  assert.equal(s.country(), '');
+  s.setCountry('US');
+  assert.equal(new App.Store(storage).country(), 'US');
+  s.setCountry('<b>');
+  assert.equal(s.country(), '');
 });
 
 test('favorites list skips ids that vanished from the catalog', () => {

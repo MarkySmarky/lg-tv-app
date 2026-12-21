@@ -575,7 +575,7 @@ async function openSettings(page) {
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
-    ['Start on the last channel', 'Clock', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Reset home rows']);
+    ['Start on the last channel', 'Clock', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Reset home rows', 'Your country']);
   await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
   await press(page, 'ArrowDown', 'Enter');
   await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('12-hour');
@@ -640,4 +640,24 @@ test('hiding every Home row leaves one tile that brings them all back', async ({
   await expect(focused(page)).toContainText('Show all rows');
   await press(page, 'Enter');
   await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
+});
+
+test('Settings: choosing another country puts it first on Home and survives a restart', async ({ page }) => {
+  await openSettings(page);
+  await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown');
+  await expect(focused(page)).toHaveText(/Your country\s*Israel \(from the TV\)/);
+  await press(page, 'Enter');
+  await expect(screenTitle(page)).toHaveText('Choose your country');
+  await expect(page.locator('#hints')).not.toContainText('Pin to Home');
+  await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // France
+  await expect(screenTitle(page)).toHaveText('Settings');
+  await expect(focused(page)).toHaveText(/Your country\s*France$/);
+  await press(page, 'Enter', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter'); // A–Z: Israel, the TV's own
+  await expect(focused(page)).toHaveText(/Your country\s*Israel \(from the TV\)/);
+  await press(page, 'Enter', 'ArrowDown', 'ArrowRight', 'y');
+  await expect(page.locator('#toast')).not.toHaveText(/Pinned/); // Yellow doesn't pin while choosing
+  await press(page, 'Enter');
+  await page.reload();
+  await expect(screenTitle(page)).toHaveText(GREETING);
+  await expect(page.locator('.row.countries .tile .name').first()).toHaveText('France');
 });

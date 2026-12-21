@@ -65,14 +65,16 @@
     if (a === 'back') { if (stack.length > 1) pop(); else exitApp(); }
   }
 
-  function localCountry() {
+  function tvCountry() {
     if (App.config.homeCountry) return App.config.homeCountry;
     var m = /-([A-Za-z]{2})$/.exec(navigator.language || '');
     return m ? m[1].toUpperCase() : '';
   }
+  function localCountry() { return ctx.store.country() || tvCountry(); }
 
   function setCatalog(data) {
     ctx.catalog = new App.Catalog(data, ctx.store);
+    ctx.catalog.local = ctx.localCountry;
   }
 
   // The channel list: the one remembered on the TV (or the packaged one) shows at once; when it is
@@ -144,11 +146,17 @@
         probe.warm(urls, App.config.probeMs || 4000);
       },
       catalog: null,
-      localCountry: localCountry(),
+      localCountry: '',
+      tvCountry: tvCountry(),
+      // Settings picked a country; picking the TV's own goes back to following the TV.
+      setCountry: function (code) {
+        ctx.store.setCountry(code === ctx.tvCountry ? '' : code);
+        ctx.localCountry = ctx.catalog.local = localCountry();
+      },
       // onReturn(index): called when the player closes, so a guide list can keep the stream going.
       play: function (list, i, onReturn, title) { push(new S.Player(ctx, list, i, onReturn, title)); },
       openList: function (type, id, country) { push(new S.ChannelList(ctx, type, id, country)); },
-      openCountries: function () { push(new S.Countries(ctx)); },
+      openCountries: function (onPick) { push(new S.Countries(ctx, onPick)); },
       openCategories: function () { push(new S.Categories(ctx)); },
       goSection: function (name) { goSection(name); },
       back: function () { if (stack.length > 1) pop(); },
@@ -164,6 +172,7 @@
         UI.toast(on ? 'Pinned ' + name + ' to Home' : 'Unpinned ' + name);
       }
     };
+    ctx.localCountry = localCountry();
     App.Epg.h12 = store.setting('h12');
     App.ctx = ctx; // handy for debugging with ares-inspect
     menu = new App.SideMenu(document.getElementById('menu'), goSection);
