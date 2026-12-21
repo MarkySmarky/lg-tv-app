@@ -38,7 +38,20 @@ html, body {
 @keyframes drift2 { to { transform: translate(-240px, -140px) scale(1.2); } }
 /* The icon, broadcasting: rings ripple out from it like a signal. */
 .splash-logo { position: relative; width: 170px; height: 170px; margin-bottom: 46px; animation: rise 0.8s ease both, float 5s ease-in-out 0.8s infinite; }
-.splash-logo img { position: relative; width: 170px; height: 170px; border-radius: 38px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+.splash-logo img { display: block; width: 170px; height: 170px; }
+/* The icon is the loader: it pulses and a glass shine sweeps across it; both stop when it waits on the person. */
+.splash-glass {
+  position: relative; display: block; width: 170px; height: 170px; border-radius: 38px; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); animation: pulse 1.6s ease-in-out infinite;
+}
+.splash-shine {
+  position: absolute; left: 0; top: -40px; width: 60px; height: 250px; background: rgba(255, 255, 255, 0.45);
+  transform: translateX(-120px) rotate(20deg); animation: shine 1.6s ease-in-out infinite;
+}
+@keyframes shine { to { transform: translateX(260px) rotate(20deg); } }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+#splash.waiting .splash-text { display: block; }
+#splash.waiting .splash-glass, #splash.waiting .splash-shine, #splash.waiting .splash-wave { animation: none; }
 .splash-wave {
   position: absolute; left: -15px; top: -15px; width: 200px; height: 200px; border-radius: 50%;
   border: 3px solid rgba(255, 194, 61, 0.7); opacity: 0;
@@ -56,18 +69,7 @@ html, body {
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   animation: rise 0.8s ease 0.15s both;
 }
-/* Indeterminate progress: a bright streak sweeping across a thin track. */
-.splash-bar {
-  position: relative; overflow: hidden; width: 460px; height: 6px; margin-top: 70px; border-radius: 3px;
-  background: rgba(255, 255, 255, 0.1); animation: rise 0.8s ease 0.45s both;
-}
-.splash-bar i {
-  position: absolute; left: 0; top: 0; width: 180px; height: 6px; border-radius: 3px;
-  background: linear-gradient(90deg, rgba(255, 194, 61, 0), #ffc23d, rgba(255, 194, 61, 0));
-  animation: sweep 1.4s ease-in-out infinite;
-}
-@keyframes sweep { from { transform: translateX(-180px); } to { transform: translateX(460px); } }
-#splash .splash-text { margin-top: 26px; max-width: 1200px; text-align: center; animation: rise 0.8s ease 0.6s both; }
+#splash .splash-text { display: none; margin-top: 70px; max-width: 1200px; text-align: center; animation: rise 0.8s ease 0.6s both; }
 .spinner {
   width: 40px; height: 40px; border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, 0.12); border-top-color: #fff;

@@ -127,14 +127,16 @@ test('a remembered list from an older app version is rebuilt at launch, not show
 
 test('the opening screen shows the name and a moving loader; the loader stops when it waits on the person', async ({ page }) => {
   await page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' }));
-  // Hold the download until the loader is checked, else it can fail first and hide the bar.
+  // Hold the download until the loader is checked, else it can fail first and stop the loader.
   let release;
   const held = new Promise((res) => { release = res; });
   await page.route('**/iptv-org.github.io/**', async (r) => { await held; await r.abort(); });
   await page.goto('/');
   await expect(page.locator('#splash .splash-title')).toHaveText('Live TV');
-  await expect(page.locator('#splash .splash-bar')).toBeVisible();
+  await expect(page.locator('#splash .splash-shine')).toBeVisible();   // the icon itself is the loader
+  await expect(page.locator('#splash .splash-text')).toBeHidden();     // no status text while loading
   release();
   await expect(page.locator('#splash')).toContainText('Press OK to try again', { timeout: 10000 });
-  await expect(page.locator('#splash .splash-bar')).toBeHidden();
+  await expect(page.locator('#splash .splash-text')).toBeVisible();
+  await expect(page.locator('#splash')).toHaveClass(/waiting/);        // shine and pulse stop
 });

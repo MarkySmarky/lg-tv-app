@@ -194,8 +194,8 @@
     if (starting) return;
     starting = true; failed = false;
     var say = function (t, waitingForPerson) {
-      document.querySelector('#splash .splash-text').textContent = t;
-      document.querySelector('#splash .splash-bar').style.display = waitingForPerson ? 'none' : '';
+      document.querySelector('#splash .splash-text').textContent = t;   // shown only while waiting on the person
+      document.getElementById('splash').className = waitingForPerson ? 'waiting' : '';
     };
     say('Loading channels…');
     cache().get().then(Src.parse).then(function (remembered) {
