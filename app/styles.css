@@ -29,24 +29,8 @@ html, body {
   transition: opacity 0.45s ease;
 }
 #splash.out { opacity: 0; }
-/* "Tuning in": static, then a CRT power-on line, over a slowly scrolling wall of channel tiles.
+/* "Tuning in": static, then a CRT power-on line.
    Solid colours only (translucency reads as haze on real TV panels); motion is transform/opacity only. */
-.splash-wall { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.splash-wall i {
-  position: absolute; left: 0; width: 3840px; height: 200px;
-  /* one 8-tile pattern (1920px) repeated twice, so a -1920px shift loops seamlessly */
-  background: repeating-linear-gradient(90deg,
-    #1b2a4a 0 210px, #07090f 210px 240px, #3a2414 240px 450px, #07090f 450px 480px,
-    #14302a 480px 690px, #07090f 690px 720px, #2e1838 720px 930px, #07090f 930px 960px,
-    #173040 960px 1170px, #07090f 1170px 1200px, #3a1c22 1200px 1410px, #07090f 1410px 1440px,
-    #222a14 1440px 1650px, #07090f 1650px 1680px, #1c1f3c 1680px 1890px, #07090f 1890px 1920px);
-  animation: wall 40s linear infinite, wallIn 0.5s ease 0.4s both;
-}
-.splash-wall i:nth-child(1) { top: 40px; height: 150px; }
-.splash-wall i:nth-child(2) { top: 860px; height: 120px; animation-name: wallBack, wallIn; animation-duration: 55s, 0.5s; }
-@keyframes wall { from { transform: translateX(0); } to { transform: translateX(-1920px); } }
-@keyframes wallBack { from { transform: translateX(-1920px); } to { transform: translateX(0); } }
-@keyframes wallIn { from { opacity: 0; } }
 /* Analog snow: thin grey lines at odd periods, jumped around in steps so it flickers like a dead channel. */
 .splash-static {
   position: absolute; left: -100px; top: -100px; width: 2120px; height: 1280px; z-index: 2;
@@ -86,8 +70,8 @@ html, body {
   background: #10141f; border-top: 3px solid #ffc23d; font-size: 30px; line-height: 72px; color: #dfe6f5; white-space: nowrap;
   animation: rise 0.6s ease 0.9s both;
 }
-.splash-ticker .live { position: absolute; left: 0; top: 0; z-index: 1; padding: 0 28px; background: #e0262e; color: #fff; font-weight: 800; letter-spacing: 2px; }
-.splash-ticker div { display: inline-block; margin-left: 170px; animation: ticker 45s linear infinite; }
+.splash-ticker .live { position: absolute; left: 0; top: 0; z-index: 2; padding: 0 28px; background: #e0262e; color: #fff; font-weight: 800; letter-spacing: 2px; }
+.splash-ticker div { position: relative; z-index: 1; display: inline-block; margin-left: 170px; animation: ticker 45s linear infinite; }
 @keyframes ticker { to { transform: translateX(-50%); } }
 @keyframes float { 50% { transform: translateY(-12px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(40px) scale(0.9); } }
@@ -105,7 +89,6 @@ html, body {
 .splash-title span:nth-child(6) { animation-delay: 0.87s; color: #ffc23d; }
 @keyframes lock { 0% { opacity: 0; } 20% { opacity: 1; transform: translateX(-6px); } 40% { opacity: 0; } 60% { opacity: 1; transform: translateX(4px); } 100% { opacity: 1; transform: none; } }
 /* Leaving: the tile wall rushes forward into the home screen. */
-#splash.out .splash-wall { transform: scale(1.8); transition: transform 0.45s ease-in; }
 #splash.out .splash-title { transform: scale(1.3); transition: transform 0.45s ease-in; }
 /* Indeterminate progress: a bright streak sweeping across a thin track. */
 .splash-bar {

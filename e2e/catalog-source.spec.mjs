@@ -136,7 +136,6 @@ test('the opening screen shows the name and a moving loader; the loader stops wh
   await expect(page.locator('#splash .splash-bar')).toBeVisible();
   await expect(page.locator('#splash .splash-static')).toHaveCount(1);       // tuning static
   await expect(page.locator('#splash .splash-crt')).toHaveCount(1);          // power-on line
-  await expect(page.locator('#splash .splash-wall i')).toHaveCount(2);       // channel-tile rows
   await expect(page.locator('#splash .splash-globe .city')).toHaveCount(12);  // night Earth: city lights
   await expect(page.locator('#splash .splash-globe .arc')).toHaveCount(5);    // broadcast arcs between cities
   await expect(page.locator('#splash .splash-ticker')).toContainText('Tokyo'); // live cities ticker
