@@ -43,7 +43,9 @@
   Player.prototype.onState = function (st) {
     var ch = this.channel(), store = this.ctx.store, before = this.st.type;
     this.st = st;
+    if (st.type === 'offair' && this.strip) this.closeStrip(); // its buttons need the screen
     this.render();
+    if (this.strip) this.drawStrip();
     if (st.type === 'playing') {
       store.clearFailed(ch.id);
       store.addRecent(ch.id);
@@ -60,7 +62,9 @@
     var st = this.st, ch = this.channel(), s = this.state, self = this;
     s.innerHTML = '';
     s.className = 'state ' + st.type;
-    if (st.type === 'tuning') {
+    if (st.type === 'tuning' && this.strip) {
+      // the strip's tile shows the loader
+    } else if (st.type === 'tuning') {
       var box = UI.el('div', 'center');
       box.appendChild(UI.plate(ch, 'big'));
       box.appendChild(UI.spinner('big'));
@@ -110,6 +114,7 @@
 
   Player.prototype.renderHints = function () {
     var t = this.st.type;
+    if (this.strip) { UI.hints([['◀ ▶', 'Channels'], ['OK', 'Watch'], ['Back', 'Hide']]); return; }
     if (t === 'tuning') UI.hints([['CH+/CH−', 'Skip to next channel'], ['Back', 'Cancel']]);
     else if (t === 'offair') UI.hints([['OK', 'Choose'], ['CH+/CH−', 'Change channel'], ['Back', 'Back']]);
     else UI.hints([]);
@@ -159,10 +164,12 @@
       });
     }
     var next = this.neighbour(1), prev = this.neighbour(-1);
-    if (next && !this.strip) {
+    if (next) {
       var nav = UI.el('div', 'nav');
-      nav.appendChild(UI.el('div', null, 'CH+  ' + next.n));
-      nav.appendChild(UI.el('div', null, 'CH−  ' + prev.n));
+      if (!this.strip) {   // the strip already shows the neighbours
+        nav.appendChild(UI.el('div', null, 'CH+  ' + next.n));
+        nav.appendChild(UI.el('div', null, 'CH−  ' + prev.n));
+      }
       var last = this.lastIndex !== null ? this.list[this.lastIndex] : null;
       if (last) {
         var l = UI.el('div', 'last');
@@ -185,7 +192,11 @@
   Player.prototype.zap = function (delta) {
     var n = this.list.length;
     if (n < 2) return;
+    // The strip stays up while the next channel tunes in, instead of a full-screen loader.
+    if (!this.strip) this.openStrip();
     this.goTo((this.index + delta + n) % n);
+    this.strip.at = this.index;
+    this.moveStrip(0);
   };
 
   Player.prototype.goTo = function (i) {
@@ -214,6 +225,14 @@
   Player.prototype.moveStrip = function (d) {
     var st = this.strip, n = this.list.length, self = this;
     st.at = (st.at + d + n) % n;
+    this.drawStrip();
+    this.showInfo(st.at);
+    clearTimeout(this.stripTimer);
+    this.stripTimer = setTimeout(function () { self.closeStrip(); }, STRIP_MS);
+  };
+
+  Player.prototype.drawStrip = function () {
+    var st = this.strip, n = this.list.length;
     st.el.innerHTML = '';
     // Seven tiles: a short list as it is, a long one with the focus third from the left.
     var first = n <= 7 ? 0 : st.at - 2;
@@ -221,9 +240,6 @@
       var i = (first + k + n) % n;
       st.el.appendChild(this.stripTile(i, i === st.at));
     }
-    this.showInfo(st.at);
-    clearTimeout(this.stripTimer);
-    this.stripTimer = setTimeout(function () { self.closeStrip(); }, STRIP_MS);
   };
 
   Player.prototype.stripTile = function (i, focused) {
@@ -233,7 +249,12 @@
     head.appendChild(UI.el('span', 'sname', ch.n));
     t.appendChild(UI.plate(ch, 'splate'));
     t.appendChild(head);
-    if (i === this.index) t.appendChild(UI.el('div', 'snow', '▶ Watching'));
+    if (i === this.index && this.st.type === 'tuning') {
+      var load = UI.el('div', 'snow loading');
+      load.appendChild(UI.spinner());
+      load.appendChild(document.createTextNode(' Tuning in…'));
+      t.appendChild(load);
+    } else if (i === this.index) t.appendChild(UI.el('div', 'snow', '▶ Watching'));
     if (App.Epg.ids[ch.id]) {
       App.Epg.lookup(ch.id, function (r) {
         if (!r) return;
@@ -254,11 +275,13 @@
     this.el.classList.remove('with-strip');
     this.strip = null;
     this.hideInfo();
+    this.render();       // still tuning: the full-screen loader takes over
     this.renderHints();
   };
 
   Player.prototype.stripAction = function (a) {
     if (a === 'left' || a === 'right') { this.moveStrip(a === 'left' ? -1 : 1); return true; }
+    if (a === 'chup' || a === 'up' || a === 'chdown' || a === 'down') { this.zap(a === 'chup' || a === 'up' ? 1 : -1); return true; }
     var at = this.strip.at;
     this.closeStrip();
     if (a === 'ok') { if (at === this.index) this.showInfo(); else this.goTo(at); return true; }

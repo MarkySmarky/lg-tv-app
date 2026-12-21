@@ -195,7 +195,11 @@
     };
     say('Loading channels…');
     cache().get().then(Src.parse).then(function (remembered) {
-      if (remembered) return remembered;
+      if (remembered && remembered.v === App.CATALOG_FORMAT) return remembered;
+      if (remembered) {   // built by an older version of the app: rebuild now, keep it if offline
+        say('Updating the channel list…');
+        return buildFromIptv().then(function (r) { return Src.parse(r.json); }, function () { return remembered; });
+      }
       return App.loadJson(App.config.localCatalog, 20000).then(function (d) {
         return App.isValidCatalog(d) ? d : null;
       }, function () { return null; });

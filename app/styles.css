@@ -346,3 +346,5 @@ html, body {
 .stile .prog { position: absolute; left: 18px; right: 18px; bottom: 16px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); }
 .stile .prog i { display: block; height: 100%; border-radius: 3px; background: #ff3b4e; }
 .infobar .chip.peek { background: #ffc23d; color: #0b1020; font-weight: 700; }
+.stile .snow.loading { color: #fff; display: flex; align-items: center; }
+.stile .snow.loading .spinner { width: 26px; height: 26px; border-width: 4px; margin-right: 10px; }

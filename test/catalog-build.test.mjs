@@ -135,3 +135,8 @@ test('Israeli channels: cable numbers first, then by type (news, sport, kids), t
   assert.deepEqual(catalog.channels.map((c) => c.n), ['Kan 11', 'Keshet 12', 'i24NEWS Hebrew', '5Sport', 'Yoyo', 'Abc']);
   assert.deepEqual(catalog.channels.map((c) => c.o || null), [11, 12, null, null, null, null]);
 });
+
+test('the list carries its format number, so a TV can tell a list from an older app version', () => {
+  assert.equal(buildCatalog(fixture()).catalog.v, Sandbox.CATALOG_FORMAT);
+  assert.ok(Sandbox.CATALOG_FORMAT >= 2);
+});

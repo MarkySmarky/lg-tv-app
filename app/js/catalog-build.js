@@ -5,6 +5,10 @@
 (function (App) {
   'use strict';
 
+// Raise when the list's shape or order changes: TVs holding an older list rebuild it at launch.
+const CATALOG_FORMAT = 2;
+App.CATALOG_FORMAT = CATALOG_FORMAT;
+
 const BAD_LOGO_FORMATS = new Set(['AVIF']); // not supported by the TV's Chromium 68 engine
 
 function resolutionOf(quality) {
@@ -134,6 +138,7 @@ function buildCatalog(raw, opts = {}) {
 
   return {
     catalog: {
+      v: CATALOG_FORMAT,
       updated: opts.now || new Date().toISOString(),
       countries,
       categories,

@@ -30,6 +30,8 @@ test('browse a country, watch, zap with CH+/CH-, and return with Back', async ({
   await press(page, 'PageDown');                            // CH-
   await expect(info(page)).toHaveText('Kan 11');
   await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'Escape');                              // hides the channel strip
+  await expect(page.locator('.player .strip')).toHaveCount(0);
   await press(page, 'Escape');
   await expect(screenTitle(page)).toHaveText('Israel');
   await expect(focused(page)).toContainText('Kan 11');
@@ -56,7 +58,7 @@ test('Back after zapping lands on the channel you ended on', async ({ page }) =>
   await press(page, 'PageDown');                            // wraps to the last channel
   await expect(info(page)).toHaveText('Stall TV');
   const before = (await played(page)).length;
-  await press(page, 'Escape');
+  await press(page, 'Escape', 'Escape');                    // strip, then the player
   await expect(screenTitle(page)).toHaveText('News');
   await expect(focused(page)).toContainText('Stall TV');
   await page.waitForTimeout(300);
@@ -96,7 +98,7 @@ test('off-air screen waits for a button', async ({ page }) => {
   await expect(page.locator('.player .obtn').last()).toHaveText('Back to list');
   await press(page, 'Enter');
   await expect(info(page)).toHaveText('Kan 11');
-  await press(page, 'Escape');
+  await press(page, 'Escape', 'Escape');                    // strip, then the player
   await expect(page.locator('.screen:visible .tile', { hasText: 'Gone TV' })).toContainText('May be off-air');
 });
 
@@ -457,4 +459,16 @@ test('typing a cable number jumps to that channel', async ({ page }) => {
   await expect(info(page)).toHaveText('i24 News');
   await press(page, '1', '1');
   await expect(info(page)).toHaveText('Kan 11');
+});
+
+test('CH+/CH- in full screen: the strip stays up with a loader on the channel, no full-screen loader', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'PageDown');                            // wraps to Gone TV, which hangs
+  const strip = page.locator('.player .strip');
+  await expect(strip).toBeVisible();
+  await expect(strip.locator('.stile.current')).toContainText('Gone TV');
+  await expect(strip.locator('.stile.current .spinner')).toBeVisible();
+  await expect(page.locator('.player .state .center')).toHaveCount(0);
+  await expect(info(page)).toHaveText('Gone TV');
 });

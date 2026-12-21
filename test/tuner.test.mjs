@@ -16,7 +16,7 @@ function fakeVideo() {
   v.plays = 0;
   v.load = () => { v.loads++; };
   v.play = () => { v.plays++; return Promise.resolve(); };
-  v.pause = () => {};
+  v.pause = () => { v.paused = true; };
   v.muted = false;
   v.videoHeight = 0;
   v.currentTime = 0;
@@ -868,4 +868,21 @@ test('fast start: while waiting for the verdict, stray events from the emptied p
   t.probe.calls[0].answer(['forbidden', 'forbidden']);
   await tick();
   assert.equal(t.states.at(-1), 'offair:geo');
+});
+
+// Moving along a guide: tearing the decoder down (load()) blocks a TV for a moment on every
+// arrow press, so the preview is only paused; the next tune-in replaces the stream.
+test('hush pauses the stream and stops reporting, without freeing the decoder', () => {
+  const { video, clock, states, tuner, listener } = setup();
+  tuner.tune(A, listener);
+  const src = video.getAttribute('src');
+  tuner.hush();
+  assert.equal(video.paused, true);
+  assert.equal(video.getAttribute('src'), src);
+  assert.equal(tuner.state.type, 'idle');
+  clock.tick(20000);
+  video.fire('error');
+  assert.deepEqual(states, ['tuning:1']);
+  tuner.tune(A, listener);                     // the same channel again: a fresh tune-in
+  assert.deepEqual(states, ['tuning:1', 'tuning:1']);
 });
