@@ -96,8 +96,32 @@
     info.appendChild(UI.el('div', 'title', ch.n));
     var sub = UI.el('div', 'sub');
     if (country) sub.appendChild(UI.where(country));
-    sub.appendChild(UI.el('span', null, (country ? '· ' : '') + [category, (this.grid.index + 1) + ' of ' + this.items.length].filter(Boolean).join(' · ')));
+    sub.appendChild(UI.el('span', null, category ? (country ? '· ' : '') + category : ''));
     info.appendChild(sub);
+    if (!App.Epg.ids[ch.id]) return;
+    var turn = this.infoTurn = (this.infoTurn || 0) + 1, self = this;
+    App.Epg.lookup(ch.id, function (r) {
+      if (!r || self.infoTurn !== turn) return;            // the panel was redrawn while the guide loaded
+      var card = UI.el('div', 'onnow'), head = UI.el('div', 'head'), bar = UI.el('i', 'prog'), fill = UI.el('i');
+      head.appendChild(UI.el('b', null, 'NOW'));
+      head.appendChild(UI.el('span', 'times', App.Epg.clock(r.now.since) + ' – ' + App.Epg.clock(r.now.till)));
+      card.appendChild(head);
+      var show = UI.el('div', 'show', r.now.title);
+      show.setAttribute('dir', 'auto');                      // a Hebrew or Arabic title aligns right
+      card.appendChild(show);
+      fill.style.width = Math.round(100 * r.progress) + '%';
+      bar.appendChild(fill);
+      card.appendChild(bar);
+      if (r.next) {
+        var next = UI.el('div', 'next');
+        next.appendChild(UI.el('b', null, 'NEXT ' + App.Epg.clock(r.next.since)));
+        var nshow = UI.el('span', 'show', r.next.title);
+        nshow.setAttribute('dir', 'auto');
+        next.appendChild(nshow);
+        card.appendChild(next);
+      }
+      info.appendChild(card);
+    });
   };
 
   GuidePanel.prototype.startPreview = function () {
@@ -148,15 +172,17 @@
     var p = this.pstate, ch = st.channel;
     p.innerHTML = '';
     p.className = 'pstate ' + st.type;
-    if (st.type === 'idle' || st.type === 'tuning' || st.type === 'offair') p.appendChild(UI.plate(ch, 'bg'));
+    if (st.type === 'offair') p.appendChild(UI.plate(ch, 'bg'));
     var mid = UI.el('div', 'mid');
+    // Idle shows the tuning card already, so the logo doesn't jump from full-box to card.
+    if (st.type === 'idle') mid.appendChild(UI.plate(ch, 'mini lit', true));
     if (st.type === 'tuning') {
-      mid.appendChild(UI.spinner('big'));
-      mid.appendChild(UI.el('div', 'msg', 'Tuning in…'));
-      if (st.source > 1) mid.appendChild(UI.el('div', 'note', 'Trying source ' + st.source + ' of ' + st.total));
+      mid.appendChild(UI.plate(ch, 'mini lit', true));
+      mid.appendChild(UI.el('div', 'note', st.source > 1 ? 'Trying source ' + st.source + ' of ' + st.total : 'Connecting…'));
+      mid.appendChild(UI.loadbar());
     } else if (st.type === 'offair') {
       mid.appendChild(UI.el('div', 'msg', App.Format.offAirShort(st.reason)));
-      mid.appendChild(UI.el('div', 'note', 'Free streams come and go. Try another channel.'));
+      mid.appendChild(UI.el('div', 'note', 'Streams come and go. Try another channel.'));
     } else if (st.type === 'buffering') {
       var b = UI.el('div', 'buffer-badge');
       b.appendChild(UI.spinner());

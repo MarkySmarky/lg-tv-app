@@ -178,6 +178,7 @@ export function realDeps() {
     refreshCatalog: async () => {
       const r = await run(process.execPath, ['scripts/build-catalog.mjs', 'app/data/catalog.json']);
       if (r.code !== 0) throw new Error('Could not refresh the channel list: ' + r.stderr.trim().split('\n').pop());
+      await run(process.execPath, ['scripts/fetch-logos.mjs']); // best effort: missing logos show names
     },
     build: (b) => buildBrand(b),
   };

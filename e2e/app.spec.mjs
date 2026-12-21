@@ -303,6 +303,9 @@ test("a category list shows each channel's country; a country list doesn't", asy
 test('preview starts only after focus rests (a quarter second)', async ({ page }) => {
   await press(page, 'ArrowDown', 'ArrowRight', 'Enter', 'ArrowDown', 'ArrowDown', 'ArrowDown');
   expect(await page.evaluate(() => window.__played)).toEqual([]);
+  // While waiting, the same small card the tuning loader uses: no full-box logo that then shrinks.
+  await expect(page.locator('.preview .pstate.idle .plate.mini')).toHaveCount(1);
+  await expect(page.locator('.preview .pstate .plate.bg')).toHaveCount(0);
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__played)).toEqual(['https://s/f24-stall.m3u8']);
   await expect(page.locator('.preview-info .title')).toHaveText('Stall TV');
@@ -446,7 +449,7 @@ test('Blue flips back to the last channel', async ({ page }) => {
   await expect(page.locator('.player .infobar .title')).toHaveText('Kan 11');
   await press(page, 'PageUp');                              // i24 News
   await expect(page.locator('.player .infobar .title')).toHaveText('i24 News');
-  await expect(page.locator('.player .infobar')).toContainText('Last: Kan 11');
+  await expect(page.locator('.player .infobar .nav .last')).toContainText('Kan 11');
   await press(page, 'b');
   await expect(page.locator('.player .infobar .title')).toHaveText('Kan 11');
   await press(page, 'b');
@@ -466,6 +469,24 @@ test('the info bar shows the cable number and what is on now', async ({ page }) 
   await expect(page.locator('.player .infobar .epg')).toContainText('Next Show');
   await press(page, 'Enter');                               // the panel's card: show times too
   await expect(page.locator('.stile.focused .stimes')).toHaveText(/^\d\d:\d\d – \d\d:\d\d$/);
+});
+
+test('the list preview shows what is on now', async ({ page }) => {
+  const t = Date.now();
+  await page.route('https://web.freetv.tv/**', (r) => r.fulfill({ json: [
+    { title: 'חדשות הערב', since: new Date(t - 600000).toISOString(), till: new Date(t + 600000).toISOString() },
+    { title: 'Next Show', since: new Date(t + 600000).toISOString(), till: new Date(t + 3600000).toISOString() },
+  ] }));
+  await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
+  await press(page, 'Enter');                               // Israel list, Kan 11 focused
+  await expect(page.locator('.preview-info .title')).toHaveText('Kan 11');
+  await expect(page.locator('.preview-info .sub')).not.toContainText(' of ');   // the row number says it
+  const show = page.locator('.preview-info .onnow .show').first();
+  await expect(show).toHaveText('חדשות הערב');
+  await expect(show).toHaveAttribute('dir', 'auto');         // Hebrew and Arabic titles read right to left
+  await expect(page.locator('.preview-info .onnow .times')).toHaveText(/^\d\d:\d\d – \d\d:\d\d$/);
+  await expect(page.locator('.preview-info .onnow .prog i')).toHaveCount(1);
+  await expect(page.locator('.preview-info .onnow .next')).toContainText('Next Show');
 });
 
 test('no guide: the info bar has no programme line', async ({ page }) => {
@@ -510,13 +531,14 @@ test('Up/Down while watching opens the channel list without leaving the channel'
   await expect(info(page)).toHaveText('i24 News');
 });
 
-test('Continue watching is the first row on Home, in big cards with a colour glow', async ({ page }) => {
+test('Continue watching is the first row on Home, in wide logo cards', async ({ page }) => {
   await press(page, 'Enter', 'Enter');                     // Israel -> Kan 11
   await expect(info(page)).toHaveText('Kan 11');
   await press(page, 'Escape', 'Escape', 'Escape');
   await expect(page.locator('.row h2').first()).toHaveText('Continue watching');
   await expect(page.locator('.row').first()).toContainText('Kan 11');
-  await expect(page.locator('.row.channels .tile.card .art').first()).toHaveAttribute('style', /gradient/);
+  await expect(page.locator('.row.channels .tile.card')).toHaveCount(1);
+  await expect(page.locator('.tile.card .initials')).toHaveText('Kan 11');   // no logo: the name, not "K1"
   await press(page, 'ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');  // Israel -> i24 too
   await expect(info(page)).toHaveText('i24 News');
   await press(page, 'Escape', 'Escape', 'Escape');

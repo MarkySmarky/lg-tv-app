@@ -379,3 +379,12 @@ test('clock: 24-hour by default, 12-hour when chosen', () => {
   assert.equal(App.Format.clock(d, true), '9:05 PM');
   assert.equal(App.Format.clock(new Date(2026, 11, 21, 0, 30), true), '12:30 AM');
 });
+
+test('imgur logos come from the copy bundled at install (imgur refuses TV browsers)', async () => {
+  const UIApp = loadApp(['format.js', 'ui.js']);
+  const { logoFile } = await import('../scripts/fetch-logos.mjs');
+  const ch = { id: 'Kan11.il@HD', l: 'https://i.imgur.com/abc.png' };
+  assert.equal(UIApp.UI.logoSrc(ch), 'data/logos/' + logoFile(ch.id));
+  assert.equal(logoFile(ch.id), 'Kan11.il_HD.webp');
+  assert.equal(UIApp.UI.logoSrc({ id: 'x', l: 'https://other.example/x.png' }), 'https://other.example/x.png');
+});
