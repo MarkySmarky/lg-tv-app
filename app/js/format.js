@@ -35,7 +35,7 @@
       var partTime = ch.s.some(function (s) { return s.n; });
       return { msg: n + ' is off-air right now',
         note: partTime ? "It doesn't broadcast around the clock. Try again later."
-          : 'Its streams have stopped. Free channels come and go; it may be back later.' };
+          : 'Its streams have stopped. Channels come and go; it may be back later.' };
     }
     return { msg: n + " isn't responding right now",
       note: (ch.s.length > 1 ? 'We tried all ' + ch.s.length + ' sources.' : 'We tried its only source.') +

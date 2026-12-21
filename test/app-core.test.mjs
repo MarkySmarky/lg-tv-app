@@ -296,7 +296,7 @@ test('off-air wording says why', () => {
   same(App.Format.offAir('geo', ch(one), 'Israel'), { msg: "Kan 11 isn't available in your country", note: 'Its broadcaster only allows viewers in Israel.' });
   same(App.Format.offAir('geo', ch(one), ''), { msg: "Kan 11 isn't available in your country", note: 'Its broadcaster only allows viewers in some countries.' });
   same(App.Format.offAir('gone', ch([{ u: 'a', n: 1 }]), 'Israel'), { msg: 'Kan 11 is off-air right now', note: "It doesn't broadcast around the clock. Try again later." });
-  same(App.Format.offAir('gone', ch(one), 'Israel'), { msg: 'Kan 11 is off-air right now', note: 'Its streams have stopped. Free channels come and go; it may be back later.' });
+  same(App.Format.offAir('gone', ch(one), 'Israel'), { msg: 'Kan 11 is off-air right now', note: 'Its streams have stopped. Channels come and go; it may be back later.' });
   same(App.Format.offAir('down', ch(two), 'Israel'), { msg: "Kan 11 isn't responding right now", note: 'We tried all 2 sources. It may be a passing problem; try again in a minute.' });
   same(App.Format.offAir(undefined, ch(one), ''), { msg: "Kan 11 isn't responding right now", note: 'We tried its only source. It may be a passing problem; try again in a minute.' });
   assert.equal(App.Format.offAirShort('geo'), 'Not available in your country');

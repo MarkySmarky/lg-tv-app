@@ -4,7 +4,12 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   width: 1920px; height: 1080px; overflow: hidden;
-  background: #07090f linear-gradient(180deg, #0d1220 0%, #07090f 100%);
+  /* The opening screen's light, held still behind every screen (moving it would slow scrolling). */
+  background:
+    radial-gradient(circle at 8% -10%, rgba(255, 194, 61, 0.16) 0%, rgba(255, 194, 61, 0) 40%),
+    radial-gradient(circle at 100% 105%, rgba(64, 120, 255, 0.2) 0%, rgba(64, 120, 255, 0) 45%),
+    radial-gradient(circle at 60% 70%, rgba(220, 60, 160, 0.08) 0%, rgba(220, 60, 160, 0) 40%),
+    radial-gradient(ellipse at 50% 40%, #141c33 0%, #07090f 75%) #07090f;
   color: #fff;
   font-family: "LG Smart UI", "Helvetica Neue", Arial, sans-serif;
   cursor: default;
@@ -50,7 +55,6 @@ html, body {
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   animation: rise 0.8s ease 0.15s both;
 }
-.splash-tag { margin-top: 10px; font-size: 32px; color: #8d9bbb; letter-spacing: 1px; animation: rise 0.8s ease 0.3s both; }
 /* Indeterminate progress: a bright streak sweeping across a thin track. */
 .splash-bar {
   position: relative; overflow: hidden; width: 460px; height: 6px; margin-top: 70px; border-radius: 3px;
@@ -75,6 +79,10 @@ html, body {
 .screen { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; padding: 50px 90px 0; }
 .header { display: flex; align-items: center; height: 110px; }
 .header h1 { font-size: 54px; font-weight: 800; margin-right: 40px; letter-spacing: -1px; }
+.home .header h1 {
+  background: linear-gradient(90deg, #ffffff 0%, #ffe2a0 55%, #ffc23d 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
 .updated { font-size: 24px; color: #7f8aa6; margin-left: auto; }
 
 /* ---------- logo plates ----------
