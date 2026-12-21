@@ -419,8 +419,29 @@ test('pin a country from the Countries screen', async ({ page }) => {
 test('Categories screen opens a category guide', async ({ page }) => {
   await press(page, 'ArrowLeft', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
   await expect(screenTitle(page)).toHaveText('Categories');
-  await press(page, 'Enter');
-  await expect(screenTitle(page)).toHaveText('Kids');
+  await press(page, 'Enter');                              // starts on the TV's country (he-IL)
+  await expect(screenTitle(page)).toHaveText('News · Israel');
+});
+
+test('Categories: the country picker narrows categories and their channels', async ({ page }) => {
+  await press(page, 'ArrowLeft', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+  const picker = page.locator('.screen:visible .picker');
+  const subs = page.locator('.screen:visible .tile.category .sub');
+  await expect(picker).toContainText('Israel');
+  await expect(subs).toHaveText(['2 channels']);           // News only
+  await press(page, 'ArrowUp');
+  await expect(picker).toHaveClass(/focused/);
+  await press(page, 'ArrowLeft');                          // every country
+  await expect(picker).toContainText('All countries');
+  await expect(subs).toHaveText(['1 channel', '4 channels']);
+  await press(page, 'ArrowRight', 'ArrowRight');           // Israel, then Brazil: no categorized channels
+  await expect(picker).toContainText('Brazil');
+  await expect(page.locator('.screen:visible .empty')).toHaveText('No categories for this country.');
+  await press(page, 'ArrowRight');                         // France
+  await expect(subs).toHaveText(['1 channel', '2 channels']);
+  await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // News in France
+  await expect(screenTitle(page)).toHaveText('News · France');
+  await expect(page.locator('.screen:visible .grow .name')).toHaveText(['France 24', 'Stall TV']);
 });
 
 test('search shows the preview only while the results are focused', async ({ page }) => {

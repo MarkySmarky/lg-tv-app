@@ -195,13 +195,14 @@
   GuidePanel.prototype.destroy = function () { this.stopPreview(); };
 
   // ----- Channel list screen (country / category / favorites / recent) -----
-  function ChannelList(ctx, type, id) {
+  // country: optional, a category list narrowed to one country (the pin still pins the whole category).
+  function ChannelList(ctx, type, id, country) {
     var self = this;
-    this.ctx = ctx; this.type = type; this.id = id;
+    this.ctx = ctx; this.type = type; this.id = id; this.country = country || null;
     this.section = type === 'favorites' ? 'favorites' : null;
     this.el = UI.el('div', 'screen list');
     var header = UI.el('div', 'header');
-    header.appendChild(UI.el('h1', null, ctx.catalog.titleFor(type, id)));
+    header.appendChild(UI.el('h1', null, ctx.catalog.titleFor(type, id, this.country)));
     this.count = UI.el('div', 'count');
     header.appendChild(this.count);
     this.pinBtn = null;
@@ -220,11 +221,11 @@
   ChannelList.prototype.build = function (index) {
     var ctx = this.ctx, self = this;
     if (this.panel) { this.panel.stopPreview(); this.el.removeChild(this.panel.el); }
-    this.list = ctx.catalog.listFor(this.type, this.id);
+    this.list = ctx.catalog.listFor(this.type, this.id, this.country);
     this.count.textContent = App.Format.channels(this.list.length);
     this.panel = new GuidePanel(ctx, {
       items: this.list,
-      showCountry: this.type !== 'country',
+      showCountry: this.type !== 'country' && !this.country,
       emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.' : 'No channels.',
       onOk: function (i) { self.play(i); }
     });
@@ -238,7 +239,7 @@
     var self = this;
     clearTimeout(this.panel.timer);
     this.ctx.play(this.list, i, function (endIndex) { self.resumed = true; self.panel.resumeAt(endIndex); },
-      this.ctx.catalog.titleFor(this.type, this.id));
+      this.ctx.catalog.titleFor(this.type, this.id, this.country));
   };
 
   ChannelList.prototype.renderPin = function () {

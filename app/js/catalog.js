@@ -36,20 +36,38 @@
     return ok.concat(bad);
   };
 
-  Catalog.prototype.listFor = function (type, id) {
+  // country: optional, narrows a category list to one country.
+  Catalog.prototype.listFor = function (type, id, country) {
     if (type === 'country') return this.failedLast(this.byCountry[id] || []);
-    if (type === 'category') return this.failedLast(this.byCategory[id] || []);
+    if (type === 'category') {
+      var list = this.byCategory[id] || [];
+      if (country) list = list.filter(function (ch) { return ch.c === country; });
+      return this.failedLast(list);
+    }
     if (type === 'favorites') return this.idsToChannels(this.store.favorites());
     if (type === 'recent') return this.idsToChannels(this.store.recent());
     return [];
   };
 
-  Catalog.prototype.titleFor = function (type, id) {
+  Catalog.prototype.titleFor = function (type, id, country) {
     if (type === 'country') return this.countryByCode[id] ? this.countryByCode[id].name : id;
-    if (type === 'category') return this.categoryById[id] ? this.categoryById[id].name : id;
+    if (type === 'category') {
+      var name = this.categoryById[id] ? this.categoryById[id].name : id;
+      return country ? name + ' · ' + this.titleFor('country', country) : name;
+    }
     if (type === 'favorites') return 'Favorites';
     if (type === 'recent') return 'Recently watched';
     return '';
+  };
+
+  // Categories that have channels in one country, counted for it (no country: all of them).
+  Catalog.prototype.categoriesIn = function (country) {
+    if (!country) return this.data.categories;
+    var count = {}, chans = this.byCountry[country] || [];
+    for (var i = 0; i < chans.length; i++) for (var j = 0; j < chans[i].k.length; j++) count[chans[i].k[j]] = (count[chans[i].k[j]] || 0) + 1;
+    return this.data.categories
+      .filter(function (c) { return count[c.id]; })
+      .map(function (c) { return { id: c.id, name: c.name, count: count[c.id] }; });
   };
 
   // Countries by channel count, with the TV's own country first.
