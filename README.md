@@ -10,14 +10,6 @@
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-success.svg">
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/home.png" alt="The Live TV home screen: Continue watching, Favorites, categories and countries (sample channels)" width="880">
-</p>
-<p align="center">
-  <img src="docs/screenshots/list.png" alt="A country's channel list with logos, and the focused channel playing in the preview" width="880">
-  <img src="docs/screenshots/player.png" alt="Full screen with the info bar: channel logo, LIVE and quality badges, and CH+/CH- neighbours" width="880">
-</p>
-
 Live TV turns the community-maintained [iptv-org](https://github.com/iptv-org/iptv) channel list into a
 TV app you install on your own TV, so you don't have to use the TV's web browser. Pick a country or a
 category, rest on a channel to preview it, press OK for full screen, and use CH+/CH- to zap. It has no
