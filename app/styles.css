@@ -577,10 +577,7 @@ html, body {
 .preview-info .onnow .next b { flex: none; font-size: 18px; letter-spacing: 2px; margin-right: 16px; }
 .preview-info .onnow .next .show { flex: 1; min-width: 0; }
 
-/* Editing Home rows (Blue): the row being moved lights up blue, the others step back. */
-.home .row { transition: opacity 0.2s ease, background 0.2s ease, box-shadow 0.2s ease; }
-.home .rows.editing .row { opacity: 0.35; }
-.home .rows.editing .row.editing { opacity: 1; background: rgba(61, 139, 255, 0.16); border-color: #3d8bff;
-  box-shadow: 0 0 0 2px #3d8bff, 0 0 40px rgba(61, 139, 255, 0.45); }
-.home .rows.editing .row.editing h2 { color: #8fbaff; }
-.home .rows.editing .row.editing h2::after { content: '  ▲▼'; letter-spacing: 0; }
+/* Editing Home rows (Blue): only the row being moved changes (no dimming: it reads as haze on a TV). */
+.home .row.editing { border-color: #3d8bff; box-shadow: inset 0 0 0 2px #3d8bff; }
+.home .row.editing h2 { color: #8fbaff; }
+.home .row.editing h2::after { content: '  ▲▼'; letter-spacing: 0; }

@@ -136,7 +136,6 @@
   Home.prototype.showEditing = function () {
     var r = this.rows.pos ? this.rows.rowEls[this.rows.pos.r] : null;
     if (r) r.classList.toggle('editing', !!this.editing);
-    this.rows.el.classList.toggle('editing', !!this.editing);
     UI.hints(this.editing ? [['▲▼', 'Move'], ['', 'Hide', 'yellow'], ['OK', 'Done']]
       : [['OK', 'Open'], ['◀', 'Menu'], ['', 'Favorite / Pin', 'yellow'], ['', 'Edit rows', 'blue'], ['Back', 'Exit']]);
   };
