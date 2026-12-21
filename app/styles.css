@@ -337,6 +337,11 @@ html, body {
   animation: strip-in 0.22s ease-out; }
 @keyframes strip-in { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
 .player .slist { width: 640px; display: flex; flex-direction: column; }
+.player .shdr { position: absolute; left: 90px; top: 56px; width: 620px; display: flex; align-items: baseline;
+  padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.player .shdr .stitle { font-size: 40px; font-weight: 800; letter-spacing: -0.5px; }
+.player .shdr .scount { font-size: 24px; color: #8d9bbb; margin-left: 18px; }
+.player .shdr .sclock { margin-left: auto; font-size: 40px; font-weight: 300; color: #dfe6f5; font-variant-numeric: tabular-nums; }
 .player .slist.go-up { animation: go-up 0.18s ease-out; }
 .player .slist.go-down { animation: go-down 0.18s ease-out; }
 @keyframes go-up { from { transform: translateY(-40px); } to { transform: none; } }
@@ -344,6 +349,7 @@ html, body {
 
 .stile { position: relative; display: flex; align-items: center; min-height: 92px; margin: 4px 0; padding: 10px 24px 10px 18px;
   border-radius: 20px; color: #dfe6f5; transition: opacity 0.2s; }
+.stile.empty { min-height: 92px; }
 .stile.d1 { opacity: 0.85; } .stile.d2 { opacity: 0.55; } .stile.d3 { opacity: 0.3; }
 .stile .num { width: 64px; flex-shrink: 0; font-size: 30px; font-weight: 800; color: #8d9bbb; font-variant-numeric: tabular-nums; }
 .stile .plate.splate { width: 104px; height: 60px; border-radius: 12px; flex-shrink: 0; margin-right: 22px; }
@@ -365,6 +371,13 @@ html, body {
   background: linear-gradient(135deg, rgba(46, 62, 112, 0.92), rgba(20, 28, 54, 0.92));
   border: 2px solid rgba(255, 255, 255, 0.85);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.stile.focused { overflow: hidden; }
+.stile.focused > * { position: relative; }
+.stile .sglow { position: absolute !important; left: -40px; top: -40px; right: -40px; bottom: -40px; background: center / 70% no-repeat;
+  filter: blur(60px) saturate(1.8); opacity: 0.45; }
+.stile.focused .sprog { display: flex; align-items: center; }
+.stile.focused .sprog .prog { flex: 1; }
+.stile.focused .stimes { margin-left: 16px; font-size: 20px; color: #c3cde2; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stile.focused .num { color: #fff; font-size: 40px; margin-top: 18px; }
 .stile.focused .plate.splate { width: 176px; height: 100px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .stile.focused .plate.splate .initials { font-size: 40px; }

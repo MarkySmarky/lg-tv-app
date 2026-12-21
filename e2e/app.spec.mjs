@@ -346,11 +346,17 @@ test('OK while watching shows the channel bar and the guide strip together', asy
   await expect(page.locator('.player .infobar')).not.toHaveClass(/show/);   // one panel, not two
   await expect(strip.locator('.stile.focused .sname')).toHaveText('Kan 11');
   await expect(strip.locator('.stile.focused .live')).toBeVisible();
+  await expect(strip.locator('.shdr .stitle')).toHaveText('Israel');
+  await expect(strip.locator('.shdr .scount')).toHaveText('3 channels');
+  await expect(strip.locator('.shdr .sclock')).toHaveText(/^\d\d:\d\d$/);
+  const mid = async () => { const b = await strip.locator('.stile.focused').boundingBox(); return b.y + b.height / 2; };
+  expect(Math.abs(await mid() - 540)).toBeLessThan(80);       // the card sits mid-screen
   await expect(strip.locator('.stile.current')).toContainText('Kan 11');
   const box = await strip.boundingBox();
   expect(box.height).toBeGreaterThan(box.width);            // a column: switching is Up/Down
   await press(page, 'ArrowUp');                             // look at i24 (the next one, above) without leaving Kan 11
   await expect(strip.locator('.stile.focused')).toContainText('i24 News');
+  expect(Math.abs(await mid() - 540)).toBeLessThan(80);       // ...and stays there, even in a short list
   const above = await strip.locator('.stile.focused').boundingBox(), cur = await strip.locator('.stile.current').boundingBox();
   expect(above.y).toBeLessThan(cur.y);
   await expect(strip.locator('.stile.focused .peek')).toHaveText('OK to watch');
@@ -451,6 +457,8 @@ test('the info bar shows the cable number and what is on now', async ({ page }) 
   await expect(page.locator('.player .infobar .num')).toHaveText('11');
   await expect(page.locator('.player .infobar .epg')).toContainText('חדשות הערב');
   await expect(page.locator('.player .infobar .epg')).toContainText('Next Show');
+  await press(page, 'Enter');                               // the panel's card: show times too
+  await expect(page.locator('.stile.focused .stimes')).toHaveText(/^\d\d:\d\d – \d\d:\d\d$/);
 });
 
 test('no guide: the info bar has no programme line', async ({ page }) => {

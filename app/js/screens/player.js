@@ -218,6 +218,11 @@
   // Up/Down look along it (the bar follows) and OK switches. Back or a quiet moment hides it.
   Player.prototype.openStrip = function (browse) {
     this.strip = { el: UI.el('div', 'strip'), at: this.index, browse: browse };
+    var hdr = UI.el('div', 'shdr'), n = this.list.length;
+    hdr.appendChild(UI.el('span', 'stitle', this.listTitle || 'Channels'));
+    hdr.appendChild(UI.el('span', 'scount', n + (n === 1 ? ' channel' : ' channels')));
+    hdr.appendChild(this.strip.clock = UI.el('span', 'sclock'));
+    this.strip.el.appendChild(hdr);
     this.strip.el.appendChild(this.strip.list = UI.el('div', 'slist'));
     this.el.appendChild(this.strip.el);
     this.hideInfo();
@@ -247,13 +252,17 @@
 
   Player.prototype.drawStrip = function () {
     var st = this.strip, n = this.list.length;
+    var d = new Date();
+    st.clock.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     st.list.innerHTML = '';
-    // Seven rows from the top, highest first: a short list as it is, a long one with the focus in the middle.
-    var top = n <= 7 ? n - 1 : st.at + 3;
-    for (var k = 0; k < Math.min(n, 7); k++) {
-      var i = (top - k + n) % n;
+    // Seven slots, highest on top, the focus always in the middle. A long list wraps around;
+    // a short one leaves the slots past its ends empty, so no channel shows twice.
+    for (var k = 0; k < 7; k++) {
+      var off = 3 - k, i = st.at + off;
+      if (n > 7) i = (i + n) % n;
+      else if (i < 0 || i >= n) { st.list.appendChild(UI.el('div', 'stile empty')); continue; }
       var t = this.stripTile(i, i === st.at);
-      if (n > 7) t.classList.add('d' + Math.abs(k - 3)); // fade with distance from the focus
+      t.classList.add('d' + Math.abs(off)); // fade with distance from the focus
       st.list.appendChild(t);
     }
   };
@@ -262,6 +271,11 @@
   Player.prototype.stripTile = function (i, focused) {
     var ch = this.list[i], cur = i === this.index, ctx = this.ctx;
     var t = UI.el('div', 'stile' + (focused ? ' focused' : '') + (cur ? ' current' : ''));
+    if (focused && ch.l) {      // the channel's own logo, blurred, tints the card
+      var glow = UI.el('div', 'sglow');
+      glow.style.backgroundImage = 'url("' + ch.l.replace(/"/g, '%22') + '")';
+      t.appendChild(glow);
+    }
     t.appendChild(UI.el('span', 'num', ch.o ? String(ch.o) : String(i + 1)));
     t.appendChild(UI.plate(ch, 'splate'));
     var body = UI.el('div', 'sbody'), head = UI.el('div', 'shead');
@@ -296,7 +310,12 @@
         var bar = UI.el('i', 'prog'), fill = UI.el('i');
         fill.style.width = Math.round(100 * r.progress) + '%';
         bar.appendChild(fill);
-        epg.appendChild(bar);
+        if (focused) {
+          var row = UI.el('div', 'sprog');
+          row.appendChild(bar);
+          row.appendChild(UI.el('span', 'stimes', App.Epg.clock(r.now.since) + ' – ' + App.Epg.clock(r.now.till)));
+          epg.appendChild(row);
+        } else epg.appendChild(bar);
         if (focused && r.next) {
           var nx = UI.el('div', 'snext');
           nx.appendChild(UI.el('b', null, 'NEXT ' + App.Epg.clock(r.next.since)));
