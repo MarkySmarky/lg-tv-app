@@ -194,7 +194,7 @@
     var n = this.list.length;
     if (n < 2) return;
     // The strip stays up while the next channel tunes in, instead of a full-screen loader.
-    if (!this.strip) this.openStrip(false);
+    if (!this.strip) this.openStrip();
     this.goTo((this.index + delta + n) % n);
     this.strip.at = this.index;
     this.moveStrip(0);
@@ -213,11 +213,11 @@
     if (hidden) this.ctx.tuner.stop(); else this.start();
   };
 
-  // A column of neighbouring channels with what's on now, over the picture, the next channel above
-  // (Up and CH+ both go up). Opened by zapping, Up/Down keep switching; opened with OK / Left (browse),
-  // Up/Down look along it (the bar follows) and OK switches. Back or a quiet moment hides it.
-  Player.prototype.openStrip = function (browse) {
-    this.strip = { el: UI.el('div', 'strip'), at: this.index, browse: browse };
+  // A column of neighbouring channels in list order (top down) with what's on now, over the picture.
+  // Up/Down look along it while the channel keeps playing, OK switches, CH+/CH- switch at once.
+  // Back or a quiet moment hides it.
+  Player.prototype.openStrip = function () {
+    this.strip = { el: UI.el('div', 'strip'), at: this.index };
     var hdr = UI.el('div', 'shdr'), n = this.list.length;
     hdr.appendChild(UI.el('span', 'stitle', this.listTitle || 'Channels'));
     hdr.appendChild(UI.el('span', 'scount', n + (n === 1 ? ' channel' : ' channels')));
@@ -232,8 +232,7 @@
   };
 
   Player.prototype.stripHints = function () {
-    UI.hints(this.strip.browse ? [['▲ ▼', 'Channels'], ['OK', 'Watch'], ['Back', 'Hide']]
-      : [['▲ ▼', 'Switch'], ['OK', 'Browse'], ['Back', 'Hide']]);
+    UI.hints([['▲ ▼', 'Channels'], ['OK', 'Watch'], ['CH+/CH−', 'Switch'], ['Back', 'Hide']]);
   };
 
   Player.prototype.moveStrip = function (d) {
@@ -243,7 +242,7 @@
     if (d) {                                   // slide the column the way the focus went
       st.list.className = 'slist';
       void st.list.offsetWidth;
-      st.list.className = 'slist ' + (d > 0 ? 'go-up' : 'go-down');
+      st.list.className = 'slist ' + (d > 0 ? 'go-down' : 'go-up');
     }
     this.showInfo(st.at);
     clearTimeout(this.stripTimer);
@@ -255,10 +254,10 @@
     var d = new Date();
     st.clock.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     st.list.innerHTML = '';
-    // Seven slots, highest on top, the focus always in the middle. A long list wraps around;
+    // Seven slots in list order, the focus always in the middle. A long list wraps around;
     // a short one leaves the slots past its ends empty, so no channel shows twice.
     for (var k = 0; k < 7; k++) {
-      var off = 3 - k, i = st.at + off;
+      var off = k - 3, i = st.at + off;
       if (n > 7) i = (i + n) % n;
       else if (i < 0 || i >= n) { st.list.appendChild(UI.el('div', 'stile empty')); continue; }
       var t = this.stripTile(i, i === st.at);
@@ -276,7 +275,7 @@
       glow.style.backgroundImage = 'url("' + ch.l.replace(/"/g, '%22') + '")';
       t.appendChild(glow);
     }
-    t.appendChild(UI.el('span', 'num', ch.o ? String(ch.o) : String(i + 1)));
+    t.appendChild(UI.el('span', 'num', ch.o ? String(ch.o) : ''));
     t.appendChild(UI.plate(ch, 'splate'));
     var body = UI.el('div', 'sbody'), head = UI.el('div', 'shead');
     head.appendChild(UI.el('span', 'sname', ch.n));
@@ -340,12 +339,10 @@
   };
 
   Player.prototype.stripAction = function (a) {
-    var st = this.strip;
-    if (st.browse && (a === 'up' || a === 'down')) { this.moveStrip(a === 'up' ? 1 : -1); return true; }
-    if (a === 'chup' || a === 'up' || a === 'chdown' || a === 'down') { this.zap(a === 'chup' || a === 'up' ? 1 : -1); return true; }
+    if (a === 'up' || a === 'down') { this.moveStrip(a === 'up' ? -1 : 1); return true; }
+    if (a === 'chup' || a === 'chdown') { this.zap(a === 'chup' ? 1 : -1); return true; }
     if (a === 'left' || a === 'right') { return true; }
-    if (a === 'ok' && !st.browse) { st.browse = true; this.moveStrip(0); this.stripHints(); return true; }
-    var at = st.at;
+    var at = this.strip.at;
     this.closeStrip();
     if (a === 'ok') { if (at === this.index) this.showInfo(); else this.goTo(at); return true; }
     if (a === 'back') return true;
@@ -357,11 +354,12 @@
     var off = this.st.type === 'offair';
     if (/^digit/.test(a)) { this.typeDigit(a.slice(5)); return true; }
     if (a === 'blue') { if (this.lastIndex !== null) this.goTo(this.lastIndex); return true; }
-    if (a === 'chup' || a === 'up') { this.zap(1); return true; }
-    if (a === 'chdown' || a === 'down') { this.zap(-1); return true; }
+    if (a === 'chup') { this.zap(1); return true; }
+    if (a === 'chdown') { this.zap(-1); return true; }
+    if ((a === 'up' || a === 'down') && this.list.length > 1) { this.openStrip(); return true; }
     if (off && (a === 'left' || a === 'right')) { this.focusButton(this.btn + (a === 'left' ? -1 : 1)); return true; }
     if (off && a === 'ok') { this.buttons[this.btn][1](); return true; }
-    if ((a === 'ok' || a === 'left') && this.list.length > 1) { this.openStrip(true); return true; }
+    if ((a === 'ok' || a === 'left') && this.list.length > 1) { this.openStrip(); return true; }
     if (a === 'ok' || a === 'left' || a === 'right') { this.showInfo(); return true; }
     if (a === 'fav') {
       this.ctx.toggleFav(this.channel());

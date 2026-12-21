@@ -354,11 +354,13 @@ test('OK while watching shows the channel bar and the guide strip together', asy
   await expect(strip.locator('.stile.current')).toContainText('Kan 11');
   const box = await strip.boundingBox();
   expect(box.height).toBeGreaterThan(box.width);            // a column: switching is Up/Down
-  await press(page, 'ArrowUp');                             // look at i24 (the next one, above) without leaving Kan 11
+  await expect(strip.locator('.stile:not(.empty) .sname')).toHaveText(['Kan 11', 'i24 News', 'Gone TV']); // list order, top down
+  await expect(strip.locator('.stile:not(.empty) .num:not(:empty)')).toHaveText(['11']);   // only real cable numbers, no made-up ones
+  await press(page, 'ArrowDown');                           // look at i24 (the next one, below) without leaving Kan 11
   await expect(strip.locator('.stile.focused')).toContainText('i24 News');
   expect(Math.abs(await mid() - 540)).toBeLessThan(80);       // ...and stays there, even in a short list
-  const above = await strip.locator('.stile.focused').boundingBox(), cur = await strip.locator('.stile.current').boundingBox();
-  expect(above.y).toBeLessThan(cur.y);
+  const below = await strip.locator('.stile.focused').boundingBox(), cur = await strip.locator('.stile.current').boundingBox();
+  expect(below.y).toBeGreaterThan(cur.y);
   await expect(strip.locator('.stile.focused .peek')).toHaveText('OK to watch');
   expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
   await press(page, 'Enter');                               // switch to it
@@ -484,6 +486,21 @@ test('CH+/CH- in full screen: the strip stays up with a loader on the channel, n
   await expect(strip.locator('.stile.current .spinner')).toBeVisible();
   await expect(page.locator('.player .state .center')).toHaveCount(0);
   await expect(strip.locator('.stile.focused .sname')).toHaveText('Gone TV');
-  await press(page, 'ArrowDown');                           // Up/Down keep switching while zapping
-  await expect(strip.locator('.stile.current')).not.toContainText('Gone TV');
+  await press(page, 'PageUp');                              // CH+ keeps switching while the list is up
+  await expect(strip.locator('.stile.current')).toContainText('Kan 11');
+});
+
+test('Up/Down while watching opens the channel list without leaving the channel', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'ArrowDown');
+  const strip = page.locator('.player .strip');
+  await expect(strip).toBeVisible();
+  await expect(strip.locator('.stile.focused .sname')).toHaveText('Kan 11');
+  await press(page, 'ArrowDown', 'ArrowDown', 'ArrowUp');   // browsing, still on Kan 11
+  await expect(strip.locator('.stile.focused .sname')).toHaveText('i24 News');
+  expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'Enter');
+  await expect(info(page)).toHaveText('i24 News');
 });
