@@ -239,7 +239,7 @@ html, body {
 /* ---------- guide lists ---------- */
 .list .header .count { font-size: 26px; color: #8f9bb5; margin-right: 30px; }
 .guide-list { position: absolute; left: 180px; top: 160px; width: 720px; margin-top: 0; padding: 0 10px; }
-.guide-list .tile.grow, .player-guide .tile.grow {
+.guide-list .tile.grow {
   height: 100px; margin-left: 14px; display: flex; align-items: center;
   padding: 0 20px; background: transparent; border-radius: 16px; color: #c9d1e3; overflow: visible;
 }
@@ -251,7 +251,7 @@ html, body {
 .grow .where { padding: 4px 0 0; }
 .grow .badge { position: static; margin-left: 12px; flex-shrink: 0; }
 .grow.failed .plate { opacity: 0.45; }
-.guide-list .tile.grow.focused, .player-guide .tile.grow.focused {
+.guide-list .tile.grow.focused {
   background: #fff; color: #0b1020; transform: scale(1.03);
 }
 .grow.focused .num { color: #0b1020; font-weight: 700; }
@@ -286,16 +286,7 @@ html, body {
 .preview-info .sub .where .mini-flag { width: 30px; height: 20px; }
 
 /* ---------- channel list while watching ---------- */
-.player-guide {
-  position: absolute; left: 0; top: 0; width: 820px; height: 1080px; padding: 60px 0 0 50px;
-  background: linear-gradient(90deg, rgba(5, 7, 12, 0.96) 75%, rgba(5, 7, 12, 0));
-  animation: slide-in 0.18s ease;
-}
 @keyframes slide-in { from { transform: translateX(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
-.player-guide .head { font-size: 30px; color: #9fb0d0; margin: 0 0 20px 20px; }
-.player-guide .vgrid { width: 720px; padding: 0 10px; margin-top: 0; }
-.grow .watching { font-size: 20px; color: #ffc23d; margin-left: 12px; white-space: nowrap; flex-shrink: 0; }
-.grow.focused .watching { color: #b07a00; }
 
 /* ---------- countries + categories screens ---------- */
 .screen .header .count { font-size: 26px; color: #8f9bb5; margin-right: 30px; }
@@ -337,3 +328,21 @@ html, body {
 .infobar .epg .next { color: #9fb0d0; }
 .infobar .epg .prog { display: inline-block; width: 160px; height: 8px; margin-left: 20px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); vertical-align: middle; }
 .infobar .epg .prog i { display: block; height: 100%; border-radius: 4px; background: #ff3b4e; }
+
+/* Channel strip over the picture (OK / Left while watching) */
+.player .infobar { transition: opacity 0.2s, transform 0.25s; }
+.player .strip { position: absolute; left: 90px; right: 90px; bottom: 120px; display: flex; gap: 22px; }
+.player.with-strip .infobar { height: 760px; padding-bottom: 470px; }
+.stile { position: relative; width: 238px; height: 280px; flex-shrink: 0; padding: 18px 18px 34px; border-radius: 22px; overflow: hidden;
+  background: rgba(14, 20, 38, 0.82); border: 3px solid rgba(255, 255, 255, 0.08); transition: transform 0.15s; }
+.stile.current { border-color: #ffc23d; }
+.stile.focused { background: rgba(32, 44, 80, 0.95); border-color: #fff; transform: scale(1.08); }
+.stile .plate.splate { width: 100%; height: 96px; border-radius: 14px; }
+.stile .shead { display: flex; align-items: center; margin-top: 12px; font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.stile .num { font-size: 22px; font-weight: 800; color: #0b1020; background: #e8eefc; border-radius: 7px; padding: 1px 9px; margin-right: 10px; }
+.stile .sname { overflow: hidden; text-overflow: ellipsis; }
+.stile .snow { margin-top: 8px; font-size: 22px; color: #c3cde2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
+.stile .snow:first-of-type { color: #ffc23d; }
+.stile .prog { position: absolute; left: 18px; right: 18px; bottom: 16px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); }
+.stile .prog i { display: block; height: 100%; border-radius: 3px; background: #ff3b4e; }
+.infobar .chip.peek { background: #ffc23d; color: #0b1020; font-weight: 700; }

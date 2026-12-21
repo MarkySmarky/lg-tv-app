@@ -334,20 +334,28 @@ test('empty Favorites shows a hint and Left still opens the menu', async ({ page
   await expect(page.locator('#menu.open')).toBeVisible();
 });
 
-test('Left while watching opens the channel list over the picture', async ({ page }) => {
+test('OK while watching shows the channel bar and the guide strip together', async ({ page }) => {
   await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
   await expect(page.locator('.player .state')).toHaveClass(/playing/);
-  await press(page, 'ArrowLeft');
-  const guide = page.locator('.player-guide');
-  await expect(guide).toBeVisible();
-  await expect(guide.locator('.head')).toContainText('Israel · 3 channels');
-  await expect(guide.locator('.grow.focused')).toContainText('Kan 11');
-  await expect(guide.locator('.grow.focused')).toContainText('watching');
-  await press(page, 'ArrowDown', 'Enter');
-  await expect(page.locator('.player .infobar .title')).toHaveText('i24 News');
-  await expect(guide).toBeHidden();
-  await press(page, 'ArrowLeft', 'Escape');
-  await expect(guide).toBeHidden();
+  await page.evaluate(() => document.querySelector('.player .infobar').classList.remove('show'));
+  await press(page, 'Enter');
+  const strip = page.locator('.player .strip');
+  await expect(strip).toBeVisible();
+  await expect(page.locator('.player .infobar')).toHaveClass(/show/);
+  await expect(strip.locator('.stile.focused')).toContainText('Kan 11');
+  await expect(strip.locator('.stile.current')).toContainText('Kan 11');
+  await press(page, 'ArrowRight');                          // look at i24 without leaving Kan 11
+  await expect(strip.locator('.stile.focused')).toContainText('i24 News');
+  await expect(info(page)).toHaveText('i24 News');
+  expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
+  await press(page, 'Enter');                               // switch to it
+  await expect(strip).toBeHidden();
+  await expect(strip.locator('.stile.current')).toHaveCount(0);
+  await expect(info(page)).toHaveText('i24 News');
+  await press(page, 'ArrowLeft');                           // Left opens it too
+  await expect(strip).toBeVisible();
+  await press(page, 'Escape');
+  await expect(strip).toBeHidden();
   await expect(page.locator('.screen.player')).toBeVisible();
   expect(await page.locator('#menu.open').count()).toBe(0);
 });
