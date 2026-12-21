@@ -25,7 +25,11 @@ Brand notes:
 - **LG** (`platforms/lg/`): the person needs a free LG developer account and the Developer Mode app
   on the TV. When doctor asks for the passphrase, the person reads it off the Developer Mode app;
   run `install lg --tv <ip> --passphrase <code>`. LG ends Developer Mode sessions unless they are
-  extended; the README's "Keep Developer Mode alive" sets up the nightly renewal.
+  extended; the README's "Keep Developer Mode alive" sets up the nightly renewal. Set it up after
+  every LG install. **A second LG TV:** never re-point the existing `tv` device to it (the first TV
+  stops getting updates); register it as `tv2` and install with `DEVICE=tv2`. The `DEVMODE_TOKEN`
+  secret then holds every TV's token, one per line; read them all again before setting it, and keep
+  the tokens out of logs and output (ares-novacom prints an `[Info]` line before the token: drop it).
 - **Samsung** (`platforms/samsung/`): Samsung's tools run in a container, so you need Docker or
   Colima (doctor gives the command). The person turns on Developer Mode with **Apps → 1 2 3 4 5**.
   If their remote has no number buttons, you can press them: `npm run tv -- remote samsung --tv <ip>
