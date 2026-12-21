@@ -93,7 +93,8 @@ html, body {
   background: linear-gradient(160deg, #f4f6fa, #dfe4ee);
   display: flex; align-items: center; justify-content: center;
 }
-.plate .initials { font-size: 52px; font-weight: 800; color: #6b7794; }
+.plate .initials { font-size: 52px; font-weight: 800; color: #ffc23d; }
+.plate:not(.has-logo) { background: linear-gradient(160deg, #2a3350, #161c30); }  /* no logo: dark, gold initials */
 .plate.has-logo .initials { display: none; }
 .plate .logo {
   position: absolute; max-width: 72%; max-height: 64%;
@@ -121,7 +122,7 @@ html, body {
 }
 .tile .sub { font-size: 21px; color: #9aa6c2; padding: 4px 18px 0; }
 .tile .name.big { font-size: 36px; padding-top: 0; max-height: none; }
-.where { font-size: 20px; color: #8f9bb5; padding: 4px 18px 0; display: flex; align-items: center; }
+.where { font-size: 24px; color: #b4c0d8; padding: 4px 18px 0; display: flex; align-items: center; }
 .where .mini-flag { width: 24px; height: 16px; border-radius: 2px; margin-right: 8px; object-fit: cover; }
 .tile .badge {
   position: absolute; top: 10px; right: 10px; font-size: 20px; font-weight: 800;
@@ -213,7 +214,7 @@ html, body {
 #hints {
   position: absolute; left: 0; bottom: 0; width: 100%; height: 64px; padding: 0 90px;
   display: flex; align-items: center; font-size: 22px; color: #8f9bb5; z-index: 5;
-  background: linear-gradient(to top, rgba(7, 9, 15, 1), rgba(7, 9, 15, 0));
+  background: #07090f; border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 #hints:empty { display: none; }
 .hint { margin-right: 44px; display: flex; align-items: center; }
@@ -276,7 +277,7 @@ html, body {
 .row.channels .track .tile { width: 260px; height: auto; margin-right: 26px; }
 .row.channels .tile .art { height: 146px; border-radius: 18px 18px 0 0; }
 .row.channels .tile .name { font-size: 23px; padding: 10px 14px 0; }
-.row.channels .tile .where { padding: 2px 14px 12px; font-size: 19px; }
+.row.channels .tile .where { padding: 2px 14px 12px; font-size: 22px; }
 .row.channels .tile.action { height: 146px; }
 .row.countries .track .tile, .mine .track .tile { width: 150px; height: auto; margin-right: 30px; background: transparent; overflow: visible; text-align: center; }
 .row.countries .tile .art, .countries-screen .tile .art, .search .found .tile.country .art { width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 4px #273049; }
@@ -460,22 +461,23 @@ html, body {
 /* ---------- home hero ---------- */
 .hero-top { height: 150px; align-items: flex-end; padding-bottom: 14px; }
 .home .hero-top h1 { font-size: 72px; line-height: 1; }
-.hero-date { font-size: 26px; color: #8d9bbb; margin-top: 12px; }
+.hero-date { font-size: 30px; color: #b4c0d8; margin-top: 12px; }
 .hero-clock { margin-left: auto; font-size: 64px; font-weight: 300; color: #e8ecf5; letter-spacing: 1px; }
 .row.hero { padding-top: 30px; }
 .row.hero .track { padding: 18px 0 22px 12px; }
 .hero-card {
-  position: relative; display: flex; align-items: center; width: 1480px; height: 300px; padding: 0 50px;
+  position: relative; display: flex; align-items: center; width: 1480px; height: 230px; padding: 0 50px;
   border-radius: 28px; border: 2px solid rgba(255, 255, 255, 0.08); transition: transform 0.14s ease;
   background: linear-gradient(110deg, rgba(40, 52, 86, 0.95) 0%, rgba(22, 28, 48, 0.9) 60%, rgba(60, 44, 20, 0.85) 100%);
 }
 .hero-card.focused { transform: scale(1.02); border-color: #ffc23d; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
-.hero-logo { width: 340px; height: 200px; border-radius: 22px; flex-shrink: 0; }
+.hero-logo { width: 280px; height: 158px; border-radius: 22px; flex-shrink: 0; }
 .hero-text { margin-left: 50px; min-width: 0; flex: 1; }
 .hero-kicker { font-size: 24px; font-weight: 800; color: #ffc23d; letter-spacing: 2px; text-transform: uppercase; }
 .hero-name { font-size: 60px; font-weight: 800; margin: 6px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-guide { margin-top: 14px; font-size: 28px; text-align: left; }
 .hero-now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-watch { color: #ffc23d; font-weight: 700; }
 .hero-next { color: #8d9bbb; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-prog { width: 520px; height: 6px; margin-top: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .hero-prog i { display: block; height: 6px; background: #ffc23d; transform-origin: left; }
@@ -493,3 +495,4 @@ html, body {
 .setting.focused { background: #fff; color: #0b1020; font-weight: 800; }
 .setting.focused .sval { color: #b07a00; }
 .about { margin-top: 40px; font-size: 24px; color: #6b7794; }
+.home .rows { top: 196px; height: 820px; }

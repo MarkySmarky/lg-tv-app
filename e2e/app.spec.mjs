@@ -37,8 +37,7 @@ test('browse a country, watch, zap with CH+/CH-, and return with Back', async ({
   await expect(focused(page)).toContainText('Kan 11');
   await press(page, 'Escape');
   await expect(screenTitle(page)).toHaveText(GREETING);
-  await expect(page.locator('.row h2').first()).toHaveText('Continue watching');
-  await expect(page.locator('.row').nth(0)).toContainText('Kan 11');
+  await expect(page.locator('.hero-card')).toContainText('Kan 11');
 });
 
 test('OK from a guide goes full screen without a second tune-in', async ({ page }) => {

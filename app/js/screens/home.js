@@ -68,7 +68,9 @@
     }
     this.heroItems = heroList;
 
-    if (store.recent().length) rows.push(this.listRow('recent', 'Continue watching', 'recent'));
+    var recentRow = this.listRow('recent', 'Continue watching', 'recent');
+    if (heroList.length) recentRow.items.shift();  // the hero already shows the last channel
+    if (recentRow.items.length) rows.push(recentRow);
     if (store.favorites().length) rows.push(this.listRow('favorites', 'Favorites', 'favorites'));
 
     store.pins().forEach(function (p) {
@@ -134,6 +136,8 @@
     var country = ctx.catalog.countryByCode[ch.c];
     if (country) text.appendChild(UI.where(country));
     var guide = UI.el('div', 'hero-guide');
+    var watch = UI.el('div', 'hero-watch', '▶  Press OK to watch');
+    guide.appendChild(watch);
     text.appendChild(guide);
     card.appendChild(text);
     if (this.heroItems.length > 1) {
@@ -143,6 +147,7 @@
     }
     App.Epg.lookup(ch.id, function (r) {
       if (!r || !guide.parentNode) return;
+      guide.removeChild(watch);
       guide.appendChild(UI.el('div', 'hero-now', 'NOW  ' + r.now.title));
       var bar = UI.el('div', 'hero-prog');
       var fill = UI.el('i');
