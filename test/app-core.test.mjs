@@ -143,6 +143,17 @@ test('lists by country/category with failed channels last', () => {
   same(cat.listFor('country', 'ZZ'), []);
 });
 
+test('categories narrowed to one country', () => {
+  const store = new App.Store(memoryStorage());
+  const cat = new App.Catalog(data, store);
+  same(cat.categoriesIn('US'), [{ id: 'news', name: 'News', count: 1 }]);
+  same(cat.categoriesIn('ZZ'), []);
+  assert.equal(cat.categoriesIn(null), data.categories);
+  same(cat.listFor('category', 'news', 'IL').map((c) => c.id), ['i24.il', 'kan.il']);
+  assert.equal(cat.titleFor('category', 'news', 'IL'), 'News · Israel');
+  assert.equal(cat.titleFor('category', 'news'), 'News');
+});
+
 test('favorites list skips ids that vanished from the catalog', () => {
   const store = new App.Store(memoryStorage());
   store.toggleFav('kan.il');

@@ -147,7 +147,7 @@
       localCountry: localCountry(),
       // onReturn(index): called when the player closes, so a guide list can keep the stream going.
       play: function (list, i, onReturn, title) { push(new S.Player(ctx, list, i, onReturn, title)); },
-      openList: function (type, id) { push(new S.ChannelList(ctx, type, id)); },
+      openList: function (type, id, country) { push(new S.ChannelList(ctx, type, id, country)); },
       openCountries: function () { push(new S.Countries(ctx)); },
       openCategories: function () { push(new S.Categories(ctx)); },
       goSection: function (name) { goSection(name); },

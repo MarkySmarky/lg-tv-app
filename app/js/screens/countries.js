@@ -1,5 +1,5 @@
 // Countries: your country and pinned ones first, then every country A–Z as round flags.
-// CH+/CH- jump a letter at a time. Categories: every category as a coloured tile.
+// CH+/CH- jump a letter at a time. Categories: coloured tiles, for one country or all.
 (function (App) {
   'use strict';
   var UI = App.UI, Nav = App.Nav;
@@ -118,35 +118,90 @@
   };
 
   // ----- Categories -----
+  // A country picker above the grid (◀ ▶ or OK to change): your country, pinned ones, then A–Z,
+  // or every country. Only countries with categorized channels. Starts on the TV's country if listed.
   function Categories(ctx) {
+    var self = this, cat = ctx.catalog;
     this.ctx = ctx;
     this.section = 'categories';
     this.el = UI.el('div', 'screen categories-screen');
     var header = UI.el('div', 'header');
     header.appendChild(UI.el('h1', null, 'Categories'));
-    this.items = ctx.catalog.data.categories;
-    header.appendChild(UI.el('div', 'count', this.items.length + ' categories'));
+    this.count = UI.el('div', 'count');
+    header.appendChild(this.count);
+    this.picker = UI.el('div', 'button picker');
+    this.picker.addEventListener('mouseenter', function () { self.focusPicker(); });
+    this.picker.addEventListener('click', function () { self.step(1); });
+    header.appendChild(this.picker);
     this.el.appendChild(header);
-    var store = ctx.store;
-    this.grid = new UI.VirtualGrid({
-      items: this.items, cols: 5, tileH: 150, rowGap: 30, colGap: 30, height: 800,
-      make: function (k, i) { return UI.categoryTile(k, store, i); },
-      ok: function (k) { ctx.openList('category', k.id); }
+    var sections = cat.countrySections(ctx.localCountry), seen = {};
+    this.options = [null];
+    sections.mine.concat(sections.az).forEach(function (c) {
+      // Countries whose channels have no categories would only show an empty grid: leave them out.
+      if (!seen[c.code] && cat.categoriesIn(c.code).length) { seen[c.code] = true; self.options.push(c.code); }
     });
-    this.el.appendChild(this.grid.el);
-    this.grid.setIndex(0);
+    this.oi = Math.max(0, this.options.indexOf(ctx.localCountry));
+    this.inPicker = false;
+    this.build();
   }
 
-  Categories.prototype.onShow = function () {
+  Categories.prototype.build = function () {
+    var ctx = this.ctx, store = ctx.store, country = this.options[this.oi], self = this;
+    this.picker.textContent = '🌍 ' + (country ? ctx.catalog.titleFor('country', country) : 'All countries') + '  ◀ ▶';
+    this.items = ctx.catalog.categoriesIn(country);
+    this.count.textContent = this.items.length + ' categories';
+    if (this.grid) this.el.removeChild(this.grid.el);
+    this.grid = new UI.VirtualGrid({
+      items: this.items, cols: 5, tileH: 150, rowGap: 30, colGap: 30, height: 800,
+      emptyText: 'No categories for this country.',
+      make: function (k, i) { return UI.categoryTile(k, store, i); },
+      ok: function (k) { self.open(k); },
+      onFocus: function () { if (self.inPicker) { self.inPicker = false; self.picker.classList.remove('focused'); } }
+    });
+    this.el.appendChild(this.grid.el);
+    if (this.inPicker || !this.items.length) this.focusPicker(); else this.grid.setIndex(0);
+  };
+
+  Categories.prototype.open = function (k) { if (k) this.ctx.openList('category', k.id, this.options[this.oi]); };
+
+  Categories.prototype.step = function (d) {
+    this.oi = (this.oi + d + this.options.length) % this.options.length;
+    this.build();
+  };
+
+  Categories.prototype.focusPicker = function () {
+    this.inPicker = true;
+    this.grid.blur();
+    this.picker.classList.add('focused');
+  };
+
+  Categories.prototype.focusGrid = function () {
+    if (!this.items.length) return;
+    this.inPicker = false;
+    this.picker.classList.remove('focused');
     this.grid.refocus();
-    UI.hints([['OK', 'Open'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
+  };
+
+  Categories.prototype.onShow = function () {
+    if (this.inPicker) this.focusPicker(); else this.grid.refocus();
+    UI.hints([['OK', 'Open'], ['▲', 'Country'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
   };
 
   Categories.prototype.onAction = function (a) {
+    if (this.inPicker) {
+      if (a === 'ok' || a === 'right') { this.step(1); return true; }
+      if (a === 'left') { this.step(-1); return true; }
+      if (a === 'down') { this.focusGrid(); return true; }
+      return a === 'up';
+    }
     var k = this.grid.current();
-    if (a === 'ok') { if (k) this.ctx.openList('category', k.id); return true; }
+    if (a === 'ok') { this.open(k); return true; }
     if (a === 'fav') { if (k) { this.ctx.togglePin('category', k.id); this.grid.refreshTile(this.grid.index); } return true; }
-    if (a === 'up' || a === 'down' || a === 'left' || a === 'right') return this.grid.move(a) || a !== 'left';
+    if (a === 'up' || a === 'down' || a === 'left' || a === 'right') {
+      if (this.grid.move(a)) return true;
+      if (a === 'up') { this.focusPicker(); return true; }
+      return a !== 'left';
+    }
     return false;
   };
 
