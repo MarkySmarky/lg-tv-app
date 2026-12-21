@@ -12,6 +12,17 @@ function resolutionOf(quality) {
   return m ? Number(m[1]) : 0;
 }
 
+// The numbers Israeli cable/satellite viewers know (Yes / HOT); shown and typed on the remote.
+const LINEUP_IL = {
+  'Channel9.il': 9, 'Kan11.il': 11, 'Keshet12.il': 12, 'Channel13.il': 13, 'Now14.il': 14,
+  'KanEducational.il': 23, 'Channel24.il': 24, 'Makan33.il': 33, 'KnessetChannel.il': 99,
+};
+const GROUPS_IL = ['news', 'sports', 'kids', 'movies'];
+function groupIL(cats) {
+  for (let i = 0; i < GROUPS_IL.length; i++) if (cats.indexOf(GROUPS_IL[i]) >= 0) return i;
+  return GROUPS_IL.length;
+}
+
 // Higher is better. "Not 24/7" streams always rank last (often off-air).
 // "Geo-blocked" is only a soft penalty: it often means "works inside the home country",
 // which is exactly where people are often watching from. The app tries the next stream anyway.
@@ -98,8 +109,11 @@ function buildCatalog(raw, opts = {}) {
       l: pickLogo(logosByChannel.get(id)),
       s,
     });
+    if (LINEUP_IL[id]) out[out.length - 1].o = LINEUP_IL[id];
   }
-  out.sort((a, b) => a.n.localeCompare(b.n));
+  // Cable numbers first, then Israeli channels by type, then A-Z.
+  const rank = (c) => c.o || 1000 + (c.c === 'IL' ? groupIL(c.k) : 99);
+  out.sort((a, b) => rank(a) - rank(b) || a.n.localeCompare(b.n));
   report.channels.kept = out.length;
 
   // 3. Countries/categories that actually have channels.

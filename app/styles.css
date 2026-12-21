@@ -330,3 +330,10 @@ html, body {
 .search:not(.in-list) .preview, .search:not(.in-list) .preview-info { visibility: hidden; }
 .infobar .nav .last { color: #c9d1e3; }
 .blue-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #3d8bff; margin-right: 10px; vertical-align: -1px; }
+.infobar .num { font-size: 40px; font-weight: 800; color: #0b1020; background: #e8eefc; border-radius: 10px; padding: 4px 16px; margin-right: 22px; }
+.infobar .epg { margin-top: 14px; font-size: 30px; line-height: 44px; }
+.infobar .epg b { display: inline-block; min-width: 170px; font-size: 22px; letter-spacing: 1px; color: #9fb0d0; }
+.infobar .epg .show { unicode-bidi: plaintext; }
+.infobar .epg .next { color: #9fb0d0; }
+.infobar .epg .prog { display: inline-block; width: 160px; height: 8px; margin-left: 20px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); vertical-align: middle; }
+.infobar .epg .prog i { display: block; height: 100%; border-radius: 4px; background: #ff3b4e; }

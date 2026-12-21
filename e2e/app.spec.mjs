@@ -424,3 +424,29 @@ test('Blue flips back to the last channel', async ({ page }) => {
   await press(page, 'b');
   await expect(page.locator('.player .infobar .title')).toHaveText('i24 News');
 });
+
+test('the info bar shows the cable number and what is on now', async ({ page }) => {
+  const t = Date.now();
+  await page.route('https://web.freetv.tv/**', (r) => r.fulfill({ json: [
+    { title: 'חדשות הערב', since: new Date(t - 600000).toISOString(), till: new Date(t + 600000).toISOString() },
+    { title: 'Next Show', since: new Date(t + 600000).toISOString(), till: new Date(t + 3600000).toISOString() },
+  ] }));
+  await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
+  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
+  await expect(page.locator('.player .infobar .num')).toHaveText('11');
+  await expect(page.locator('.player .infobar .epg')).toContainText('חדשות הערב');
+  await expect(page.locator('.player .infobar .epg')).toContainText('Next Show');
+});
+
+test('no guide: the info bar has no programme line', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');
+  await expect(info(page)).toHaveText('Kan 11');
+  await expect(page.locator('.player .infobar .epg')).toHaveCount(0);
+});
+
+test('typing a cable number jumps to that channel', async ({ page }) => {
+  await press(page, 'Enter', 'Enter', 'PageUp');            // Kan 11 -> i24 News
+  await expect(info(page)).toHaveText('i24 News');
+  await press(page, '1', '1');
+  await expect(info(page)).toHaveText('Kan 11');
+});

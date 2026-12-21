@@ -3,6 +3,7 @@
 (function (App) {
   'use strict';
   var SHARED = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok' };
+  for (var d = 0; d <= 9; d++) SHARED[48 + d] = 'digit' + d; // number buttons
 
   function actionFor(e, inInput) {
     var brand = (App.Platform && App.Platform.keys) || {};

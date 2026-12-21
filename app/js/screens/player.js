@@ -121,6 +121,7 @@
     bar.appendChild(UI.plate(ch, 'mini'));
     var mid = UI.el('div', 'mid');
     var title = UI.el('div', 'titleline');
+    if (ch.o) title.appendChild(UI.el('span', 'num', String(ch.o)));
     title.appendChild(UI.el('span', 'title', ch.n));
     title.appendChild(UI.el('span', 'live', 'LIVE'));
     var q = App.Format.quality(this.st.type === 'playing' ? this.st.height : 0);
@@ -134,6 +135,26 @@
       [category, (this.index + 1) + ' of ' + this.list.length].filter(Boolean).join(' · ')));
     mid.appendChild(sub);
     bar.appendChild(mid);
+    if (App.Epg.ids[ch.id]) {
+      App.Epg.lookup(ch.id, function (r) {
+        if (!r || self.channel() !== ch || !mid.parentNode) return;
+        var epg = UI.el('div', 'epg'), line = UI.el('div', 'now');
+        line.appendChild(UI.el('b', null, 'NOW'));
+        line.appendChild(UI.el('span', 'show', r.now.title));
+        var bar2 = UI.el('i', 'prog'), fill = UI.el('i');
+        fill.style.width = Math.round(100 * r.progress) + '%';
+        bar2.appendChild(fill);
+        line.appendChild(bar2);
+        epg.appendChild(line);
+        if (r.next) {
+          var nx = UI.el('div', 'next');
+          nx.appendChild(UI.el('b', null, 'NEXT ' + App.Epg.clock(r.next.since)));
+          nx.appendChild(UI.el('span', 'show', r.next.title));
+          epg.appendChild(nx);
+        }
+        mid.appendChild(epg);
+      });
+    }
     var next = this.neighbour(1), prev = this.neighbour(-1);
     if (next) {
       var nav = UI.el('div', 'nav');
@@ -225,6 +246,7 @@
   Player.prototype.onAction = function (a) {
     if (this.guide) return this.guideAction(a);
     var off = this.st.type === 'offair';
+    if (/^digit/.test(a)) { this.typeDigit(a.slice(5)); return true; }
     if (a === 'blue') { if (this.lastIndex !== null) this.goTo(this.lastIndex); return true; }
     if (a === 'chup' || a === 'up') { this.zap(1); return true; }
     if (a === 'chdown' || a === 'down') { this.zap(-1); return true; }
@@ -240,7 +262,21 @@
     return false;
   };
 
+  // Number buttons: 1 then 1 = channel 11, after a short pause (like a cable box).
+  Player.prototype.typeDigit = function (d) {
+    var self = this;
+    this.typed = (this.typed || '') + d;
+    clearTimeout(this.typeTimer);
+    this.typeTimer = setTimeout(function () {
+      var n = Number(self.typed);
+      self.typed = '';
+      for (var i = 0; i < self.list.length; i++) if (self.list[i].o === n) { self.goTo(i); return; }
+      UI.toast('No channel ' + n + ' in this list');
+    }, this.typed.length >= 2 ? 0 : 1500);
+  };
+
   Player.prototype.destroy = function () {
+    clearTimeout(this.typeTimer);
     clearTimeout(this.infoTimer);
     if (this.onReturn) this.onReturn(this.index); // the guide list takes the stream back
     else this.ctx.tuner.stop();
