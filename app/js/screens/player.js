@@ -179,8 +179,9 @@
       }
       bar.appendChild(nav);
     }
-    bar.classList.add('show');
     clearTimeout(this.infoTimer);
+    if (this.strip) return; // the panel's big card shows all this
+    bar.classList.add('show');
     if (!this.strip) this.infoTimer = setTimeout(function () { self.hideInfo(); }, INFO_MS);
   };
 
@@ -217,7 +218,9 @@
   // Up/Down look along it (the bar follows) and OK switches. Back or a quiet moment hides it.
   Player.prototype.openStrip = function (browse) {
     this.strip = { el: UI.el('div', 'strip'), at: this.index, browse: browse };
+    this.strip.el.appendChild(this.strip.list = UI.el('div', 'slist'));
     this.el.appendChild(this.strip.el);
+    this.hideInfo();
     this.el.classList.add('with-strip');
     this.moveStrip(0);
     this.stripHints();
@@ -232,6 +235,11 @@
     var st = this.strip, n = this.list.length, self = this;
     st.at = (st.at + d + n) % n;
     this.drawStrip();
+    if (d) {                                   // slide the column the way the focus went
+      st.list.className = 'slist';
+      void st.list.offsetWidth;
+      st.list.className = 'slist ' + (d > 0 ? 'go-up' : 'go-down');
+    }
     this.showInfo(st.at);
     clearTimeout(this.stripTimer);
     this.stripTimer = setTimeout(function () { self.closeStrip(); }, STRIP_MS);
@@ -239,36 +247,63 @@
 
   Player.prototype.drawStrip = function () {
     var st = this.strip, n = this.list.length;
-    st.el.innerHTML = '';
-    // Five tiles from the top, highest first: a short list as it is, a long one with the focus in the middle.
-    var top = n <= 5 ? n - 1 : st.at + 2;
-    for (var k = 0; k < Math.min(n, 5); k++) {
+    st.list.innerHTML = '';
+    // Seven rows from the top, highest first: a short list as it is, a long one with the focus in the middle.
+    var top = n <= 7 ? n - 1 : st.at + 3;
+    for (var k = 0; k < Math.min(n, 7); k++) {
       var i = (top - k + n) % n;
-      st.el.appendChild(this.stripTile(i, i === st.at));
+      var t = this.stripTile(i, i === st.at);
+      if (n > 7) t.classList.add('d' + Math.abs(k - 3)); // fade with distance from the focus
+      st.list.appendChild(t);
     }
   };
 
+  // A row per channel; the focused one opens into a card: name, LIVE, what's on now and next.
   Player.prototype.stripTile = function (i, focused) {
-    var ch = this.list[i], t = UI.el('div', 'stile' + (focused ? ' focused' : '') + (i === this.index ? ' current' : ''));
-    var head = UI.el('div', 'shead');
-    if (ch.o) head.appendChild(UI.el('span', 'num', String(ch.o)));
-    head.appendChild(UI.el('span', 'sname', ch.n));
+    var ch = this.list[i], cur = i === this.index, ctx = this.ctx;
+    var t = UI.el('div', 'stile' + (focused ? ' focused' : '') + (cur ? ' current' : ''));
+    t.appendChild(UI.el('span', 'num', ch.o ? String(ch.o) : String(i + 1)));
     t.appendChild(UI.plate(ch, 'splate'));
-    t.appendChild(head);
-    if (i === this.index && this.st.type === 'tuning') {
+    var body = UI.el('div', 'sbody'), head = UI.el('div', 'shead');
+    head.appendChild(UI.el('span', 'sname', ch.n));
+    if (focused) {
+      head.appendChild(UI.el('span', 'live', 'LIVE'));
+      if (ctx.store.isFav(ch.id)) head.appendChild(UI.el('span', 'star', '★'));
+    }
+    body.appendChild(head);
+    if (cur && this.st.type === 'tuning') {
       var load = UI.el('div', 'snow loading');
       load.appendChild(UI.spinner());
       load.appendChild(document.createTextNode(' Tuning in…'));
-      t.appendChild(load);
-    } else if (i === this.index) t.appendChild(UI.el('div', 'snow', '▶ Watching'));
+      body.appendChild(load);
+    } else if (cur) body.appendChild(UI.el('div', 'snow watching', '▶ Watching'));
+    else if (focused) body.appendChild(UI.el('div', 'snow peek', 'OK to watch'));
+    if (focused) {
+      var cat = ctx.catalog, country = cat.countryByCode[ch.c], sub = UI.el('div', 'ssub');
+      if (country) sub.appendChild(UI.where(country));
+      var category = ch.k.length && cat.categoryById[ch.k[0]] ? cat.categoryById[ch.k[0]].name : '';
+      if (category) sub.appendChild(UI.el('span', null, (country ? ' · ' : '') + category));
+      body.appendChild(sub);
+    }
+    t.appendChild(body);
     if (App.Epg.ids[ch.id]) {
       App.Epg.lookup(ch.id, function (r) {
         if (!r) return;
-        t.appendChild(UI.el('div', 'snow show', r.now.title));
+        var epg = UI.el('div', 'sepg'), now = UI.el('div', 'snow show');
+        if (focused) now.appendChild(UI.el('b', null, 'NOW'));
+        now.appendChild(UI.el('span', null, r.now.title));
+        epg.appendChild(now);
         var bar = UI.el('i', 'prog'), fill = UI.el('i');
         fill.style.width = Math.round(100 * r.progress) + '%';
         bar.appendChild(fill);
-        t.appendChild(bar);
+        epg.appendChild(bar);
+        if (focused && r.next) {
+          var nx = UI.el('div', 'snext');
+          nx.appendChild(UI.el('b', null, 'NEXT ' + App.Epg.clock(r.next.since)));
+          nx.appendChild(UI.el('span', null, r.next.title));
+          epg.appendChild(nx);
+        }
+        body.appendChild(epg);
       });
     }
     return t;
