@@ -1,8 +1,4 @@
 <p align="center">
-  <img src="assets/icon-400.png" alt="Live TV app icon" width="128" height="128">
-</p>
-
-<p align="center">
   <img src="docs/screenshots/hero.png" alt="Live TV: thousands of live channels from around the world, as a real app on your smart TV (LG webOS, Samsung Tizen)" width="100%">
 </p>
 
