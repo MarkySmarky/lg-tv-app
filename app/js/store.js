@@ -17,7 +17,7 @@
     this.now = now || function () { return Date.now(); };
     this.defer = defer || function (fn) { setTimeout(fn, 2000); };
     this.waiting = false;
-    this.d = { favorites: [], pins: [], recent: [], failed: {}, good: {}, urlFail: {}, settings: {} };
+    this.d = { favorites: [], pins: [], recent: [], failed: {}, good: {}, urlFail: {}, settings: {}, home: { order: [], hidden: [] } };
     var saved = null;
     try { saved = JSON.parse(storage.getItem(KEY)); } catch (e) { saved = null; }
     if (saved && typeof saved === 'object') {
@@ -28,6 +28,8 @@
       if (saved.good && typeof saved.good === 'object') this.d.good = saved.good;
       if (saved.urlFail && typeof saved.urlFail === 'object') this.d.urlFail = saved.urlFail;
       if (saved.settings && typeof saved.settings === 'object') this.d.settings = saved.settings;
+      var h = saved.home;
+      if (h && Array.isArray(h.order) && Array.isArray(h.hidden)) this.d.home = h;
       this.pruneUrlFails();
     }
   }
@@ -118,6 +120,13 @@
   };
 
   // Settings page: resume (start on the last channel), h12 (12-hour clock). All off by default.
+  // Home rows: their order and which are hidden (written at once, like pins).
+  Store.prototype.homeOrder = function () { return this.d.home.order.slice(); };
+  Store.prototype.setHomeOrder = function (keys) { this.d.home.order = keys.slice(); this.save(); };
+  Store.prototype.isHidden = function (key) { return this.d.home.hidden.indexOf(key) !== -1; };
+  Store.prototype.hideRow = function (key) { if (!this.isHidden(key)) this.d.home.hidden.push(key); this.save(); };
+  Store.prototype.resetHome = function () { this.d.home = { order: [], hidden: [] }; this.save(); };
+
   Store.prototype.setting = function (k) { return !!this.d.settings[k]; };
   Store.prototype.setSetting = function (k, v) { this.d.settings[k] = !!v; this.save(); };
   Store.prototype.clearOffAir = function () { this.d.failed = {}; this.d.urlFail = {}; this.d.good = {}; this.save(); };

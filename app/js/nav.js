@@ -42,5 +42,18 @@
     for (j = start - 1; j > 0 && letterOf(names[j - 1]) === prev; j--);
     return j;
   }
-  App.Nav = { gridMove: gridMove, rowsMove: rowsMove, letterJump: letterJump, letterOf: letterOf };
+  // Home rows: keys in the saved order first, the rest after in their default order.
+  function arrangeRows(keys, order) {
+    var saved = order.filter(function (k) { return keys.indexOf(k) !== -1; });
+    return saved.concat(keys.filter(function (k) { return saved.indexOf(k) === -1; }));
+  }
+
+  function moveKey(keys, key, dir) {
+    var out = keys.slice(), i = out.indexOf(key), j = i + (dir === 'up' ? -1 : 1);
+    if (i === -1 || j < 0 || j >= out.length) return out;
+    out[i] = out[j]; out[j] = key;
+    return out;
+  }
+
+  App.Nav = { arrangeRows: arrangeRows, moveKey: moveKey, gridMove: gridMove, rowsMove: rowsMove, letterJump: letterJump, letterOf: letterOf };
 })(window.App = window.App || {});

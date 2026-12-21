@@ -388,3 +388,37 @@ test('imgur logos come from the copy bundled at install (imgur refuses TV browse
   assert.equal(logoFile(ch.id), 'Kan11.il_HD.webp');
   assert.equal(UIApp.UI.logoSrc({ id: 'x', l: 'https://other.example/x.png' }), 'https://other.example/x.png');
 });
+
+// ---------- home rows (card widgets) ----------
+test('arrangeRows puts saved keys first, drops gone ones, keeps the rest in default order', () => {
+  same(App.Nav.arrangeRows(['a', 'b', 'c'], ['c', 'x', 'a']), ['c', 'a', 'b']);
+  same(App.Nav.arrangeRows(['a', 'b', 'c'], []), ['a', 'b', 'c']);
+});
+
+test('moveKey swaps with a neighbour and stops at the ends', () => {
+  same(App.Nav.moveKey(['a', 'b', 'c'], 'b', 'up'), ['b', 'a', 'c']);
+  same(App.Nav.moveKey(['a', 'b', 'c'], 'b', 'down'), ['a', 'c', 'b']);
+  same(App.Nav.moveKey(['a', 'b', 'c'], 'a', 'up'), ['a', 'b', 'c']);
+  same(App.Nav.moveKey(['a', 'b', 'c'], 'c', 'down'), ['a', 'b', 'c']);
+});
+
+test('home order and hidden rows persist, and reset clears them', () => {
+  const storage = memoryStorage();
+  const s = new App.Store(storage);
+  s.setHomeOrder(['countries', 'recent']);
+  s.hideRow('categories');
+  const s2 = new App.Store(storage);
+  same(s2.homeOrder(), ['countries', 'recent']);
+  assert.equal(s2.isHidden('categories'), true);
+  assert.equal(s2.isHidden('countries'), false);
+  s2.resetHome();
+  const s3 = new App.Store(storage);
+  same(s3.homeOrder(), []);
+  assert.equal(s3.isHidden('categories'), false);
+});
+
+test('a broken saved home layout gives the default one', () => {
+  const s = new App.Store(memoryStorage({ 'livetv.v1': '{"home":5}' }));
+  same(s.homeOrder(), []);
+  assert.equal(s.isHidden('categories'), false);
+});
