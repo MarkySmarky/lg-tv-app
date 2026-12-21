@@ -34,7 +34,9 @@
           self.armed = false;
           store.clearFavorites();
           UI.toast('Favorites cleared');
-        }]
+        }],
+      ['Reset home rows', function () { return ''; },
+        function () { store.resetHome(); UI.toast('Home rows reset'); }]
     ];
     this.list = UI.el('div', 'settings-list');
     this.el.appendChild(this.list);

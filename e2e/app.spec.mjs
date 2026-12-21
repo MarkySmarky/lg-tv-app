@@ -556,7 +556,7 @@ async function openSettings(page) {
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
-    ['Start on the last channel', 'Clock', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites']);
+    ['Start on the last channel', 'Clock', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Reset home rows']);
   await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
   await press(page, 'ArrowDown', 'Enter');
   await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('12-hour');
@@ -586,4 +586,25 @@ test('Settings: clearing favorites asks for a second OK', async ({ page }) => {
   await expect(page.locator('#toast')).toHaveText('Favorites cleared');
   await press(page, 'Escape');
   await expect(page.locator('.row h2')).not.toContainText(['Favorites']);
+});
+
+test('Blue edits Home rows: Up moves a row, and the order survives a restart', async ({ page }) => {
+  await expect(page.locator('#hints')).toContainText('Edit rows');
+  await press(page, 'b');                                  // edit the Countries row
+  await expect(page.locator('#hints')).toContainText('Move');
+  await press(page, 'ArrowUp', 'Enter');
+  await expect(page.locator('.row h2')).toHaveText(['Countries', 'Categories']);
+  await expect(focused(page)).toContainText('Israel');
+  await page.reload();
+  await expect(page.locator('.row h2')).toHaveText(['Countries', 'Categories']);
+});
+
+test('Yellow hides a Home row while editing; Settings brings it back', async ({ page }) => {
+  await press(page, 'ArrowUp', 'b', 'y');                  // hide Categories
+  await expect(page.locator('.row h2')).toHaveText(['Countries']);
+  await openSettings(page);
+  await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+  await expect(page.locator('#toast')).toHaveText('Home rows reset');
+  await press(page, 'Escape');
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
 });

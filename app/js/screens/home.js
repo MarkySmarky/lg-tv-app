@@ -57,9 +57,8 @@
     var ctx = this.ctx, cat = ctx.catalog, store = ctx.store, self = this;
     var rows = [];
 
-    var recentRow = this.listRow('recent', 'Continue watching', 'recent');
-    if (recentRow.items.length) rows.push(recentRow);
-    if (store.favorites().length) rows.push(this.listRow('favorites', 'Favorites', 'favorites'));
+    rows.push(this.listRow('recent', 'Continue watching', 'recent'));
+    rows.push(this.listRow('favorites', 'Favorites', 'favorites'));
 
     rows.push({
       key: 'categories', title: 'Categories', cls: 'categories',
@@ -86,19 +85,27 @@
     });
     rows.push({ key: 'countries', title: 'Countries', cls: 'countries', items: countries });
 
-    store.pins().forEach(function (p) {  // pins go under Countries
-      if (cat.listFor(p.type, p.id).length) {
-        rows.push(self.listRow('pin:' + p.type + ':' + p.id, cat.titleFor(p.type, p.id), p.type, p.id));
-      }
+    store.pins().forEach(function (p) {  // pins go under Countries unless moved
+      var row = self.listRow('pin:' + p.type + ':' + p.id, cat.titleFor(p.type, p.id), p.type, p.id);
+      row.pin = p;
+      rows.push(row);
     });
+
+    // The person's layout: their order (empty rows included, so they keep their place), minus hidden.
+    var byKey = {};
+    rows.forEach(function (row) { byKey[row.key] = row; });
+    this.allKeys = App.Nav.arrangeRows(Object.keys(byKey), store.homeOrder());
+    rows = this.allKeys.map(function (k) { return byKey[k]; })
+      .filter(function (row) { return row.items.length && !store.isHidden(row.key); });
 
     var prev = this.rows && this.rows.pos ? { key: this.rows.rows[this.rows.pos.r].key, c: this.rows.pos.c } : null;
     if (this.rows) this.el.removeChild(this.rows.el);
     this.rows = new UI.Rows(rows);
     this.el.appendChild(this.rows.el);
+    if (!rows.length) this.editing = false;
     this.tick();
     // Focus needs layout (offsets), so do it once attached.
-    this.pendingFocus = prev || { key: rows[0].key, c: 0 };
+    this.pendingFocus = prev || { key: rows.length ? rows[0].key : null, c: 0 };
   };
 
   // Every few seconds: the greeting, sky and clock.
@@ -111,22 +118,46 @@
     this.clock.textContent = App.Format.clock(now, this.ctx.store.setting('h12'));
   };
 
-  Home.prototype.onHide = function () { clearInterval(this.timer); this.timer = null; };
+  Home.prototype.onHide = function () { clearInterval(this.timer); this.timer = null; this.editing = false; };
   Home.prototype.destroy = Home.prototype.onHide;
 
   Home.prototype.onShow = function () {
     var self = this;
-    this.onHide();
+    clearInterval(this.timer);
     this.timer = setInterval(function () {
       self.tick();
     }, 10000);
     this.build();
     var p = this.pendingFocus;
     this.rows.restore(p.key, p.c);
-    UI.hints([['OK', 'Open'], ['◀', 'Menu'], ['', 'Favorite / Pin', 'yellow'], ['Back', 'Exit']]);
+    this.showEditing();
+  };
+
+  Home.prototype.showEditing = function () {
+    var r = this.rows.pos ? this.rows.rowEls[this.rows.pos.r] : null;
+    if (r) r.classList.toggle('editing', !!this.editing);
+    UI.hints(this.editing ? [['▲▼', 'Move'], ['', 'Hide', 'yellow'], ['OK', 'Done']]
+      : [['OK', 'Open'], ['◀', 'Menu'], ['', 'Favorite / Pin', 'yellow'], ['', 'Edit rows', 'blue'], ['Back', 'Exit']]);
+  };
+
+  // Edit mode (Blue): Up/Down move the focused row, Yellow hides it, OK/Back/Blue finish.
+  Home.prototype.onEdit = function (a) {
+    var row = this.rows.rows[this.rows.pos.r], store = this.ctx.store;
+    if (a === 'up' || a === 'down') {
+      store.setHomeOrder(App.Nav.moveKey(this.allKeys, row.key, a));
+    } else if (a === 'fav') {
+      if (row.pin) this.ctx.togglePin(row.pin.type, row.pin.id); else store.hideRow(row.key);
+      this.editing = false;
+    } else if (a === 'ok' || a === 'back' || a === 'blue') {
+      this.editing = false;
+    }
+    this.onShow();
+    return true;  // every other key does nothing while editing
   };
 
   Home.prototype.onAction = function (a) {
+    if (this.editing) return this.onEdit(a);
+    if (a === 'blue') { if (this.rows.pos) { this.editing = true; this.showEditing(); } return true; }
     if (a === 'ok') { var it = this.rows.current(); if (it) it.ok(); return true; }
     if (a === 'fav') { var cur = this.rows.current(); if (cur) { cur.fav(); this.onShow(); } return true; }
     if (a === 'left' || a === 'right' || a === 'up' || a === 'down') return this.rows.move(a) || a !== 'left';

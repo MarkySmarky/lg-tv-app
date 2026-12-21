@@ -244,6 +244,8 @@ html, body {
   background: #273049; color: #fff; font-weight: 700; text-align: center; font-size: 18px;
 }
 .hint .key.yellow { background: #ffc93c; min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
+.hint .key.blue { background: #3d8bff; min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
+.row.editing { outline: 3px dashed #3d8bff; outline-offset: -6px; border-radius: 18px; }
 #toast {
   position: absolute; left: 50%; top: 60px; transform: translate(-50%, -30px);
   background: #fff; color: #0b1020; font-size: 28px; font-weight: 700;
