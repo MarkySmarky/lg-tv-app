@@ -331,14 +331,14 @@ html, body {
 
 /* Channel strip over the picture (OK / Left while watching) */
 .player .infobar { transition: opacity 0.2s, transform 0.25s; }
-.player .strip { position: absolute; left: 90px; right: 90px; bottom: 120px; display: flex; gap: 22px; }
-.player.with-strip .infobar { height: 760px; padding-bottom: 470px; }
-.stile { position: relative; width: 238px; height: 280px; flex-shrink: 0; padding: 18px 18px 34px; border-radius: 22px; overflow: hidden;
+.player .strip { position: absolute; left: 70px; top: 60px; width: 470px; display: flex; flex-direction: column; gap: 14px; }
+.player.with-strip .infobar { padding-left: 600px; }
+.stile { position: relative; width: 470px; height: 150px; flex-shrink: 0; padding: 16px 18px 26px 196px; border-radius: 22px; overflow: hidden;
   background: rgba(14, 20, 38, 0.82); border: 3px solid rgba(255, 255, 255, 0.08); transition: transform 0.15s; }
 .stile.current { border-color: #ffc23d; }
-.stile.focused { background: rgba(32, 44, 80, 0.95); border-color: #fff; transform: scale(1.08); }
-.stile .plate.splate { width: 100%; height: 96px; border-radius: 14px; }
-.stile .shead { display: flex; align-items: center; margin-top: 12px; font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.stile.focused { background: rgba(32, 44, 80, 0.95); border-color: #fff; transform: scale(1.05); }
+.stile .plate.splate { position: absolute; left: 16px; top: 16px; width: 162px; height: 92px; border-radius: 12px; }
+.stile .shead { display: flex; align-items: center; font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .stile .num { font-size: 22px; font-weight: 800; color: #0b1020; background: #e8eefc; border-radius: 7px; padding: 1px 9px; margin-right: 10px; }
 .stile .sname { overflow: hidden; text-overflow: ellipsis; }
 .stile .snow { margin-top: 8px; font-size: 22px; color: #c3cde2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }

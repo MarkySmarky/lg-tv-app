@@ -114,7 +114,7 @@
 
   Player.prototype.renderHints = function () {
     var t = this.st.type;
-    if (this.strip) { UI.hints([['◀ ▶', 'Channels'], ['OK', 'Watch'], ['Back', 'Hide']]); return; }
+    if (this.strip) { this.stripHints(); return; }
     if (t === 'tuning') UI.hints([['CH+/CH−', 'Skip to next channel'], ['Back', 'Cancel']]);
     else if (t === 'offair') UI.hints([['OK', 'Choose'], ['CH+/CH−', 'Change channel'], ['Back', 'Back']]);
     else UI.hints([]);
@@ -193,7 +193,7 @@
     var n = this.list.length;
     if (n < 2) return;
     // The strip stays up while the next channel tunes in, instead of a full-screen loader.
-    if (!this.strip) this.openStrip();
+    if (!this.strip) this.openStrip(false);
     this.goTo((this.index + delta + n) % n);
     this.strip.at = this.index;
     this.moveStrip(0);
@@ -212,14 +212,20 @@
     if (hidden) this.ctx.tuner.stop(); else this.start();
   };
 
-  // OK / Left: the channel bar and a strip of neighbouring channels with what's on now, over the
-  // picture. Left/Right look along it (the bar follows), OK switches, Back or a quiet moment hides it.
-  Player.prototype.openStrip = function () {
-    this.strip = { el: UI.el('div', 'strip'), at: this.index };
+  // A column of neighbouring channels with what's on now, over the picture, the next channel above
+  // (Up and CH+ both go up). Opened by zapping, Up/Down keep switching; opened with OK / Left (browse),
+  // Up/Down look along it (the bar follows) and OK switches. Back or a quiet moment hides it.
+  Player.prototype.openStrip = function (browse) {
+    this.strip = { el: UI.el('div', 'strip'), at: this.index, browse: browse };
     this.el.appendChild(this.strip.el);
     this.el.classList.add('with-strip');
     this.moveStrip(0);
-    UI.hints([['◀ ▶', 'Channels'], ['OK', 'Watch'], ['Back', 'Hide']]);
+    this.stripHints();
+  };
+
+  Player.prototype.stripHints = function () {
+    UI.hints(this.strip.browse ? [['▲ ▼', 'Channels'], ['OK', 'Watch'], ['Back', 'Hide']]
+      : [['▲ ▼', 'Switch'], ['OK', 'Browse'], ['Back', 'Hide']]);
   };
 
   Player.prototype.moveStrip = function (d) {
@@ -234,10 +240,10 @@
   Player.prototype.drawStrip = function () {
     var st = this.strip, n = this.list.length;
     st.el.innerHTML = '';
-    // Seven tiles: a short list as it is, a long one with the focus third from the left.
-    var first = n <= 7 ? 0 : st.at - 2;
-    for (var k = 0; k < Math.min(n, 7); k++) {
-      var i = (first + k + n) % n;
+    // Five tiles from the top, highest first: a short list as it is, a long one with the focus in the middle.
+    var top = n <= 5 ? n - 1 : st.at + 2;
+    for (var k = 0; k < Math.min(n, 5); k++) {
+      var i = (top - k + n) % n;
       st.el.appendChild(this.stripTile(i, i === st.at));
     }
   };
@@ -280,9 +286,12 @@
   };
 
   Player.prototype.stripAction = function (a) {
-    if (a === 'left' || a === 'right') { this.moveStrip(a === 'left' ? -1 : 1); return true; }
+    var st = this.strip;
+    if (st.browse && (a === 'up' || a === 'down')) { this.moveStrip(a === 'up' ? 1 : -1); return true; }
     if (a === 'chup' || a === 'up' || a === 'chdown' || a === 'down') { this.zap(a === 'chup' || a === 'up' ? 1 : -1); return true; }
-    var at = this.strip.at;
+    if (a === 'left' || a === 'right') { return true; }
+    if (a === 'ok' && !st.browse) { st.browse = true; this.moveStrip(0); this.stripHints(); return true; }
+    var at = st.at;
     this.closeStrip();
     if (a === 'ok') { if (at === this.index) this.showInfo(); else this.goTo(at); return true; }
     if (a === 'back') return true;
@@ -298,7 +307,7 @@
     if (a === 'chdown' || a === 'down') { this.zap(-1); return true; }
     if (off && (a === 'left' || a === 'right')) { this.focusButton(this.btn + (a === 'left' ? -1 : 1)); return true; }
     if (off && a === 'ok') { this.buttons[this.btn][1](); return true; }
-    if ((a === 'ok' || a === 'left') && this.list.length > 1) { this.openStrip(); return true; }
+    if ((a === 'ok' || a === 'left') && this.list.length > 1) { this.openStrip(true); return true; }
     if (a === 'ok' || a === 'left' || a === 'right') { this.showInfo(); return true; }
     if (a === 'fav') {
       this.ctx.toggleFav(this.channel());

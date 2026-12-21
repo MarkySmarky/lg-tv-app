@@ -346,8 +346,12 @@ test('OK while watching shows the channel bar and the guide strip together', asy
   await expect(page.locator('.player .infobar')).toHaveClass(/show/);
   await expect(strip.locator('.stile.focused')).toContainText('Kan 11');
   await expect(strip.locator('.stile.current')).toContainText('Kan 11');
-  await press(page, 'ArrowRight');                          // look at i24 without leaving Kan 11
+  const box = await strip.boundingBox();
+  expect(box.height).toBeGreaterThan(box.width);            // a column: switching is Up/Down
+  await press(page, 'ArrowUp');                             // look at i24 (the next one, above) without leaving Kan 11
   await expect(strip.locator('.stile.focused')).toContainText('i24 News');
+  const above = await strip.locator('.stile.focused').boundingBox(), cur = await strip.locator('.stile.current').boundingBox();
+  expect(above.y).toBeLessThan(cur.y);
   await expect(info(page)).toHaveText('i24 News');
   expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
   await press(page, 'Enter');                               // switch to it
@@ -471,4 +475,6 @@ test('CH+/CH- in full screen: the strip stays up with a loader on the channel, n
   await expect(strip.locator('.stile.current .spinner')).toBeVisible();
   await expect(page.locator('.player .state .center')).toHaveCount(0);
   await expect(info(page)).toHaveText('Gone TV');
+  await press(page, 'ArrowDown');                           // Up/Down keep switching while zapping
+  await expect(strip.locator('.stile.current')).not.toContainText('Gone TV');
 });
