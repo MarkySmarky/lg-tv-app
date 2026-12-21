@@ -533,25 +533,20 @@ html, body {
 .home .rows { top: 196px; height: 820px; }
 .stile .dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 6px; margin-left: 14px; background: #ffc23d; }
 
-/* Home sky: follows the hour. A sky wash over the top and a sun (or moon) that climbs and sets.
-   The sun is a crisp disc kept in the open sky above the rows (they start at 196px): a big soft
-   glow behind the cards looked like a stain on the TV. Held still, so scrolling stays smooth. */
+/* Home sky: eight moods that follow the hour (Format.dayPart), from the early bird to the night owl,
+   told only by colour: a wash over the top, a soft side light and a quiet horizon. No sun, moon or
+   stars (they looked childish), no glow behind the cards. Held still, so scrolling stays smooth. */
 .home::before { content: ''; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
-.home::after { content: ''; position: absolute; width: 96px; height: 96px; border-radius: 50%; pointer-events: none; }
 .home > * { position: relative; }
 .home > .rows { position: absolute; }
-.home.sky-dawn::before { background: linear-gradient(180deg, rgba(120, 70, 160, 0.55) 0%, rgba(255, 120, 110, 0.35) 35%, rgba(0, 0, 0, 0) 70%); }
-.home.sky-dawn::after { left: 760px; top: 84px; background: radial-gradient(circle, #ffc7a0 0%, #ffb08a 62%, rgba(255, 150, 120, 0) 72%); }
-.home.sky-morning::before { background: linear-gradient(180deg, rgba(70, 140, 230, 0.55) 0%, rgba(255, 210, 140, 0.25) 40%, rgba(0, 0, 0, 0) 72%); }
-.home.sky-morning::after { left: 900px; top: 46px; background: radial-gradient(circle, #fff1c4 0%, #ffdd8a 62%, rgba(255, 214, 120, 0) 72%); }
-.home.sky-midday::before { background: linear-gradient(180deg, rgba(60, 150, 245, 0.6) 0%, rgba(140, 200, 255, 0.25) 40%, rgba(0, 0, 0, 0) 72%); }
-.home.sky-midday::after { left: 1040px; top: 20px; background: radial-gradient(circle, #fffdf0 0%, #fff1b8 62%, rgba(255, 245, 200, 0) 72%); }
-.home.sky-afternoon::before { background: linear-gradient(180deg, rgba(80, 120, 200, 0.5) 0%, rgba(255, 180, 90, 0.3) 40%, rgba(0, 0, 0, 0) 72%); }
-.home.sky-afternoon::after { left: 1180px; top: 46px; background: radial-gradient(circle, #ffe2a0 0%, #ffc463 62%, rgba(255, 180, 80, 0) 72%); }
-.home.sky-sunset::before { background: linear-gradient(180deg, rgba(110, 50, 130, 0.6) 0%, rgba(255, 100, 60, 0.45) 35%, rgba(0, 0, 0, 0) 72%); }
-.home.sky-sunset::after { left: 1320px; top: 84px; background: radial-gradient(circle, #ffb27a 0%, #ff7f4f 62%, rgba(255, 90, 60, 0) 72%); }
-.home.sky-night::before { background: linear-gradient(180deg, rgba(20, 30, 90, 0.7) 0%, rgba(40, 50, 120, 0.3) 40%, rgba(0, 0, 0, 0) 72%); }
-.home.sky-night::after { left: 1180px; top: 40px; width: 76px; height: 76px; background: radial-gradient(circle, #f4f6ff 0%, #dfe6ff 62%, rgba(200, 215, 255, 0) 72%); }
+.home.sky-earlybird::before { background: linear-gradient(180deg, rgba(38, 48, 98, 0.75) 0%, rgba(70, 80, 130, 0.3) 45%, rgba(0, 0, 0, 0) 80%), linear-gradient(110deg, rgba(90, 110, 170, 0.18) 0%, rgba(0, 0, 0, 0) 60%), linear-gradient(0deg, rgba(120, 90, 130, 0.22) 0%, rgba(0, 0, 0, 0) 40%); }
+.home.sky-dawn::before { background: linear-gradient(180deg, rgba(120, 96, 150, 0.6) 0%, rgba(230, 160, 140, 0.32) 45%, rgba(0, 0, 0, 0) 80%), linear-gradient(110deg, rgba(255, 190, 150, 0.2) 0%, rgba(0, 0, 0, 0) 60%), linear-gradient(0deg, rgba(240, 170, 130, 0.25) 0%, rgba(0, 0, 0, 0) 40%); }
+.home.sky-morning::before { background: linear-gradient(180deg, rgba(100, 150, 200, 0.55) 0%, rgba(230, 210, 180, 0.25) 45%, rgba(0, 0, 0, 0) 80%), linear-gradient(110deg, rgba(255, 230, 190, 0.18) 0%, rgba(0, 0, 0, 0) 60%), linear-gradient(0deg, rgba(220, 190, 150, 0.18) 0%, rgba(0, 0, 0, 0) 40%); }
+.home.sky-midday::before { background: linear-gradient(180deg, rgba(80, 140, 200, 0.6) 0%, rgba(150, 190, 225, 0.25) 45%, rgba(0, 0, 0, 0) 80%), linear-gradient(110deg, rgba(200, 225, 250, 0.15) 0%, rgba(0, 0, 0, 0) 60%), linear-gradient(0deg, rgba(130, 170, 210, 0.15) 0%, rgba(0, 0, 0, 0) 40%); }
+.home.sky-afternoon::before { background: linear-gradient(180deg, rgba(110, 130, 170, 0.5) 0%, rgba(220, 175, 120, 0.3) 45%, rgba(0, 0, 0, 0) 80%), linear-gradient(110deg, rgba(255, 200, 130, 0.2) 0%, rgba(0, 0, 0, 0) 60%), linear-gradient(0deg, rgba(220, 160, 100, 0.22) 0%, rgba(0, 0, 0, 0) 40%); }
+.home.sky-sunset::before { background: linear-gradient(180deg, rgba(110, 60, 110, 0.62) 0%, rgba(220, 120, 90, 0.38) 45%, rgba(0, 0, 0, 0) 80%), linear-gradient(110deg, rgba(255, 150, 90, 0.25) 0%, rgba(0, 0, 0, 0) 60%), linear-gradient(0deg, rgba(210, 110, 70, 0.3) 0%, rgba(0, 0, 0, 0) 40%); }
+.home.sky-evening::before { background: linear-gradient(180deg, rgba(70, 50, 95, 0.65) 0%, rgba(140, 85, 95, 0.28) 45%, rgba(0, 0, 0, 0) 80%), linear-gradient(110deg, rgba(200, 120, 80, 0.18) 0%, rgba(0, 0, 0, 0) 60%), linear-gradient(0deg, rgba(180, 110, 70, 0.25) 0%, rgba(0, 0, 0, 0) 40%); }
+.home.sky-night::before { background: linear-gradient(180deg, rgba(20, 28, 64, 0.78) 0%, rgba(35, 45, 90, 0.3) 45%, rgba(0, 0, 0, 0) 80%), linear-gradient(110deg, rgba(60, 70, 130, 0.15) 0%, rgba(0, 0, 0, 0) 60%), linear-gradient(0deg, rgba(45, 55, 110, 0.18) 0%, rgba(0, 0, 0, 0) 40%); }
 
 /* Home sections are cards: the title sits inside the panel with its row. */
 .home .row { padding: 18px 0 6px 28px; margin: 0 60px 18px 200px; border-radius: 28px;

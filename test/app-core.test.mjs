@@ -218,8 +218,9 @@ test('searchAll finds countries, categories and channels', () => {
 
 test('part of the day by hour', () => {
   const at = (h) => App.Format.dayPart(h);
-  assert.deepEqual([5, 7, 8, 11, 12, 14, 15, 17, 18, 19, 20, 23, 0, 4].map(at),
-    ['dawn', 'dawn', 'morning', 'morning', 'midday', 'midday', 'afternoon', 'afternoon', 'sunset', 'sunset', 'night', 'night', 'night', 'night']);
+  assert.deepEqual([4, 5, 6, 7, 10, 11, 13, 14, 16, 17, 18, 19, 21, 22, 0, 3].map(at),
+    ['earlybird', 'dawn', 'dawn', 'morning', 'morning', 'midday', 'midday', 'afternoon', 'afternoon',
+      'sunset', 'sunset', 'evening', 'evening', 'night', 'night', 'night']);
 });
 
 test('greeting by hour', () => {
