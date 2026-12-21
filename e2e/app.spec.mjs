@@ -651,6 +651,11 @@ test('Settings: choosing another country puts it first on Home and survives a re
   await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // France
   await expect(screenTitle(page)).toHaveText('Settings');
   await expect(focused(page)).toHaveText(/Your country\s*France$/);
+  await press(page, 'Enter', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter'); // A–Z: Israel, the TV's own
+  await expect(focused(page)).toHaveText(/Your country\s*Israel \(from the TV\)/);
+  await press(page, 'Enter', 'ArrowDown', 'ArrowRight', 'y');
+  await expect(page.locator('#toast')).not.toHaveText(/Pinned/); // Yellow doesn't pin while choosing
+  await press(page, 'Enter');
   await page.reload();
   await expect(screenTitle(page)).toHaveText(GREETING);
   await expect(page.locator('.row.countries .tile .name').first()).toHaveText('France');

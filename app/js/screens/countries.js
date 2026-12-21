@@ -103,7 +103,7 @@
   };
 
   Countries.prototype.onAction = function (a) {
-    if (a === 'fav') { this.togglePin(); return true; }
+    if (a === 'fav') { if (!this.onPick) this.togglePin(); return true; }
     if (a === 'ok') { var c = this.current(); if (c) this.open(c); return true; }
     if (this.inMine) {
       if (a === 'left') { if (this.mi === 0) return false; this.focusMine(this.mi - 1); return true; }
