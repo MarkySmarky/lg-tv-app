@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="The Live TV home screen: categories and countries as round flags" width="880">
+  <img src="docs/screenshots/home.png" alt="The Live TV home screen: Continue watching, Favorites, categories and countries (sample channels)" width="880">
 </p>
 <p align="center">
   <img src="docs/screenshots/list.png" alt="A country's channel list with logos, and the focused channel playing in the preview" width="880">
