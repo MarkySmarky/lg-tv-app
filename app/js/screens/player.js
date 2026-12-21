@@ -133,7 +133,6 @@
     title.appendChild(UI.el('span', 'live', 'LIVE'));
     var q = App.Format.quality(this.st.type === 'playing' ? this.st.height : 0);
     if (q) title.appendChild(UI.el('span', 'chip', q));
-    if (i !== this.index) title.appendChild(UI.el('span', 'chip peek', 'OK to watch'));
     if (ctx.store.isFav(ch.id)) title.appendChild(UI.el('span', 'chip fav', '★ Favorite'));
     mid.appendChild(title);
     var sub = UI.el('div', 'sub'), country = cat.countryByCode[ch.c];
@@ -270,27 +269,19 @@
   Player.prototype.stripTile = function (i, focused) {
     var ch = this.list[i], cur = i === this.index, ctx = this.ctx;
     var t = UI.el('div', 'stile' + (focused ? ' focused' : '') + (cur ? ' current' : ''));
-    if (focused && ch.l) {      // the channel's own logo, blurred, tints the card
-      var glow = UI.el('div', 'sglow');
-      glow.style.backgroundImage = 'url("' + ch.l.replace(/"/g, '%22') + '")';
-      t.appendChild(glow);
-    }
     t.appendChild(UI.el('span', 'num', ch.o ? String(ch.o) : ''));
     t.appendChild(UI.plate(ch, 'splate'));
     var body = UI.el('div', 'sbody'), head = UI.el('div', 'shead');
     head.appendChild(UI.el('span', 'sname', ch.n));
-    if (focused) {
-      head.appendChild(UI.el('span', 'live', 'LIVE'));
-      if (ctx.store.isFav(ch.id)) head.appendChild(UI.el('span', 'star', '★'));
-    }
+    if (cur) head.appendChild(UI.el('i', 'dot'));  // the channel playing now
+    if (focused && ctx.store.isFav(ch.id)) head.appendChild(UI.el('span', 'star', '★'));
     body.appendChild(head);
     if (cur && this.st.type === 'tuning') {
       var load = UI.el('div', 'snow loading');
       load.appendChild(UI.spinner());
       load.appendChild(document.createTextNode(' Tuning in…'));
       body.appendChild(load);
-    } else if (cur) body.appendChild(UI.el('div', 'snow watching', '▶ Watching'));
-    else if (focused) body.appendChild(UI.el('div', 'snow peek', 'OK to watch'));
+    }
     if (focused) {
       var cat = ctx.catalog, country = cat.countryByCode[ch.c], sub = UI.el('div', 'ssub');
       if (country) sub.appendChild(UI.where(country));

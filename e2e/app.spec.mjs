@@ -346,7 +346,8 @@ test('OK while watching shows the channel bar and the guide strip together', asy
   await expect(strip).toBeVisible();
   await expect(page.locator('.player .infobar')).not.toHaveClass(/show/);   // one panel, not two
   await expect(strip.locator('.stile.focused .sname')).toHaveText('Kan 11');
-  await expect(strip.locator('.stile.focused .live')).toBeVisible();
+  await expect(strip.locator('.live, .peek, .sglow, .snow.watching')).toHaveCount(0); // calm: no badges or pills
+  await expect(strip.locator('.stile.current .dot')).toBeVisible();                  // the playing channel: a gold dot
   await expect(strip.locator('.shdr .stitle')).toHaveText('Israel');
   await expect(strip.locator('.shdr .scount')).toHaveText('3 channels');
   await expect(strip.locator('.shdr .sclock')).toHaveText(/^\d\d:\d\d$/);
@@ -362,7 +363,6 @@ test('OK while watching shows the channel bar and the guide strip together', asy
   expect(Math.abs(await mid() - 540)).toBeLessThan(80);       // ...and stays there, even in a short list
   const below = await strip.locator('.stile.focused').boundingBox(), cur = await strip.locator('.stile.current').boundingBox();
   expect(below.y).toBeGreaterThan(cur.y);
-  await expect(strip.locator('.stile.focused .peek')).toHaveText('OK to watch');
   expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
   await press(page, 'Enter');                               // switch to it
   await expect(strip).toBeHidden();
