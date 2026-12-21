@@ -434,10 +434,8 @@ test('Categories: the country picker narrows categories and their channels', asy
   await press(page, 'ArrowLeft');                          // every country
   await expect(picker).toContainText('All countries');
   await expect(subs).toHaveText(['1 channel', '4 channels']);
-  await press(page, 'ArrowRight', 'ArrowRight');           // Israel, then Brazil: no categorized channels
-  await expect(picker).toContainText('Brazil');
-  await expect(page.locator('.screen:visible .empty')).toHaveText('No categories for this country.');
-  await press(page, 'ArrowRight');                         // France
+  await press(page, 'ArrowRight', 'ArrowRight');           // Israel, then France (Brazil and Germany have no categories)
+  await expect(picker).toContainText('France');
   await expect(subs).toHaveText(['1 channel', '2 channels']);
   await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // News in France
   await expect(screenTitle(page)).toHaveText('News · France');

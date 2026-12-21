@@ -119,7 +119,7 @@
 
   // ----- Categories -----
   // A country picker above the grid (◀ ▶ or OK to change): your country, pinned ones, then A–Z,
-  // or every country. Starts on the TV's country when it has channels.
+  // or every country. Only countries with categorized channels. Starts on the TV's country if listed.
   function Categories(ctx) {
     var self = this, cat = ctx.catalog;
     this.ctx = ctx;
@@ -137,9 +137,10 @@
     var sections = cat.countrySections(ctx.localCountry), seen = {};
     this.options = [null];
     sections.mine.concat(sections.az).forEach(function (c) {
-      if (!seen[c.code]) { seen[c.code] = true; self.options.push(c.code); }
+      // Countries whose channels have no categories would only show an empty grid: leave them out.
+      if (!seen[c.code] && cat.categoriesIn(c.code).length) { seen[c.code] = true; self.options.push(c.code); }
     });
-    this.oi = cat.countryByCode[ctx.localCountry] ? this.options.indexOf(ctx.localCountry) : 0;
+    this.oi = Math.max(0, this.options.indexOf(ctx.localCountry));
     this.inPicker = false;
     this.build();
   }
