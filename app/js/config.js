@@ -2,6 +2,7 @@
 (function (App) {
   'use strict';
   App.config = {
+    version: '1.0.0',      // shown in the menu and Settings; keep equal to the TV manifests (tested)
     // The list packaged with the app (made on the installer's computer; not kept in the repo).
     localCatalog: 'data/catalog.json',
     // The TV builds a fresh list from iptv-org's public API itself (js/catalog-source.js).

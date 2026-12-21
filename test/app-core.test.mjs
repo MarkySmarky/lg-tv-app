@@ -347,3 +347,29 @@ test('store: flush writes what is waiting (the app is closing), and only then', 
   assert.equal(storage.writes, 1);
   same(new App.Store(storage).recent(), ['a']);
 });
+
+// ---------- settings ----------
+test('settings default off, are remembered, and clearing touches only what it says', () => {
+  const storage = memoryStorage();
+  const s = new App.Store(storage);
+  assert.equal(s.setting('resume'), false);
+  assert.equal(s.setting('h12'), false);
+  s.setSetting('h12', true);
+  s.toggleFav('a'); s.markFailed('b'); s.urlFailed('http://x', 'dead');
+  const again = new App.Store(storage);
+  assert.equal(again.setting('h12'), true);
+  again.clearOffAir();
+  assert.equal(again.isFailed('b'), false);
+  assert.equal(again.urlFailure('http://x'), null);
+  same(again.favorites(), ['a']);
+  again.clearFavorites();
+  same(new App.Store(storage).favorites(), []);
+  assert.equal(new App.Store(storage).setting('h12'), true);
+});
+
+test('clock: 24-hour by default, 12-hour when chosen', () => {
+  const d = new Date(2026, 11, 21, 21, 5);
+  assert.equal(App.Format.clock(d), '21:05');
+  assert.equal(App.Format.clock(d, true), '9:05 PM');
+  assert.equal(App.Format.clock(new Date(2026, 11, 21, 0, 30), true), '12:30 AM');
+});

@@ -17,7 +17,7 @@
     this.now = now || function () { return Date.now(); };
     this.defer = defer || function (fn) { setTimeout(fn, 2000); };
     this.waiting = false;
-    this.d = { favorites: [], pins: [], recent: [], failed: {}, good: {}, urlFail: {} };
+    this.d = { favorites: [], pins: [], recent: [], failed: {}, good: {}, urlFail: {}, settings: {} };
     var saved = null;
     try { saved = JSON.parse(storage.getItem(KEY)); } catch (e) { saved = null; }
     if (saved && typeof saved === 'object') {
@@ -27,6 +27,7 @@
       if (saved.failed && typeof saved.failed === 'object') this.d.failed = saved.failed;
       if (saved.good && typeof saved.good === 'object') this.d.good = saved.good;
       if (saved.urlFail && typeof saved.urlFail === 'object') this.d.urlFail = saved.urlFail;
+      if (saved.settings && typeof saved.settings === 'object') this.d.settings = saved.settings;
       this.pruneUrlFails();
     }
   }
@@ -115,6 +116,12 @@
       keys.slice(0, keys.length - MAX_URL_FAILS).forEach(function (u) { delete fails[u]; });
     }
   };
+
+  // Settings page: resume (start on the last channel), h12 (12-hour clock). All off by default.
+  Store.prototype.setting = function (k) { return !!this.d.settings[k]; };
+  Store.prototype.setSetting = function (k, v) { this.d.settings[k] = !!v; this.save(); };
+  Store.prototype.clearOffAir = function () { this.d.failed = {}; this.d.urlFail = {}; this.d.good = {}; this.save(); };
+  Store.prototype.clearFavorites = function () { this.d.favorites = []; this.save(); };
 
   App.Store = Store;
 })(window.App = window.App || {});

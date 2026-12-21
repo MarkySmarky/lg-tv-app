@@ -29,6 +29,7 @@
     else if (name === 'favorites') ctx.openList('favorites');
     else if (name === 'countries') ctx.openCountries();
     else if (name === 'categories') ctx.openCategories();
+    else if (name === 'settings') push(new S.Settings(ctx));
   }
 
   function pop() {
@@ -152,6 +153,8 @@
       goSection: function (name) { goSection(name); },
       back: function () { if (stack.length > 1) pop(); },
       openSearch: function () { push(new S.Search(ctx)); },
+      // Settings asked for a fresh list: build it and show it now.
+      refreshList: function () { return buildFromIptv().then(function (r) { waiting = r.json; applyWaiting(); }); },
       toggleFav: function (ch) {
         var on = ctx.store.toggleFav(ch.id);
         UI.toast(on ? 'Added ' + ch.n + ' to Favorites' : 'Removed ' + ch.n + ' from Favorites');
@@ -161,6 +164,7 @@
         UI.toast(on ? 'Pinned ' + name + ' to Home' : 'Unpinned ' + name);
       }
     };
+    App.Epg.h12 = store.setting('h12');
     App.ctx = ctx; // handy for debugging with ares-inspect
     menu = new App.SideMenu(document.getElementById('menu'), goSection);
 
@@ -215,6 +219,8 @@
       splash.className = 'out';                      // fade away, then leave the page for good
       setTimeout(function () { splash.style.display = 'none'; }, 450);
       push(new S.Home(ctx));
+      var last = ctx.catalog.listFor('recent');
+      if (ctx.store.setting('resume') && last.length) ctx.play(last, 0);
       setTimeout(maybeRefresh, App.config.refreshDelayMs);
     }).catch(function (err) {
       starting = false; failed = true;

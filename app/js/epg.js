@@ -49,10 +49,7 @@
       .catch(function () { cb(null); });
   }
 
-  function clock(iso) { // local time, 21:30
-    var d = new Date(iso);
-    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-  }
+  function clock(iso) { return App.Format.clock(new Date(iso), App.Epg.h12); } // h12: the Settings choice
 
   App.Epg = { clock: clock, ids: FREETV, guideUrl: guideUrl, nowNext: nowNext, lookup: lookup };
 })(window.App = window.App || {});

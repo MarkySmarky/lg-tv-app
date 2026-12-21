@@ -141,7 +141,7 @@ test('favorite a channel with Yellow; it appears on Home and survives a restart'
   await expect(page.locator('.row h2').first()).toHaveText('Favorites');
   await page.reload();
   await expect(page.locator('.row h2').first()).toHaveText('Favorites');
-  await expect(page.locator('.row').nth(0)).toContainText('i24 News');
+  await expect(page.locator('.row.channels').nth(0)).toContainText('i24 News');
 });
 
 test('pin a country from its page; Home gets a row for it', async ({ page }) => {
@@ -233,7 +233,9 @@ test('Left from the first item opens the menu with labels', async ({ page }) => 
   await press(page, 'ArrowLeft');
   const menu = page.locator('#menu.open');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('.mi .label')).toHaveText(['Home', 'Search', 'Favorites', 'Countries', 'Categories']);
+  await expect(menu.locator('.mi .label')).toHaveText(['Home', 'Search', 'Favorites', 'Countries', 'Categories', 'Settings']);
+  await expect(menu.locator('.menu-name')).toHaveText('Live TV');
+  await expect(menu.locator('.menu-ver')).toHaveText(/^v\d+\.\d+\.\d+$/);
   await expect(menu.locator('.mi.focused')).toContainText('Home');
 });
 
@@ -503,4 +505,78 @@ test('Up/Down while watching opens the channel list without leaving the channel'
   await expect(playerState(page)).toHaveClass(/playing/);
   await press(page, 'Enter');
   await expect(info(page)).toHaveText('i24 News');
+});
+
+const hero = (page) => page.locator('.screen:visible .hero-card');
+
+test('Home hero: greeting and clock always; once watched, a big card for the last channel that OK plays', async ({ page }) => {
+  await expect(page.locator('.screen:visible .hero-clock')).toHaveText(/^\d{2}:\d{2}$/);
+  await expect(hero(page)).toHaveCount(0);
+  await press(page, 'Enter', 'Enter');                    // Israel -> Kan 11
+  await expect(info(page)).toHaveText('Kan 11');
+  await press(page, 'Escape', 'Escape', 'Escape');
+  await page.reload();                                     // a fresh start lands on the hero
+  await expect(hero(page)).toContainText('Kan 11');
+  await expect(hero(page)).toHaveClass(/focused/);
+  await press(page, 'Enter');
+  await expect(info(page)).toHaveText('Kan 11');
+});
+
+test('Home hero rotates through the last channel and favorites', async ({ page }) => {
+  await page.clock.install();
+  await page.reload();
+  await press(page, 'Enter', 'ArrowDown', 'y', 'Enter');  // favorite i24, watch it
+  await expect(info(page)).toHaveText('i24 News');
+  await press(page, 'PageDown');                           // CH-: Kan 11 becomes the last channel
+  await expect(info(page)).toHaveText('Kan 11');
+  await page.clock.runFor(5000);                           // zapping saves the history a moment later
+  await press(page, 'Escape', 'Escape', 'Escape');
+  await page.reload();
+  await expect(hero(page)).toContainText('Kan 11');
+  await page.clock.runFor(9000);
+  await expect(hero(page)).toContainText('i24 News');
+  await press(page, 'Enter');
+  await expect(info(page)).toHaveText('i24 News');
+});
+
+async function openSettings(page) {
+  await press(page, 'ArrowLeft');
+  for (let i = 0; i < 5; i++) await press(page, 'ArrowDown');
+  await press(page, 'Enter');
+  await expect(screenTitle(page)).toHaveText('Settings');
+}
+
+test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
+  await openSettings(page);
+  await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
+    ['Start on the last channel', 'Clock', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites']);
+  await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
+  await press(page, 'ArrowDown', 'Enter');
+  await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('12-hour');
+  await press(page, 'Escape');
+  await expect(page.locator('.screen:visible .hero-clock')).toHaveText(/^\d{1,2}:\d{2} (AM|PM)$/);
+});
+
+test('Settings: start on the last channel', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');
+  await expect(info(page)).toHaveText('Kan 11');
+  await press(page, 'Escape', 'Escape', 'Escape');
+  await openSettings(page);
+  await press(page, 'Enter');
+  await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('On');
+  await page.reload();
+  await expect(info(page)).toHaveText('Kan 11');
+  await press(page, 'Escape', 'Escape');
+  await expect(screenTitle(page)).toHaveText(GREETING);
+});
+
+test('Settings: clearing favorites asks for a second OK', async ({ page }) => {
+  await press(page, 'Enter', 'y', 'Escape');
+  await openSettings(page);
+  await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+  await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('Press OK again to clear');
+  await press(page, 'Enter');
+  await expect(page.locator('#toast')).toHaveText('Favorites cleared');
+  await press(page, 'Escape');
+  await expect(page.locator('.row h2')).not.toContainText(['Favorites']);
 });

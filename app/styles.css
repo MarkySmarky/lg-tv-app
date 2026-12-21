@@ -237,10 +237,24 @@ html, body {
   transition: width 0.18s ease;
 }
 .menu.open { width: 420px; box-shadow: 40px 0 80px rgba(0, 0, 0, 0.7); }
-.menu-logo {
-  width: 64px; height: 64px; border-radius: 18px; background: #ffc23d; color: #0b1020;
-  font-size: 30px; display: flex; align-items: center; justify-content: center; margin: 0 0 50px 8px;
+.menu-brand { display: flex; align-items: center; margin: 0 0 50px 8px; }
+/* The loader's icon, at rest: one slow signal ring and a gentle breath. */
+.menu-logo { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
+.menu-logo img { position: relative; width: 64px; height: 64px; border-radius: 16px; animation: breathe 4s ease-in-out infinite; }
+.menu-wave {
+  position: absolute; left: -6px; top: -6px; width: 76px; height: 76px; border-radius: 50%;
+  border: 2px solid rgba(255, 194, 61, 0.6); opacity: 0; animation: menuwave 4s ease-out infinite;
 }
+@keyframes menuwave { 0% { transform: scale(0.85); opacity: 0.7; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes breathe { 50% { transform: scale(1.06); } }
+.menu-words { margin-left: 24px; opacity: 0; transition: opacity 0.15s ease; white-space: nowrap; }
+.menu.open .menu-words { opacity: 1; }
+.menu-name {
+  font-size: 38px; font-weight: 800; letter-spacing: -1px;
+  background: linear-gradient(90deg, #ffffff 0%, #ffe2a0 55%, #ffc23d 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.menu-ver { font-size: 20px; color: #6b7794; margin-top: 2px; }
 .mi {
   display: flex; align-items: center; height: 80px; width: 80px; border-radius: 22px; margin-bottom: 16px;
   color: #7d89a5; font-size: 32px; white-space: nowrap; overflow: hidden; padding-left: 20px;
@@ -442,3 +456,40 @@ html, body {
 .stile.focused .snext { font-size: 22px; color: #9fb0d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
 .stile.focused .snext b { color: #9fb0d0; }
 .infobar .chip.peek { background: #ffc23d; color: #0b1020; font-weight: 700; }
+
+/* ---------- home hero ---------- */
+.hero-top { height: 150px; align-items: flex-end; padding-bottom: 14px; }
+.home .hero-top h1 { font-size: 72px; line-height: 1; }
+.hero-date { font-size: 26px; color: #8d9bbb; margin-top: 12px; }
+.hero-clock { margin-left: auto; font-size: 64px; font-weight: 300; color: #e8ecf5; letter-spacing: 1px; }
+.row.hero { padding-top: 30px; }
+.row.hero .track { padding: 18px 0 22px 12px; }
+.hero-card {
+  position: relative; display: flex; align-items: center; width: 1480px; height: 300px; padding: 0 50px;
+  border-radius: 28px; border: 2px solid rgba(255, 255, 255, 0.08); transition: transform 0.14s ease;
+  background: linear-gradient(110deg, rgba(40, 52, 86, 0.95) 0%, rgba(22, 28, 48, 0.9) 60%, rgba(60, 44, 20, 0.85) 100%);
+}
+.hero-card.focused { transform: scale(1.02); border-color: #ffc23d; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.hero-logo { width: 340px; height: 200px; border-radius: 22px; flex-shrink: 0; }
+.hero-text { margin-left: 50px; min-width: 0; flex: 1; }
+.hero-kicker { font-size: 24px; font-weight: 800; color: #ffc23d; letter-spacing: 2px; text-transform: uppercase; }
+.hero-name { font-size: 60px; font-weight: 800; margin: 6px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-guide { margin-top: 14px; font-size: 28px; text-align: left; }
+.hero-now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-next { color: #8d9bbb; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-prog { width: 520px; height: 6px; margin-top: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.hero-prog i { display: block; height: 6px; background: #ffc23d; transform-origin: left; }
+.hero-dots { position: absolute; right: 40px; bottom: 30px; }
+.hero-dots i { display: inline-block; width: 12px; height: 12px; border-radius: 6px; margin-left: 10px; background: rgba(255, 255, 255, 0.25); }
+.hero-dots i.on { width: 34px; background: #ffc23d; }
+
+/* ---------- settings ---------- */
+.settings-list { margin-top: 30px; width: 1300px; }
+.setting {
+  display: flex; align-items: center; height: 96px; padding: 0 40px; margin-bottom: 14px;
+  border-radius: 20px; background: rgba(23, 30, 48, 0.85); font-size: 34px;
+}
+.setting .sval { margin-left: auto; color: #8d9bbb; }
+.setting.focused { background: #fff; color: #0b1020; font-weight: 800; }
+.setting.focused .sval { color: #b07a00; }
+.about { margin-top: 40px; font-size: 24px; color: #6b7794; }

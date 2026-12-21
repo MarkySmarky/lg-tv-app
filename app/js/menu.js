@@ -5,7 +5,7 @@
   var UI = App.UI;
   var ITEMS = [
     ['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['favorites', '★', 'Favorites'],
-    ['countries', '◍', 'Countries'], ['categories', '▦', 'Categories']
+    ['countries', '◍', 'Countries'], ['categories', '▦', 'Categories'], ['settings', '⚙', 'Settings']
   ];
 
   function SideMenu(el, onSelect) {
@@ -17,7 +17,18 @@
     this.section = null;
     this.items = [];
     el.className = 'menu';
-    el.appendChild(UI.el('div', 'menu-logo', '▶'));
+    var brand = UI.el('div', 'menu-brand');
+    var logo = UI.el('div', 'menu-logo');
+    logo.appendChild(UI.el('i', 'menu-wave'));
+    var img = UI.el('img');
+    img.src = 'largeIcon.png';
+    logo.appendChild(img);
+    brand.appendChild(logo);
+    var words = UI.el('div', 'menu-words');
+    words.appendChild(UI.el('div', 'menu-name', 'Live TV'));
+    words.appendChild(UI.el('div', 'menu-ver', 'v' + App.config.version));
+    brand.appendChild(words);
+    el.appendChild(brand);
     ITEMS.forEach(function (it, i) {
       var mi = UI.el('div', 'mi');
       mi.appendChild(UI.el('span', 'icon', it[1]));

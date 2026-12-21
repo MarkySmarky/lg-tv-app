@@ -44,6 +44,12 @@
   var SHORT = { geo: 'Not available in your country', gone: 'Off-air right now' };
   function offAirShort(reason) { return SHORT[reason] || 'Not responding right now'; }
 
-  App.Format = { greeting: greeting, quality: quality, categoryIcon: categoryIcon, channels: channels,
+  // 21:05, or 9:05 PM when h12.
+  function clock(d, h12) {
+    var m = ('0' + d.getMinutes()).slice(-2), h = d.getHours();
+    return h12 ? ((h + 11) % 12 + 1) + ':' + m + (h < 12 ? ' AM' : ' PM') : ('0' + h).slice(-2) + ':' + m;
+  }
+
+  App.Format = { clock: clock, greeting: greeting, quality: quality, categoryIcon: categoryIcon, channels: channels,
     offAir: offAir, offAirShort: offAirShort };
 })(window.App = window.App || {});
