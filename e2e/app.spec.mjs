@@ -2,19 +2,18 @@ import { test, expect, press } from './fixtures.mjs';
 
 const focused = (page) => page.locator('.screen:visible .focused');
 const screenTitle = (page) => page.locator('.screen:visible h1');
-const hero = (page) => page.locator('.screen:visible .hero-card');
 const GREETING = /^Good (morning|afternoon|evening)$/;
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(screenTitle(page)).toHaveText(GREETING);
-  await expect(hero(page)).toHaveClass(/focused/);         // Home starts on the hero
-  await press(page, 'ArrowDown');                          // most tests start from the rows below
+  await expect(page.locator('.screen:visible .focused')).toContainText('Kids'); // Home starts on Categories
+  await press(page, 'ArrowDown');                          // most tests start from Countries
 });
 
 test('home shows browse rows and no Favorites/Recent rows on first launch', async ({ page }) => {
   const rows = page.locator('.row h2');
-  await expect(rows).toHaveText(['Countries', 'Categories']);
+  await expect(rows).toHaveText(['Categories', 'Countries']);
   await expect(focused(page)).toContainText('Israel');
   await expect(page.locator('#hints')).toContainText('Favorite / Pin');
 });
@@ -40,7 +39,7 @@ test('browse a country, watch, zap with CH+/CH-, and return with Back', async ({
   await expect(focused(page)).toContainText('Kan 11');
   await press(page, 'Escape');
   await expect(screenTitle(page)).toHaveText(GREETING);
-  await expect(page.locator('.row:not(.hero)').first()).toContainText('Kan 11'); // Continue watching
+  await expect(page.locator('.row').first()).toContainText('Kan 11'); // Continue watching
 });
 
 test('OK from a guide goes full screen without a second tune-in', async ({ page }) => {
@@ -54,7 +53,7 @@ test('OK from a guide goes full screen without a second tune-in', async ({ page 
 
 test('Back after zapping lands on the channel you ended on', async ({ page }) => {
   await page.evaluate(() => { App.config.stuckMs = 60000; });
-  await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // News: Kan 11, i24, France 24, Stall TV
+  await press(page, 'ArrowUp', 'ArrowRight', 'Enter');     // News: Kan 11, i24, France 24, Stall TV
   await press(page, 'Enter');
   await expect(info(page)).toHaveText('Kan 11');
   await press(page, 'PageDown');                            // wraps to the last channel
@@ -113,7 +112,7 @@ test('buffering badge appears on a stall and then reconnects', async ({ page }) 
 test('playing from Home stops the video on Back', async ({ page }) => {
   await press(page, 'Enter', 'y', 'Escape');                // favorite Kan 11
   await expect(page.locator('.row h2').first()).toHaveText('Favorites');
-  await press(page, 'ArrowUp', 'Enter');                    // focus comes back on Countries
+  await press(page, 'ArrowUp', 'ArrowUp', 'Enter');         // focus comes back on Countries
   await expect(info(page)).toHaveText('Kan 11');
   await press(page, 'Escape');
   await expect(screenTitle(page)).toHaveText(GREETING);
@@ -154,14 +153,14 @@ test('pin a country from its page; Home gets a row for it', async ({ page }) => 
   await press(page, 'Enter');
   await expect(page.locator('.button.focused')).toContainText('Unpin from Home');
   await press(page, 'Escape');
-  await expect(page.locator('.row h2')).toHaveText(['France', 'Countries', 'Categories']);
-  await expect(page.locator('.row:not(.hero)').nth(0)).toContainText('France 24');
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'France']);
+  await expect(page.locator('.row').last()).toContainText('France 24');
 });
 
 test('pin a category straight from Home with Yellow', async ({ page }) => {
-  await press(page, 'ArrowDown', 'y');                     // Categories -> Kids
+  await press(page, 'ArrowUp', 'y');                       // Categories -> Kids
   await expect(page.locator('#toast')).toHaveText('Pinned Kids to Home');
-  await expect(page.locator('.row h2')).toHaveText(['Kids', 'Countries', 'Categories']);
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Kids']);
 });
 
 const toSearch = async (page) => {
@@ -292,10 +291,10 @@ const onScreen = (page, sel) => page.locator(sel).evaluateAll((els) =>
   els.map((e) => [e.getBoundingClientRect().top, e.textContent]).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
 
 test("a category list shows each channel's country; a country list doesn't", async ({ page }) => {
-  await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // Categories -> News
+  await press(page, 'ArrowUp', 'ArrowRight', 'Enter');     // Categories -> News
   await expect(screenTitle(page)).toHaveText('News');
   await expect.poll(() => onScreen(page, '.screen:visible .grow .where')).toEqual(['Israel', 'Israel', 'France', 'France']);
-  await press(page, 'Escape', 'ArrowUp', 'Enter');          // Countries -> Israel
+  await press(page, 'Escape', 'ArrowDown', 'Enter');        // Countries -> Israel
   await expect(screenTitle(page)).toHaveText('Israel');
   await expect(rowNames(page)).toHaveCount(3);
   await expect(page.locator('.screen:visible .grow .where')).toHaveCount(0);
@@ -320,7 +319,7 @@ test('preview never adds to Continue watching', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__played.length), { timeout: 3000 }).toBe(1);
   await page.waitForTimeout(300);
   await press(page, 'Escape');
-  await expect(page.locator('.row h2')).toHaveText(['Countries', 'Categories']);
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
 });
 
 test('a dead preview marks the channel without reordering', async ({ page }) => {
@@ -411,7 +410,7 @@ test('pin a country from the Countries screen', async ({ page }) => {
   await expect(page.locator('#toast')).toHaveText('Pinned France to Home');
   await expect(page.locator('.screen:visible .mine .tile .name')).toHaveText(['Israel', 'France']);
   await press(page, 'Escape');
-  await expect(page.locator('.row h2').first()).toHaveText('France');
+  await expect(page.locator('.row h2').last()).toHaveText('France');
 });
 
 test('Categories screen opens a category guide', async ({ page }) => {
@@ -511,33 +510,18 @@ test('Up/Down while watching opens the channel list without leaving the channel'
   await expect(info(page)).toHaveText('i24 News');
 });
 
-test('Home hero: from the first launch, one of the home country\'s working channels; OK plays it', async ({ page }) => {
-  await expect(page.locator('.screen:visible .hero-clock')).toHaveText(/^\d{2}:\d{2}$/);
-  await expect(hero(page)).toContainText('On now');
-  await expect(hero(page)).toContainText(/Kan 11|i24 News|Gone TV/);
-  await press(page, 'ArrowUp', 'Enter');
-  await expect(info(page)).toHaveText(/Kan 11|i24 News|Gone TV/);
-});
-
-test('Home hero skips channels that just failed and rotates', async ({ page }) => {
-  await press(page, 'Enter', 'ArrowDown', 'ArrowDown', 'Enter');   // Gone TV: dead, then hangs
-  await expect(page.locator('.player .state.offair')).toBeVisible({ timeout: 5000 });
-  await press(page, 'Escape');                              // off-air has no strip: back to Israel
-  await expect(page.locator('.screen:visible .tile', { hasText: 'Gone TV' })).toContainText('May be off-air');
-  await page.waitForTimeout(2000);                          // the store saves a moment later
-  await page.clock.install();
-  await page.reload();
-  const seen = new Set();
-  for (let i = 0; i < 6; i++) { seen.add(await hero(page).locator('.hero-name').textContent()); await page.clock.runFor(8000); }
-  expect([...seen].sort()).toEqual(['Kan 11', 'i24 News']);
-});
-
-test('Continue watching sits right under the hero and keeps every channel', async ({ page }) => {
+test('Continue watching is the first row on Home, in big cards with a colour glow', async ({ page }) => {
   await press(page, 'Enter', 'Enter');                     // Israel -> Kan 11
   await expect(info(page)).toHaveText('Kan 11');
   await press(page, 'Escape', 'Escape', 'Escape');
   await expect(page.locator('.row h2').first()).toHaveText('Continue watching');
-  await expect(page.locator('.row:not(.hero)').first()).toContainText('Kan 11');
+  await expect(page.locator('.row').first()).toContainText('Kan 11');
+  await expect(page.locator('.row.channels .tile.card .art').first()).toHaveAttribute('style', /gradient/);
+  await press(page, 'ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');  // Israel -> i24 too
+  await expect(info(page)).toHaveText('i24 News');
+  await press(page, 'Escape', 'Escape', 'Escape');
+  await press(page, 'ArrowUp', 'ArrowUp', 'ArrowRight');   // two cards fit: the row must not slide
+  await expect(page.locator('.row').first().locator('.track')).toHaveAttribute('style', /translateX\(0px\)/);
 });
 
 async function openSettings(page) {

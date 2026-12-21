@@ -44,13 +44,6 @@
     return [];
   };
 
-  // The Home hero's pool: the first n working channels of the home country (its list leads with
-  // the main channels), or of the biggest country. shortcut: no real popularity data in iptv-org.
-  Catalog.prototype.spotlight = function (code, n) {
-    var c = this.byCountry[code] ? code : this.countriesByPopularity()[0].code, store = this.store;
-    return this.listFor('country', c).filter(function (ch) { return !store.isFailed(ch.id); }).slice(0, n);
-  };
-
   Catalog.prototype.titleFor = function (type, id) {
     if (type === 'country') return this.countryByCode[id] ? this.countryByCode[id].name : id;
     if (type === 'category') return this.categoryById[id] ? this.categoryById[id].name : id;

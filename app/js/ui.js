@@ -51,11 +51,20 @@
 
   function spinner(cls) { return el('div', 'spinner' + (cls ? ' ' + cls : '')); }
 
+  // A steady colour per channel (from its id), so a row of cards isn't a row of grey boxes.
+  function glow(id) {
+    var h = 0;
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360;
+    return 'radial-gradient(circle at 50% 120%, hsla(' + h + ', 85%, 60%, 0.55), transparent 70%), ' +
+      'linear-gradient(135deg, hsl(' + h + ', 45%, 24%), hsl(' + ((h + 50) % 360) + ', 50%, 12%))';
+  }
+
   // Channel tile: logo plate + name (+ country line) + favorite/offline badges.
-  // opts: {showCountry: bool, country: Country}
+  // opts: {showCountry: bool, country: Country, card: bool (Home: a wide card with its own colour glow)}
   function channelTile(ch, store, opts) {
-    var t = el('div', 'tile channel');
+    var t = el('div', 'tile channel' + (opts && opts.card ? ' card' : ''));
     var art = plate(ch, 'art');
+    if (opts && opts.card) art.style.background = glow(ch.id);
     t.appendChild(art);
     t.appendChild(el('div', 'name', ch.n));
     if (opts && opts.showCountry && opts.country) t.appendChild(where(opts.country));
@@ -156,10 +165,15 @@
     tile.classList.add('focused');
     // Horizontal: keep the focused tile in view with a little left context.
     // (offsetLeft is measured from .rows, so take away where the track itself starts.)
-    var x = Math.max(0, tile.offsetLeft - this.tracks[pos.r].offsetLeft - 140);
-    this.tracks[pos.r].style.transform = 'translateX(' + -x + 'px)';
-    // Vertical: bring the focused row near the top.
-    var y = Math.max(0, this.rowEls[pos.r].offsetTop - 40);
+    // Never scroll a row whose tiles all fit, and never past its last tile.
+    var track = this.tracks[pos.r], room = this.el.clientWidth - track.offsetLeft - 90;
+    var x = Math.max(0, Math.min(tile.offsetLeft - track.offsetLeft - 140, track.scrollWidth - room));
+    track.style.transform = 'translateX(' + -x + 'px)';
+    // Vertical: bring the focused row to the top, but not past the end: then stop at the first row
+    // that keeps the last one in view, so no row is ever half cut at the top.
+    var y = this.rowEls[pos.r].offsetTop, end = this.inner.offsetHeight - this.el.clientHeight;
+    if (y > end) for (var i = 0; i <= pos.r; i++) if (this.rowEls[i].offsetTop >= end) { y = this.rowEls[i].offsetTop; break; }
+    y = Math.max(0, y);
     this.inner.style.transform = 'translateY(' + -y + 'px)';
     this.onFocusChange(this.current());
   };

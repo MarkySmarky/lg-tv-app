@@ -1,5 +1,5 @@
-// Home: a greeting, then Continue watching, Favorites, one row per pin, Countries (ending in
-// an "All" tile) and Categories. The side menu (Left) reaches Search and the full screens.
+// Home: a greeting, then Continue watching, Favorites, Categories, Countries (ending in
+// an "All" tile) and one row per pin. The side menu (Left) reaches Search and the full screens.
 (function (App) {
   'use strict';
   var UI = App.UI;
@@ -10,7 +10,7 @@
     this.ctx = ctx;
     this.section = 'home';
     this.el = UI.el('div', 'screen home');
-    // The hero: greeting, date and clock; under it (Rows) a card that cycles through the home country's main channels.
+    // The header: greeting, date and clock.
     this.header = UI.el('div', 'header hero-top');
     var hi = UI.el('div', 'hero-hi');
     this.title = UI.el('h1');
@@ -31,7 +31,7 @@
     var ctx = this.ctx, ch = list[i];
     return {
       make: function () {
-        return UI.channelTile(ch, ctx.store, { showCountry: showCountry, country: ctx.catalog.countryByCode[ch.c] });
+        return UI.channelTile(ch, ctx.store, { showCountry: showCountry, country: ctx.catalog.countryByCode[ch.c], card: true });
       },
       ok: function () { ctx.play(list, i); },
       fav: function () { ctx.toggleFav(ch); }
@@ -57,25 +57,19 @@
     var ctx = this.ctx, cat = ctx.catalog, store = ctx.store, self = this;
     var rows = [];
 
-    var heroList = this.heroList();
-    if (heroList.length) {
-      this.heroAt = 0;
-      rows.push({ key: 'hero', cls: 'hero', items: [{
-        make: function () { self.card = UI.el('div', 'hero-card'); self.drawCard(); return self.card; },
-        ok: function () { ctx.play(heroList, self.heroAt); },
-        fav: function () { ctx.toggleFav(heroList[self.heroAt]); }
-      }] });
-    }
-    this.heroItems = heroList;
-
     var recentRow = this.listRow('recent', 'Continue watching', 'recent');
     if (recentRow.items.length) rows.push(recentRow);
     if (store.favorites().length) rows.push(this.listRow('favorites', 'Favorites', 'favorites'));
 
-    store.pins().forEach(function (p) {
-      if (cat.listFor(p.type, p.id).length) {
-        rows.push(self.listRow('pin:' + p.type + ':' + p.id, cat.titleFor(p.type, p.id), p.type, p.id));
-      }
+    rows.push({
+      key: 'categories', title: 'Categories', cls: 'categories',
+      items: cat.data.categories.map(function (k, i) {
+        return {
+          make: function () { return UI.categoryTile(k, store, i); },
+          ok: function () { ctx.openList('category', k.id); },
+          fav: function () { ctx.togglePin('category', k.id); }
+        };
+      })
     });
 
     var countries = cat.countriesByPopularity(ctx.localCountry).slice(0, COUNTRIES_SHOWN).map(function (c) {
@@ -92,15 +86,10 @@
     });
     rows.push({ key: 'countries', title: 'Countries', cls: 'countries', items: countries });
 
-    rows.push({
-      key: 'categories', title: 'Categories', cls: 'categories',
-      items: cat.data.categories.map(function (k, i) {
-        return {
-          make: function () { return UI.categoryTile(k, store, i); },
-          ok: function () { ctx.openList('category', k.id); },
-          fav: function () { ctx.togglePin('category', k.id); }
-        };
-      })
+    store.pins().forEach(function (p) {  // pins go under Countries
+      if (cat.listFor(p.type, p.id).length) {
+        rows.push(self.listRow('pin:' + p.type + ':' + p.id, cat.titleFor(p.type, p.id), p.type, p.id));
+      }
     });
 
     var prev = this.rows && this.rows.pos ? { key: this.rows.rows[this.rows.pos.r].key, c: this.rows.pos.c } : null;
@@ -112,50 +101,7 @@
     this.pendingFocus = prev || { key: rows[0].key, c: 0 };
   };
 
-  var HERO_MAX = 6, HERO_POOL = 12, HERO_MS = 8000;
-
-  // A random few of the home country's main channels, new each time Home is built.
-  Home.prototype.heroList = function () {
-    var pool = this.ctx.catalog.spotlight(this.ctx.localCountry, HERO_POOL), out = [];
-    while (pool.length && out.length < HERO_MAX) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    return out;
-  };
-
-  Home.prototype.drawCard = function () {
-    var ch = this.heroItems[this.heroAt], card = this.card, ctx = this.ctx;
-    var focused = card.classList.contains('focused');
-    card.textContent = '';
-    card.className = 'hero-card' + (focused ? ' focused' : '');
-    card.appendChild(UI.plate(ch, 'hero-logo'));
-    var text = UI.el('div', 'hero-text');
-    text.appendChild(UI.el('div', 'hero-kicker', '● On now'));
-    text.appendChild(UI.el('div', 'hero-name', ch.n));
-    var country = ctx.catalog.countryByCode[ch.c];
-    if (country) text.appendChild(UI.where(country));
-    var guide = UI.el('div', 'hero-guide');
-    var watch = UI.el('div', 'hero-watch', '▶  Press OK to watch');
-    guide.appendChild(watch);
-    text.appendChild(guide);
-    card.appendChild(text);
-    if (this.heroItems.length > 1) {
-      var dots = UI.el('div', 'hero-dots');
-      for (var i = 0; i < this.heroItems.length; i++) dots.appendChild(UI.el('i', i === this.heroAt ? 'on' : null));
-      card.appendChild(dots);
-    }
-    App.Epg.lookup(ch.id, function (r) {
-      if (!r || !guide.parentNode) return;
-      guide.removeChild(watch);
-      guide.appendChild(UI.el('div', 'hero-now', 'NOW  ' + r.now.title));
-      var bar = UI.el('div', 'hero-prog');
-      var fill = UI.el('i');
-      fill.style.transform = 'scaleX(' + r.progress + ')';
-      bar.appendChild(fill);
-      guide.appendChild(bar);
-      if (r.next) guide.appendChild(UI.el('div', 'hero-next', 'NEXT ' + App.Epg.clock(r.next.since) + '  ' + r.next.title));
-    });
-  };
-
-  // Every few seconds: the clock, and the next channel in the hero.
+  // Every few seconds: the greeting, sky and clock.
   Home.prototype.tick = function () {
     var now = new Date();
     this.title.textContent = App.Format.greeting(now.getHours());
@@ -173,8 +119,7 @@
     this.onHide();
     this.timer = setInterval(function () {
       self.tick();
-      if (self.card && self.heroItems.length > 1) { self.heroAt = (self.heroAt + 1) % self.heroItems.length; self.drawCard(); }
-    }, HERO_MS);
+    }, 10000);
     this.build();
     var p = this.pendingFocus;
     this.rows.restore(p.key, p.c);

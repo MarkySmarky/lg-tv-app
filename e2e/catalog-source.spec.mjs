@@ -35,7 +35,7 @@ test('with no list in the package, the TV builds one from iptv-org', async ({ pa
   await iptvOrg(page);
   await page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' }));
   await page.goto('/');
-  await expect(page.locator('.row h2').first()).toHaveText('Countries', { timeout: 10000 });
+  await expect(page.locator('.row h2').first()).toHaveText('Categories', { timeout: 10000 });
   await expect(page.locator('.screen:visible')).toContainText('Israel');
   expect((await cached(page)).channels.map((c) => c.n)).toEqual(['Fresh TV']);
 });

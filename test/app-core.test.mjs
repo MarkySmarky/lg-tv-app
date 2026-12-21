@@ -379,12 +379,3 @@ test('clock: 24-hour by default, 12-hour when chosen', () => {
   assert.equal(App.Format.clock(d, true), '9:05 PM');
   assert.equal(App.Format.clock(new Date(2026, 11, 21, 0, 30), true), '12:30 AM');
 });
-
-test('spotlight: the top working channels of the home country, else of the biggest country', () => {
-  const store = new App.Store(memoryStorage());
-  const cat = new App.Catalog(data, store);
-  store.markFailed('i24.il');
-  same(cat.spotlight('IL', 5).map((c) => c.id), ['kan.il']);
-  same(cat.spotlight('ZZ', 2).map((c) => c.id), ['abc.us', 'kids.us']);
-  same(cat.spotlight('', 5).map((c) => c.id), ['abc.us', 'kids.us', 'news12.us']);
-});

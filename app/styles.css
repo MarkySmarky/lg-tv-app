@@ -279,6 +279,26 @@ html, body {
 .row.channels .tile .name { font-size: 23px; padding: 10px 14px 0; }
 .row.channels .tile .where { padding: 2px 14px 12px; font-size: 22px; }
 .row.channels .tile.action { height: 146px; }
+/* Home channel cards: a wide glow (inline, one colour per channel), the logo on a white chip. */
+.row.channels .track .tile.card { width: 340px; margin-right: 34px; background: transparent; overflow: visible; }
+.row.channels .tile.card .art { height: 192px; border-radius: 22px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+.tile.card .logo { max-width: 52%; max-height: 46%; padding: 12px 18px; border-radius: 16px; background: #fff; }
+.tile.card .initials { font-size: 64px; color: rgba(255, 255, 255, 0.92); text-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+.row.channels .tile.card .name { font-size: 26px; font-weight: 700; padding: 14px 6px 0; color: #e8ecf5; }
+.row.channels .tile.card .where { padding: 4px 6px 0; }
+.tile.card.focused { box-shadow: none; transform: scale(1.07); }
+.tile.card.focused .art { box-shadow: 0 0 0 5px #fff, 0 16px 36px rgba(0, 0, 0, 0.5); }
+.tile.card.focused .name { color: #fff; }
+.tile.card .art::after {
+  content: '\25B6'; position: absolute; right: 14px; bottom: 14px; width: 52px; height: 52px; border-radius: 26px;
+  background: #ffc23d; color: #1a1400; font-size: 22px; line-height: 52px; text-align: center; opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.tile.card.focused .art::after { opacity: 1; }
+.tile.card .badge.fav { top: 12px; right: 12px; }
+.tile.card .badge.off { bottom: auto; top: 154px; }
+.row.channels .tile.card ~ .tile.action { height: 192px; }
+.home .row.channels h2 { font-size: 34px; font-weight: 700; color: #fff; }
 .row.countries .track .tile, .mine .track .tile { width: 150px; height: auto; margin-right: 30px; background: transparent; overflow: visible; text-align: center; }
 .row.countries .tile .art, .countries-screen .tile .art, .search .found .tile.country .art { width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 4px #273049; }
 .row.countries .tile .name, .countries-screen .tile .name, .search .found .tile.country .name { font-size: 22px; padding: 10px 0 0; font-weight: 600; color: #c9d1e3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -457,27 +477,6 @@ html, body {
 .home .hero-top h1 { font-size: 72px; line-height: 1; }
 .hero-date { font-size: 30px; color: #b4c0d8; margin-top: 12px; }
 .hero-clock { margin-left: auto; font-size: 64px; font-weight: 300; color: #e8ecf5; letter-spacing: 1px; }
-.row.hero { padding-top: 30px; }
-.row.hero .track { padding: 18px 0 22px 12px; }
-.hero-card {
-  position: relative; display: flex; align-items: center; width: 1480px; height: 230px; padding: 0 50px;
-  border-radius: 28px; border: 2px solid rgba(255, 255, 255, 0.08); transition: transform 0.14s ease;
-  background: linear-gradient(110deg, rgba(40, 52, 86, 0.95) 0%, rgba(22, 28, 48, 0.9) 60%, rgba(60, 44, 20, 0.85) 100%);
-}
-.hero-card.focused { transform: scale(1.02); border-color: #ffc23d; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
-.hero-logo { width: 280px; height: 158px; border-radius: 22px; flex-shrink: 0; }
-.hero-text { margin-left: 50px; min-width: 0; flex: 1; }
-.hero-kicker { font-size: 24px; font-weight: 800; color: #ffc23d; letter-spacing: 2px; text-transform: uppercase; }
-.hero-name { font-size: 60px; font-weight: 800; margin: 6px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hero-guide { margin-top: 14px; font-size: 28px; text-align: left; }
-.hero-now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hero-watch { color: #ffc23d; font-weight: 700; }
-.hero-next { color: #8d9bbb; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hero-prog { width: 520px; height: 6px; margin-top: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
-.hero-prog i { display: block; height: 6px; background: #ffc23d; transform-origin: left; }
-.hero-dots { position: absolute; right: 40px; bottom: 30px; }
-.hero-dots i { display: inline-block; width: 12px; height: 12px; border-radius: 6px; margin-left: 10px; background: rgba(255, 255, 255, 0.25); }
-.hero-dots i.on { width: 34px; background: #ffc23d; }
 
 /* ---------- settings ---------- */
 .settings-list { margin-top: 30px; width: 1300px; }
