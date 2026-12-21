@@ -1,12 +1,5 @@
 <p align="center">
-  <img src="assets/icon-400.png" alt="Live TV app icon" width="128" height="128">
-</p>
-
-<h1 align="center">Live TV</h1>
-
-<p align="center">
-  <b>Free live TV from around the world, as a real app on your smart TV.</b><br>
-  Thousands of public channels, organised by country and category, all driven by the remote.
+  <img src="docs/screenshots/hero.png" alt="Live TV: thousands of live channels from around the world, as a real app on your smart TV (LG webOS, Samsung Tizen)" width="100%">
 </p>
 
 <p align="center">
