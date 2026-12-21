@@ -13,7 +13,7 @@
 
   // ----- Guide panel: numbered channel rows + a live preview of the focused one -----
   var PREVIEW = { left: 920, top: 180, width: 930, height: 523 }; // screen px, the video's spot
-  var LIST = { cols: 1, tileH: 100, rowGap: 8, colGap: 50, height: 760 };
+  var LIST = { cols: 1, tileH: 120, rowGap: 8, colGap: 50, height: 760 };
   var PAGE = 7; // rows per CH+/CH- page
 
   function guideRow(ctx, ch, i, showCountry) {

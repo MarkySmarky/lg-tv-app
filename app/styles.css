@@ -363,11 +363,11 @@ html, body {
 .list .header .count { font-size: 26px; color: #8f9bb5; margin-right: 30px; }
 .guide-list { position: absolute; left: 180px; top: 160px; width: 720px; margin-top: 0; padding: 0 10px; }
 .guide-list .tile.grow {
-  height: 100px; margin-left: 14px; display: flex; align-items: center;
+  height: 120px; margin-left: 14px; display: flex; align-items: center;
   padding: 0 20px; background: transparent; border-radius: 16px; color: #c9d1e3; overflow: visible;
 }
 .grow .num { font-size: 26px; width: 56px; color: #6f7b96; flex-shrink: 0; }
-.grow .plate.lg { width: 116px; height: 66px; border-radius: 10px; margin-right: 22px; flex-shrink: 0; }
+.grow .plate.lg { width: 136px; height: 76px; border-radius: 10px; margin-right: 22px; flex-shrink: 0; }
 .grow .plate.lg .initials { font-size: 26px; }
 .grow .info { min-width: 0; flex: 1; }
 .grow .name { font-size: 29px; font-weight: 600; padding: 0; max-height: 72px; line-height: 1.2; }
