@@ -18,7 +18,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="The Live TV home screen: countries as round flags and colourful category tiles" width="880">
+  <img src="docs/screenshots/home.png" alt="The Live TV home screen: categories and countries as round flags" width="880">
+</p>
+<p align="center">
+  <img src="docs/screenshots/list.png" alt="A country's channel list with logos, and the focused channel playing in the preview" width="436">
+  <img src="docs/screenshots/player.png" alt="Full screen with the info bar: channel logo, LIVE and quality badges, and CH+/CH- neighbours" width="436">
 </p>
 
 Live TV turns the community-maintained [iptv-org](https://github.com/iptv-org/iptv) channel list into a
