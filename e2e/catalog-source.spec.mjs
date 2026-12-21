@@ -102,3 +102,34 @@ test('first launch offline: coming back to the app tries again', async ({ page }
   await setHidden(page, false);
   await expect(page.locator('.screen:visible')).toContainText('Israel', { timeout: 10000 });
 });
+
+test('a remembered list from an older app version is rebuilt at launch, not shown', async ({ page }) => {
+  const asked = await iptvOrg(page);
+  await page.goto('/');
+  await expect.poll(async () => !!(await cached(page)), { timeout: 10000 }).toBe(true);
+  await page.evaluate(() => new Promise((resolve) => {    // fresh, but without the format number
+    const r = indexedDB.open('livetv', 1);
+    r.onsuccess = () => {
+      const old = { updated: new Date().toISOString(), countries: [{ code: 'FR', name: 'France', flag: '', count: 1 }],
+        categories: [], channels: [{ id: 'old.fr', n: 'Old TV', c: 'FR', k: [], l: '', s: [{ u: 'https://s/x', q: '' }] }] };
+      const t = r.result.transaction('kv', 'readwrite');
+      t.objectStore('kv').put(JSON.stringify(old), 'livetv.catalog');
+      t.oncomplete = () => { r.result.close(); resolve(); };
+    };
+  }));
+  asked.length = 0;
+  await page.reload();
+  await expect(page.locator('.screen:visible h1')).toHaveText(/^Good /, { timeout: 10000 });
+  await expect(page.locator('.screen:visible')).toContainText('Israel');
+  await expect(page.locator('.screen:visible')).not.toContainText('France');
+  expect(asked.length).toBe(6);
+});
+
+test('the opening screen shows the name and a moving loader; the loader stops when it waits on the person', async ({ page }) => {
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' }));
+  await page.goto('/');
+  await expect(page.locator('#splash .splash-title')).toHaveText('Live TV');
+  await expect(page.locator('#splash .splash-bar')).toBeVisible();
+  await expect(page.locator('#splash')).toContainText('Press OK to try again', { timeout: 10000 });
+  await expect(page.locator('#splash .splash-bar')).toBeHidden();
+});

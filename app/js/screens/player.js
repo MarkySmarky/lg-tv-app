@@ -3,7 +3,7 @@
 (function (App) {
   'use strict';
   var UI = App.UI;
-  var INFO_MS = 4000;
+  var INFO_MS = 4000, STRIP_MS = 6000;
 
   function Player(ctx, list, index, onReturn, title) {
     var self = this;
@@ -21,7 +21,7 @@
     this.el.appendChild(this.state);
     this.infobar = UI.el('div', 'infobar');
     this.el.appendChild(this.infobar);
-    this.guide = null; // the channel list opened with Left
+    this.strip = null; // the channel strip opened with OK / Left
     this.el.addEventListener('click', function (e) { if (e.target === self.el) self.showInfo(); });
   }
 
@@ -43,7 +43,9 @@
   Player.prototype.onState = function (st) {
     var ch = this.channel(), store = this.ctx.store, before = this.st.type;
     this.st = st;
+    if (st.type === 'offair' && this.strip) this.closeStrip(); // its buttons need the screen
     this.render();
+    if (this.strip) this.drawStrip();
     if (st.type === 'playing') {
       store.clearFailed(ch.id);
       store.addRecent(ch.id);
@@ -60,7 +62,9 @@
     var st = this.st, ch = this.channel(), s = this.state, self = this;
     s.innerHTML = '';
     s.className = 'state ' + st.type;
-    if (st.type === 'tuning') {
+    if (st.type === 'tuning' && this.strip) {
+      // the strip's tile shows the loader
+    } else if (st.type === 'tuning') {
       var box = UI.el('div', 'center');
       box.appendChild(UI.plate(ch, 'big'));
       box.appendChild(UI.spinner('big'));
@@ -110,17 +114,21 @@
 
   Player.prototype.renderHints = function () {
     var t = this.st.type;
+    if (this.strip) { this.stripHints(); return; }
     if (t === 'tuning') UI.hints([['CH+/CH−', 'Skip to next channel'], ['Back', 'Cancel']]);
     else if (t === 'offair') UI.hints([['OK', 'Choose'], ['CH+/CH−', 'Change channel'], ['Back', 'Back']]);
     else UI.hints([]);
   };
 
-  Player.prototype.showInfo = function () {
-    var ch = this.channel(), ctx = this.ctx, cat = ctx.catalog, bar = this.infobar, self = this;
+  // i: show this channel of the list instead of the one playing (the strip's focus); keeps it up while the strip is open.
+  Player.prototype.showInfo = function (i) {
+    if (i === undefined) i = this.index;
+    var ch = this.list[i], ctx = this.ctx, cat = ctx.catalog, bar = this.infobar, self = this;
     bar.innerHTML = '';
     bar.appendChild(UI.plate(ch, 'mini'));
     var mid = UI.el('div', 'mid');
     var title = UI.el('div', 'titleline');
+    if (ch.o) title.appendChild(UI.el('span', 'num', String(ch.o)));
     title.appendChild(UI.el('span', 'title', ch.n));
     title.appendChild(UI.el('span', 'live', 'LIVE'));
     var q = App.Format.quality(this.st.type === 'playing' ? this.st.height : 0);
@@ -131,14 +139,36 @@
     if (country) sub.appendChild(UI.where(country));
     var category = ch.k.length && cat.categoryById[ch.k[0]] ? cat.categoryById[ch.k[0]].name : '';
     sub.appendChild(UI.el('span', null, (country ? '· ' : '') +
-      [category, (this.index + 1) + ' of ' + this.list.length].filter(Boolean).join(' · ')));
+      [category, (i + 1) + ' of ' + this.list.length].filter(Boolean).join(' · ')));
     mid.appendChild(sub);
     bar.appendChild(mid);
+    if (App.Epg.ids[ch.id]) {
+      App.Epg.lookup(ch.id, function (r) {
+        if (!r || !mid.parentNode) return;
+        var epg = UI.el('div', 'epg'), line = UI.el('div', 'now');
+        line.appendChild(UI.el('b', null, 'NOW'));
+        line.appendChild(UI.el('span', 'show', r.now.title));
+        var bar2 = UI.el('i', 'prog'), fill = UI.el('i');
+        fill.style.width = Math.round(100 * r.progress) + '%';
+        bar2.appendChild(fill);
+        line.appendChild(bar2);
+        epg.appendChild(line);
+        if (r.next) {
+          var nx = UI.el('div', 'next');
+          nx.appendChild(UI.el('b', null, 'NEXT ' + App.Epg.clock(r.next.since)));
+          nx.appendChild(UI.el('span', 'show', r.next.title));
+          epg.appendChild(nx);
+        }
+        mid.appendChild(epg);
+      });
+    }
     var next = this.neighbour(1), prev = this.neighbour(-1);
     if (next) {
       var nav = UI.el('div', 'nav');
-      nav.appendChild(UI.el('div', null, 'CH+  ' + next.n));
-      nav.appendChild(UI.el('div', null, 'CH−  ' + prev.n));
+      if (!this.strip) {   // the strip already shows the neighbours
+        nav.appendChild(UI.el('div', null, 'CH+  ' + next.n));
+        nav.appendChild(UI.el('div', null, 'CH−  ' + prev.n));
+      }
       var last = this.lastIndex !== null ? this.list[this.lastIndex] : null;
       if (last) {
         var l = UI.el('div', 'last');
@@ -148,9 +178,10 @@
       }
       bar.appendChild(nav);
     }
-    bar.classList.add('show');
     clearTimeout(this.infoTimer);
-    this.infoTimer = setTimeout(function () { self.hideInfo(); }, INFO_MS);
+    if (this.strip) return; // the panel's big card shows all this
+    bar.classList.add('show');
+    if (!this.strip) this.infoTimer = setTimeout(function () { self.hideInfo(); }, INFO_MS);
   };
 
   Player.prototype.hideInfo = function () {
@@ -161,7 +192,11 @@
   Player.prototype.zap = function (delta) {
     var n = this.list.length;
     if (n < 2) return;
+    // The strip stays up while the next channel tunes in, instead of a full-screen loader.
+    if (!this.strip) this.openStrip();
     this.goTo((this.index + delta + n) % n);
+    this.strip.at = this.index;
+    this.moveStrip(0);
   };
 
   Player.prototype.goTo = function (i) {
@@ -177,60 +212,142 @@
     if (hidden) this.ctx.tuner.stop(); else this.start();
   };
 
-  // Left: the current list slides in over the picture; the video keeps playing behind it.
-  Player.prototype.openGuide = function () {
-    var self = this, ctx = this.ctx, S = App.Screens;
+  // A column of neighbouring channels in list order (top down) with what's on now, over the picture.
+  // Up/Down look along it while the channel keeps playing, OK switches, CH+/CH- switch at once.
+  // Back or a quiet moment hides it.
+  Player.prototype.openStrip = function () {
+    this.strip = { el: UI.el('div', 'strip'), at: this.index };
+    var hdr = UI.el('div', 'shdr'), n = this.list.length;
+    hdr.appendChild(UI.el('span', 'stitle', this.listTitle || 'Channels'));
+    hdr.appendChild(UI.el('span', 'scount', n + (n === 1 ? ' channel' : ' channels')));
+    hdr.appendChild(this.strip.clock = UI.el('span', 'sclock'));
+    this.strip.el.appendChild(hdr);
+    this.strip.el.appendChild(this.strip.list = UI.el('div', 'slist'));
+    this.el.appendChild(this.strip.el);
     this.hideInfo();
-    var g = UI.el('div', 'player-guide');
-    g.appendChild(UI.el('div', 'head', [this.listTitle, App.Format.channels(this.list.length)].filter(Boolean).join(' · ')));
-    var playing = this.index;
-    var grid = new UI.VirtualGrid({
-      items: this.list, cols: 1, tileH: S.LIST.tileH, rowGap: S.LIST.rowGap, colGap: S.LIST.colGap, height: 840,
-      make: function (ch, i) {
-        var row = S.guideRow(ctx, ch, i, false);
-        if (i === playing) row.appendChild(UI.el('div', 'watching', '▶ watching'));
-        return row;
-      },
-      ok: function (ch, i) { self.pick(i); }
-    });
-    g.appendChild(grid.el);
-    this.el.appendChild(g);
-    grid.setIndex(this.index);
-    this.guide = { el: g, grid: grid };
-    UI.hints([['OK', 'Switch channel'], ['Back', 'Hide list']]);
+    this.el.classList.add('with-strip');
+    this.moveStrip(0);
+    this.stripHints();
   };
 
-  Player.prototype.closeGuide = function () {
-    if (!this.guide) return;
-    this.el.removeChild(this.guide.el);
-    this.guide = null;
+  Player.prototype.stripHints = function () {
+    UI.hints([['▲ ▼', 'Channels'], ['OK', 'Watch'], ['CH+/CH−', 'Switch'], ['Back', 'Hide']]);
+  };
+
+  Player.prototype.moveStrip = function (d) {
+    var st = this.strip, n = this.list.length, self = this;
+    st.at = Math.max(0, Math.min(n - 1, st.at + d)); // stops at the ends, like every other list
+    this.drawStrip();
+    if (d) {                                   // slide the column the way the focus went
+      st.list.className = 'slist';
+      void st.list.offsetWidth;
+      st.list.className = 'slist ' + (d > 0 ? 'go-down' : 'go-up');
+    }
+    this.showInfo(st.at);
+    clearTimeout(this.stripTimer);
+    this.stripTimer = setTimeout(function () { self.closeStrip(); }, STRIP_MS);
+  };
+
+  Player.prototype.drawStrip = function () {
+    var st = this.strip, n = this.list.length;
+    var d = new Date();
+    st.clock.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    st.list.innerHTML = '';
+    // Seven slots in list order, the focus always in the middle; slots past the list's ends stay empty.
+    for (var k = 0; k < 7; k++) {
+      var off = k - 3, i = st.at + off;
+      if (i < 0 || i >= n) { st.list.appendChild(UI.el('div', 'stile empty')); continue; }
+      var t = this.stripTile(i, i === st.at);
+      t.classList.add('d' + Math.abs(off)); // fade with distance from the focus
+      st.list.appendChild(t);
+    }
+  };
+
+  // A row per channel; the focused one opens into a card: name, LIVE, what's on now and next.
+  Player.prototype.stripTile = function (i, focused) {
+    var ch = this.list[i], cur = i === this.index, ctx = this.ctx;
+    var t = UI.el('div', 'stile' + (focused ? ' focused' : '') + (cur ? ' current' : ''));
+    t.appendChild(UI.plate(ch, 'splate'));
+    var body = UI.el('div', 'sbody'), head = UI.el('div', 'shead');
+    head.appendChild(UI.el('span', 'sname', ch.n));
+    if (cur) head.appendChild(UI.el('i', 'dot'));  // the channel playing now
+    if (focused && ctx.store.isFav(ch.id)) head.appendChild(UI.el('span', 'star', '★'));
+    body.appendChild(head);
+    if (cur && this.st.type === 'tuning') {
+      var load = UI.el('div', 'snow loading');
+      load.appendChild(UI.spinner());
+      load.appendChild(document.createTextNode(' Tuning in…'));
+      body.appendChild(load);
+    }
+    if (focused) {
+      var cat = ctx.catalog, country = cat.countryByCode[ch.c], sub = UI.el('div', 'ssub');
+      if (country) sub.appendChild(UI.where(country));
+      var category = ch.k.length && cat.categoryById[ch.k[0]] ? cat.categoryById[ch.k[0]].name : '';
+      if (category) sub.appendChild(UI.el('span', null, (country ? ' · ' : '') + category));
+      body.appendChild(sub);
+    }
+    t.appendChild(body);
+    if (App.Epg.ids[ch.id]) {
+      App.Epg.lookup(ch.id, function (r) {
+        if (!r) return;
+        var epg = UI.el('div', 'sepg'), now = UI.el('div', 'snow show');
+        if (focused) now.appendChild(UI.el('b', null, 'NOW'));
+        now.appendChild(UI.el('span', null, r.now.title));
+        epg.appendChild(now);
+        var bar = UI.el('i', 'prog'), fill = UI.el('i');
+        fill.style.width = Math.round(100 * r.progress) + '%';
+        bar.appendChild(fill);
+        if (focused) {
+          var row = UI.el('div', 'sprog');
+          row.appendChild(bar);
+          row.appendChild(UI.el('span', 'stimes', App.Epg.clock(r.now.since) + ' – ' + App.Epg.clock(r.now.till)));
+          epg.appendChild(row);
+        } else epg.appendChild(bar);
+        if (focused && r.next) {
+          var nx = UI.el('div', 'snext');
+          nx.appendChild(UI.el('b', null, 'NEXT ' + App.Epg.clock(r.next.since)));
+          nx.appendChild(UI.el('span', null, r.next.title));
+          epg.appendChild(nx);
+        }
+        body.appendChild(epg);
+      });
+    }
+    return t;
+  };
+
+  Player.prototype.closeStrip = function () {
+    if (!this.strip) return;
+    clearTimeout(this.stripTimer);
+    this.el.removeChild(this.strip.el);
+    this.el.classList.remove('with-strip');
+    this.strip = null;
+    this.hideInfo();
+    this.render();       // still tuning: the full-screen loader takes over
     this.renderHints();
   };
 
-  Player.prototype.pick = function (i) {
-    this.closeGuide();
-    if (i === this.index) { this.showInfo(); return; }
-    this.goTo(i);
-  };
-
-  Player.prototype.guideAction = function (a) {
-    var grid = this.guide.grid;
-    if (a === 'up' || a === 'down') grid.move(a);
-    else if (a === 'ok') this.pick(grid.index);
-    else if (a === 'back' || a === 'right') this.closeGuide();
-    else if (a === 'chup' || a === 'chdown') { this.closeGuide(); this.zap(a === 'chup' ? 1 : -1); }
-    return true;
+  Player.prototype.stripAction = function (a) {
+    if (a === 'up' || a === 'down') { this.moveStrip(a === 'up' ? -1 : 1); return true; }
+    if (a === 'chup' || a === 'chdown') { this.zap(a === 'chup' ? 1 : -1); return true; }
+    if (a === 'left' || a === 'right') { return true; }
+    var at = this.strip.at;
+    this.closeStrip();
+    if (a === 'ok') { if (at === this.index) this.showInfo(); else this.goTo(at); return true; }
+    if (a === 'back') return true;
+    return this.onAction(a); // CH+/CH-, numbers, colours act as usual
   };
 
   Player.prototype.onAction = function (a) {
-    if (this.guide) return this.guideAction(a);
+    if (this.strip) return this.stripAction(a);
     var off = this.st.type === 'offair';
+    if (/^digit/.test(a)) { this.typeDigit(a.slice(5)); return true; }
     if (a === 'blue') { if (this.lastIndex !== null) this.goTo(this.lastIndex); return true; }
-    if (a === 'chup' || a === 'up') { this.zap(1); return true; }
-    if (a === 'chdown' || a === 'down') { this.zap(-1); return true; }
+    if (a === 'chup') { this.zap(1); return true; }
+    if (a === 'chdown') { this.zap(-1); return true; }
+    if ((a === 'up' || a === 'down') && this.list.length > 1) { this.openStrip(); return true; }
     if (off && (a === 'left' || a === 'right')) { this.focusButton(this.btn + (a === 'left' ? -1 : 1)); return true; }
     if (off && a === 'ok') { this.buttons[this.btn][1](); return true; }
-    if (a === 'left' && this.list.length > 1) { this.openGuide(); return true; }
+    if ((a === 'ok' || a === 'left') && this.list.length > 1) { this.openStrip(); return true; }
     if (a === 'ok' || a === 'left' || a === 'right') { this.showInfo(); return true; }
     if (a === 'fav') {
       this.ctx.toggleFav(this.channel());
@@ -240,7 +357,22 @@
     return false;
   };
 
+  // Number buttons: 1 then 1 = channel 11, after a short pause (like a cable box).
+  Player.prototype.typeDigit = function (d) {
+    var self = this;
+    this.typed = (this.typed || '') + d;
+    clearTimeout(this.typeTimer);
+    this.typeTimer = setTimeout(function () {
+      var n = Number(self.typed);
+      self.typed = '';
+      for (var i = 0; i < self.list.length; i++) if (self.list[i].o === n) { self.goTo(i); return; }
+      UI.toast('No channel ' + n + ' in this list');
+    }, this.typed.length >= 2 ? 0 : 1500);
+  };
+
   Player.prototype.destroy = function () {
+    clearTimeout(this.stripTimer);
+    clearTimeout(this.typeTimer);
     clearTimeout(this.infoTimer);
     if (this.onReturn) this.onReturn(this.index); // the guide list takes the stream back
     else this.ctx.tuner.stop();

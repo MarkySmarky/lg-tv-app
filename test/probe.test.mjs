@@ -234,3 +234,15 @@ test('known: a finished, fresh answer is given at once; nothing while in flight 
   net.advance(45001);
   assert.equal(probe.known('https://h/live.m3u8'), null, 'stale after 45 s');
 });
+
+test('check: stale answers are dropped, so the cache does not grow over a long evening', async () => {
+  const net = fakeNet();
+  const probe = new Probe(net.factory, net.now);
+  for (let i = 0; i < 50; i++) {
+    const p = probe.check('https://h/' + i + '.m3u8', 4000);
+    net.reqs[net.reqs.length - 1].respond(200, LIVE);
+    await p;
+    net.advance(60000);                                       // every answer goes stale
+  }
+  assert.ok(Object.keys(probe.cache).length <= 2, Object.keys(probe.cache).length + ' kept');
+});

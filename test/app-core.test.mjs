@@ -205,6 +205,12 @@ test('searchAll finds countries, categories and channels', () => {
   same(cat.searchAll(' '), { countries: [], categories: [], channels: [] });
 });
 
+test('part of the day by hour', () => {
+  const at = (h) => App.Format.dayPart(h);
+  assert.deepEqual([5, 7, 8, 11, 12, 14, 15, 17, 18, 19, 20, 23, 0, 4].map(at),
+    ['dawn', 'dawn', 'morning', 'morning', 'noon', 'noon', 'afternoon', 'afternoon', 'sunset', 'sunset', 'night', 'night', 'night', 'night']);
+});
+
 test('greeting by hour', () => {
   assert.equal(App.Format.greeting(7), 'Good morning');
   assert.equal(App.Format.greeting(5), 'Good morning');
@@ -296,7 +302,7 @@ test('off-air wording says why', () => {
   same(App.Format.offAir('geo', ch(one), 'Israel'), { msg: "Kan 11 isn't available in your country", note: 'Its broadcaster only allows viewers in Israel.' });
   same(App.Format.offAir('geo', ch(one), ''), { msg: "Kan 11 isn't available in your country", note: 'Its broadcaster only allows viewers in some countries.' });
   same(App.Format.offAir('gone', ch([{ u: 'a', n: 1 }]), 'Israel'), { msg: 'Kan 11 is off-air right now', note: "It doesn't broadcast around the clock. Try again later." });
-  same(App.Format.offAir('gone', ch(one), 'Israel'), { msg: 'Kan 11 is off-air right now', note: 'Its streams have stopped. Free channels come and go; it may be back later.' });
+  same(App.Format.offAir('gone', ch(one), 'Israel'), { msg: 'Kan 11 is off-air right now', note: 'Its streams have stopped. Channels come and go; it may be back later.' });
   same(App.Format.offAir('down', ch(two), 'Israel'), { msg: "Kan 11 isn't responding right now", note: 'We tried all 2 sources. It may be a passing problem; try again in a minute.' });
   same(App.Format.offAir(undefined, ch(one), ''), { msg: "Kan 11 isn't responding right now", note: 'We tried its only source. It may be a passing problem; try again in a minute.' });
   assert.equal(App.Format.offAirShort('geo'), 'Not available in your country');
@@ -346,4 +352,30 @@ test('store: flush writes what is waiting (the app is closing), and only then', 
   s.flush();
   assert.equal(storage.writes, 1);
   same(new App.Store(storage).recent(), ['a']);
+});
+
+// ---------- settings ----------
+test('settings default off, are remembered, and clearing touches only what it says', () => {
+  const storage = memoryStorage();
+  const s = new App.Store(storage);
+  assert.equal(s.setting('resume'), false);
+  assert.equal(s.setting('h12'), false);
+  s.setSetting('h12', true);
+  s.toggleFav('a'); s.markFailed('b'); s.urlFailed('http://x', 'dead');
+  const again = new App.Store(storage);
+  assert.equal(again.setting('h12'), true);
+  again.clearOffAir();
+  assert.equal(again.isFailed('b'), false);
+  assert.equal(again.urlFailure('http://x'), null);
+  same(again.favorites(), ['a']);
+  again.clearFavorites();
+  same(new App.Store(storage).favorites(), []);
+  assert.equal(new App.Store(storage).setting('h12'), true);
+});
+
+test('clock: 24-hour by default, 12-hour when chosen', () => {
+  const d = new Date(2026, 11, 21, 21, 5);
+  assert.equal(App.Format.clock(d), '21:05');
+  assert.equal(App.Format.clock(d, true), '9:05 PM');
+  assert.equal(App.Format.clock(new Date(2026, 11, 21, 0, 30), true), '12:30 AM');
 });

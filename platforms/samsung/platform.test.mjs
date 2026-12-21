@@ -14,11 +14,12 @@ test('Samsung remote keys: Return is Back, CH+/CH- and the colour buttons', () =
   assert.equal(k[405], 'fav', 'Yellow');
 });
 
-test('asks the TV for the channel and colour buttons', () => {
+test('asks the TV for the channel, colour and number buttons', () => {
   const asked = [];
   const win = { tizen: { tvinputdevice: { registerKeyBatch: (names) => asked.push(...names) } } };
   Platform().registerKeys(win);
-  same(asked, ['ChannelUp', 'ChannelDown', 'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue']);
+  same(asked, ['ChannelUp', 'ChannelDown', 'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue',
+    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
 });
 
 test('without a tizen object registering keys does nothing', () => {

@@ -30,13 +30,14 @@ test('browse a country, watch, zap with CH+/CH-, and return with Back', async ({
   await press(page, 'PageDown');                            // CH-
   await expect(info(page)).toHaveText('Kan 11');
   await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'Escape');                              // hides the channel strip
+  await expect(page.locator('.player .strip')).toHaveCount(0);
   await press(page, 'Escape');
   await expect(screenTitle(page)).toHaveText('Israel');
   await expect(focused(page)).toContainText('Kan 11');
   await press(page, 'Escape');
   await expect(screenTitle(page)).toHaveText(GREETING);
-  await expect(page.locator('.row h2').first()).toHaveText('Continue watching');
-  await expect(page.locator('.row').nth(0)).toContainText('Kan 11');
+  await expect(page.locator('.hero-card')).toContainText('Kan 11');
 });
 
 test('OK from a guide goes full screen without a second tune-in', async ({ page }) => {
@@ -56,7 +57,7 @@ test('Back after zapping lands on the channel you ended on', async ({ page }) =>
   await press(page, 'PageDown');                            // wraps to the last channel
   await expect(info(page)).toHaveText('Stall TV');
   const before = (await played(page)).length;
-  await press(page, 'Escape');
+  await press(page, 'Escape', 'Escape');                    // strip, then the player
   await expect(screenTitle(page)).toHaveText('News');
   await expect(focused(page)).toContainText('Stall TV');
   await page.waitForTimeout(300);
@@ -96,7 +97,7 @@ test('off-air screen waits for a button', async ({ page }) => {
   await expect(page.locator('.player .obtn').last()).toHaveText('Back to list');
   await press(page, 'Enter');
   await expect(info(page)).toHaveText('Kan 11');
-  await press(page, 'Escape');
+  await press(page, 'Escape', 'Escape');                    // strip, then the player
   await expect(page.locator('.screen:visible .tile', { hasText: 'Gone TV' })).toContainText('May be off-air');
 });
 
@@ -139,7 +140,7 @@ test('favorite a channel with Yellow; it appears on Home and survives a restart'
   await expect(page.locator('.row h2').first()).toHaveText('Favorites');
   await page.reload();
   await expect(page.locator('.row h2').first()).toHaveText('Favorites');
-  await expect(page.locator('.row').nth(0)).toContainText('i24 News');
+  await expect(page.locator('.row.channels').nth(0)).toContainText('i24 News');
 });
 
 test('pin a country from its page; Home gets a row for it', async ({ page }) => {
@@ -231,7 +232,9 @@ test('Left from the first item opens the menu with labels', async ({ page }) => 
   await press(page, 'ArrowLeft');
   const menu = page.locator('#menu.open');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('.mi .label')).toHaveText(['Home', 'Search', 'Favorites', 'Countries', 'Categories']);
+  await expect(menu.locator('.mi .label')).toHaveText(['Home', 'Search', 'Favorites', 'Countries', 'Categories', 'Settings']);
+  await expect(menu.locator('.menu-name')).toHaveText('Live TV');
+  await expect(menu.locator('.menu-ver')).toHaveText(/^v\d+\.\d+\.\d+$/);
   await expect(menu.locator('.mi.focused')).toContainText('Home');
 });
 
@@ -334,20 +337,43 @@ test('empty Favorites shows a hint and Left still opens the menu', async ({ page
   await expect(page.locator('#menu.open')).toBeVisible();
 });
 
-test('Left while watching opens the channel list over the picture', async ({ page }) => {
+test('OK while watching shows the channel bar and the guide strip together', async ({ page }) => {
   await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
   await expect(page.locator('.player .state')).toHaveClass(/playing/);
-  await press(page, 'ArrowLeft');
-  const guide = page.locator('.player-guide');
-  await expect(guide).toBeVisible();
-  await expect(guide.locator('.head')).toContainText('Israel · 3 channels');
-  await expect(guide.locator('.grow.focused')).toContainText('Kan 11');
-  await expect(guide.locator('.grow.focused')).toContainText('watching');
-  await press(page, 'ArrowDown', 'Enter');
-  await expect(page.locator('.player .infobar .title')).toHaveText('i24 News');
-  await expect(guide).toBeHidden();
-  await press(page, 'ArrowLeft', 'Escape');
-  await expect(guide).toBeHidden();
+  await page.evaluate(() => document.querySelector('.player .infobar').classList.remove('show'));
+  await press(page, 'Enter');
+  const strip = page.locator('.player .strip');
+  await expect(strip).toBeVisible();
+  await expect(page.locator('.player .infobar')).not.toHaveClass(/show/);   // one panel, not two
+  await expect(strip.locator('.stile.focused .sname')).toHaveText('Kan 11');
+  await expect(strip.locator('.live, .peek, .sglow, .snow.watching')).toHaveCount(0); // calm: no badges or pills
+  await expect(strip.locator('.stile.current .dot')).toBeVisible();                  // the playing channel: a gold dot
+  await expect(strip.locator('.shdr .stitle')).toHaveText('Israel');
+  await expect(strip.locator('.shdr .scount')).toHaveText('3 channels');
+  await expect(strip.locator('.shdr .sclock')).toHaveText(/^\d\d:\d\d$/);
+  const mid = async () => { const b = await strip.locator('.stile.focused').boundingBox(); return b.y + b.height / 2; };
+  expect(Math.abs(await mid() - 540)).toBeLessThan(80);       // the card sits mid-screen
+  await expect(strip.locator('.stile.current')).toContainText('Kan 11');
+  const box = await strip.boundingBox();
+  expect(box.height).toBeGreaterThan(box.width);            // a column: switching is Up/Down
+  await expect(strip.locator('.stile:not(.empty) .sname')).toHaveText(['Kan 11', 'i24 News', 'Gone TV']); // list order, top down
+  await expect(strip.locator('.num')).toHaveCount(0);       // no channel numbers: the list order is the order
+  await press(page, 'ArrowUp');                             // the top of the list: stays, no wrap to the bottom
+  await expect(strip.locator('.stile.focused')).toContainText('Kan 11');
+  await press(page, 'ArrowDown');                           // look at i24 (the next one, below) without leaving Kan 11
+  await expect(strip.locator('.stile.focused')).toContainText('i24 News');
+  expect(Math.abs(await mid() - 540)).toBeLessThan(80);       // ...and stays there, even in a short list
+  const below = await strip.locator('.stile.focused').boundingBox(), cur = await strip.locator('.stile.current').boundingBox();
+  expect(below.y).toBeGreaterThan(cur.y);
+  expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
+  await press(page, 'Enter');                               // switch to it
+  await expect(strip).toBeHidden();
+  await expect(strip.locator('.stile.current')).toHaveCount(0);
+  await expect(info(page)).toHaveText('i24 News');
+  await press(page, 'ArrowLeft');                           // Left opens it too
+  await expect(strip).toBeVisible();
+  await press(page, 'Escape');
+  await expect(strip).toBeHidden();
   await expect(page.locator('.screen.player')).toBeVisible();
   expect(await page.locator('#menu.open').count()).toBe(0);
 });
@@ -423,4 +449,135 @@ test('Blue flips back to the last channel', async ({ page }) => {
   await expect(page.locator('.player .infobar .title')).toHaveText('Kan 11');
   await press(page, 'b');
   await expect(page.locator('.player .infobar .title')).toHaveText('i24 News');
+});
+
+test('the info bar shows the cable number and what is on now', async ({ page }) => {
+  const t = Date.now();
+  await page.route('https://web.freetv.tv/**', (r) => r.fulfill({ json: [
+    { title: 'חדשות הערב', since: new Date(t - 600000).toISOString(), till: new Date(t + 600000).toISOString() },
+    { title: 'Next Show', since: new Date(t + 600000).toISOString(), till: new Date(t + 3600000).toISOString() },
+  ] }));
+  await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
+  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
+  await expect(page.locator('.player .infobar .num')).toHaveText('11');
+  await expect(page.locator('.player .infobar .epg')).toContainText('חדשות הערב');
+  await expect(page.locator('.player .infobar .epg')).toContainText('Next Show');
+  await press(page, 'Enter');                               // the panel's card: show times too
+  await expect(page.locator('.stile.focused .stimes')).toHaveText(/^\d\d:\d\d – \d\d:\d\d$/);
+});
+
+test('no guide: the info bar has no programme line', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');
+  await expect(info(page)).toHaveText('Kan 11');
+  await expect(page.locator('.player .infobar .epg')).toHaveCount(0);
+});
+
+test('typing a cable number jumps to that channel', async ({ page }) => {
+  await press(page, 'Enter', 'Enter', 'PageUp');            // Kan 11 -> i24 News
+  await expect(info(page)).toHaveText('i24 News');
+  await press(page, '1', '1');
+  await expect(info(page)).toHaveText('Kan 11');
+});
+
+test('CH+/CH- in full screen: the strip stays up with a loader on the channel, no full-screen loader', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'PageDown');                            // wraps to Gone TV, which hangs
+  const strip = page.locator('.player .strip');
+  await expect(strip).toBeVisible();
+  await expect(strip.locator('.stile.current')).toContainText('Gone TV');
+  await expect(strip.locator('.stile.current .spinner')).toBeVisible();
+  await expect(page.locator('.player .state .center')).toHaveCount(0);
+  await expect(strip.locator('.stile.focused .sname')).toHaveText('Gone TV');
+  await press(page, 'PageUp');                              // CH+ keeps switching while the list is up
+  await expect(strip.locator('.stile.current')).toContainText('Kan 11');
+});
+
+test('Up/Down while watching opens the channel list without leaving the channel', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'ArrowDown');
+  const strip = page.locator('.player .strip');
+  await expect(strip).toBeVisible();
+  await expect(strip.locator('.stile.focused .sname')).toHaveText('Kan 11');
+  await press(page, 'ArrowDown', 'ArrowDown', 'ArrowUp');   // browsing, still on Kan 11
+  await expect(strip.locator('.stile.focused .sname')).toHaveText('i24 News');
+  expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'Enter');
+  await expect(info(page)).toHaveText('i24 News');
+});
+
+const hero = (page) => page.locator('.screen:visible .hero-card');
+
+test('Home hero: greeting and clock always; once watched, a big card for the last channel that OK plays', async ({ page }) => {
+  await expect(page.locator('.screen:visible .hero-clock')).toHaveText(/^\d{2}:\d{2}$/);
+  await expect(hero(page)).toHaveCount(0);
+  await press(page, 'Enter', 'Enter');                    // Israel -> Kan 11
+  await expect(info(page)).toHaveText('Kan 11');
+  await press(page, 'Escape', 'Escape', 'Escape');
+  await page.reload();                                     // a fresh start lands on the hero
+  await expect(hero(page)).toContainText('Kan 11');
+  await expect(hero(page)).toHaveClass(/focused/);
+  await press(page, 'Enter');
+  await expect(info(page)).toHaveText('Kan 11');
+});
+
+test('Home hero rotates through the last channel and favorites', async ({ page }) => {
+  await page.clock.install();
+  await page.reload();
+  await press(page, 'Enter', 'ArrowDown', 'y', 'Enter');  // favorite i24, watch it
+  await expect(info(page)).toHaveText('i24 News');
+  await press(page, 'PageDown');                           // CH-: Kan 11 becomes the last channel
+  await expect(info(page)).toHaveText('Kan 11');
+  await page.clock.runFor(5000);                           // zapping saves the history a moment later
+  await press(page, 'Escape', 'Escape', 'Escape');
+  await page.reload();
+  await expect(hero(page)).toContainText('Kan 11');
+  await page.clock.runFor(9000);
+  await expect(hero(page)).toContainText('i24 News');
+  await press(page, 'Enter');
+  await expect(info(page)).toHaveText('i24 News');
+});
+
+async function openSettings(page) {
+  await press(page, 'ArrowLeft');
+  for (let i = 0; i < 5; i++) await press(page, 'ArrowDown');
+  await press(page, 'Enter');
+  await expect(screenTitle(page)).toHaveText('Settings');
+}
+
+test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
+  await openSettings(page);
+  await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
+    ['Start on the last channel', 'Clock', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites']);
+  await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
+  await press(page, 'ArrowDown', 'Enter');
+  await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('12-hour');
+  await press(page, 'Escape');
+  await expect(page.locator('.screen:visible .hero-clock')).toHaveText(/^\d{1,2}:\d{2} (AM|PM)$/);
+});
+
+test('Settings: start on the last channel', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');
+  await expect(info(page)).toHaveText('Kan 11');
+  await press(page, 'Escape', 'Escape', 'Escape');
+  await openSettings(page);
+  await press(page, 'Enter');
+  await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('On');
+  await page.reload();
+  await expect(info(page)).toHaveText('Kan 11');
+  await press(page, 'Escape', 'Escape');
+  await expect(screenTitle(page)).toHaveText(GREETING);
+});
+
+test('Settings: clearing favorites asks for a second OK', async ({ page }) => {
+  await press(page, 'Enter', 'y', 'Escape');
+  await openSettings(page);
+  await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+  await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('Press OK again to clear');
+  await press(page, 'Enter');
+  await expect(page.locator('#toast')).toHaveText('Favorites cleared');
+  await press(page, 'Escape');
+  await expect(page.locator('.row h2')).not.toContainText(['Favorites']);
 });

@@ -77,7 +77,7 @@
     var ch = this.current();
     clearTimeout(this.timer);
     if (!ch) return;
-    if (this.previewing && this.previewing !== ch.id) this.stopPreview();
+    if (this.previewing && this.previewing !== ch.id) this.hushPreview();
     this.showInfo(ch);
     if (this.previewing === ch.id) return;
     this.showState({ type: 'idle', channel: ch });
@@ -114,6 +114,13 @@
     clearTimeout(this.timer);
     clearTimeout(this.warmTimer);
     if (this.previewing) this.ctx.tuner.stop();
+    this.previewing = null;
+  };
+
+  GuidePanel.prototype.hushPreview = function () {
+    clearTimeout(this.timer);
+    clearTimeout(this.warmTimer);
+    this.ctx.tuner.hush();
     this.previewing = null;
   };
 

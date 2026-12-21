@@ -13,6 +13,15 @@
     if (hour >= 12 && hour <= 17) return 'Good afternoon';
     return 'Good evening';
   }
+  // The Home sky follows the hour: dawn, morning, noon, afternoon, sunset, night.
+  function dayPart(hour) {
+    if (hour >= 5 && hour <= 7) return 'dawn';
+    if (hour >= 8 && hour <= 11) return 'morning';
+    if (hour >= 12 && hour <= 14) return 'noon';
+    if (hour >= 15 && hour <= 17) return 'afternoon';
+    if (hour >= 18 && hour <= 19) return 'sunset';
+    return 'night';
+  }
   function quality(height) {
     if (!height) return '';
     if (height >= 2160) return '4K';
@@ -35,7 +44,7 @@
       var partTime = ch.s.some(function (s) { return s.n; });
       return { msg: n + ' is off-air right now',
         note: partTime ? "It doesn't broadcast around the clock. Try again later."
-          : 'Its streams have stopped. Free channels come and go; it may be back later.' };
+          : 'Its streams have stopped. Channels come and go; it may be back later.' };
     }
     return { msg: n + " isn't responding right now",
       note: (ch.s.length > 1 ? 'We tried all ' + ch.s.length + ' sources.' : 'We tried its only source.') +
@@ -44,6 +53,12 @@
   var SHORT = { geo: 'Not available in your country', gone: 'Off-air right now' };
   function offAirShort(reason) { return SHORT[reason] || 'Not responding right now'; }
 
-  App.Format = { greeting: greeting, quality: quality, categoryIcon: categoryIcon, channels: channels,
+  // 21:05, or 9:05 PM when h12.
+  function clock(d, h12) {
+    var m = ('0' + d.getMinutes()).slice(-2), h = d.getHours();
+    return h12 ? ((h + 11) % 12 + 1) + ':' + m + (h < 12 ? ' AM' : ' PM') : ('0' + h).slice(-2) + ':' + m;
+  }
+
+  App.Format = { clock: clock, greeting: greeting, dayPart: dayPart, quality: quality, categoryIcon: categoryIcon, channels: channels,
     offAir: offAir, offAirShort: offAirShort };
 })(window.App = window.App || {});

@@ -29,6 +29,7 @@
     else if (name === 'favorites') ctx.openList('favorites');
     else if (name === 'countries') ctx.openCountries();
     else if (name === 'categories') ctx.openCategories();
+    else if (name === 'settings') push(new S.Settings(ctx));
   }
 
   function pop() {
@@ -152,6 +153,8 @@
       goSection: function (name) { goSection(name); },
       back: function () { if (stack.length > 1) pop(); },
       openSearch: function () { push(new S.Search(ctx)); },
+      // Settings asked for a fresh list: build it and show it now.
+      refreshList: function () { return buildFromIptv().then(function (r) { waiting = r.json; applyWaiting(); }); },
       toggleFav: function (ch) {
         var on = ctx.store.toggleFav(ch.id);
         UI.toast(on ? 'Added ' + ch.n + ' to Favorites' : 'Removed ' + ch.n + ' from Favorites');
@@ -161,6 +164,7 @@
         UI.toast(on ? 'Pinned ' + name + ' to Home' : 'Unpinned ' + name);
       }
     };
+    App.Epg.h12 = store.setting('h12');
     App.ctx = ctx; // handy for debugging with ares-inspect
     menu = new App.SideMenu(document.getElementById('menu'), goSection);
 
@@ -191,11 +195,15 @@
     starting = true; failed = false;
     var say = function (t, waitingForPerson) {
       document.querySelector('#splash .splash-text').textContent = t;
-      document.querySelector('#splash .spinner').style.display = waitingForPerson ? 'none' : '';
+      document.querySelector('#splash .splash-bar').style.display = waitingForPerson ? 'none' : '';
     };
     say('Loading channels…');
     cache().get().then(Src.parse).then(function (remembered) {
-      if (remembered) return remembered;
+      if (remembered && remembered.v === App.CATALOG_FORMAT) return remembered;
+      if (remembered) {   // built by an older version of the app: rebuild now, keep it if offline
+        say('Updating the channel list…');
+        return buildFromIptv().then(function (r) { return Src.parse(r.json); }, function () { return remembered; });
+      }
       return App.loadJson(App.config.localCatalog, 20000).then(function (d) {
         return App.isValidCatalog(d) ? d : null;
       }, function () { return null; });
@@ -207,8 +215,12 @@
       starting = false;
       newestDate = data.updated;
       setCatalog(data);
-      document.getElementById('splash').style.display = 'none';
+      var splash = document.getElementById('splash');
+      splash.className = 'out';                      // fade away, then leave the page for good
+      setTimeout(function () { splash.style.display = 'none'; }, 450);
       push(new S.Home(ctx));
+      var last = ctx.catalog.listFor('recent');
+      if (ctx.store.setting('resume') && last.length) ctx.play(last, 0);
       setTimeout(maybeRefresh, App.config.refreshDelayMs);
     }).catch(function (err) {
       starting = false; failed = true;

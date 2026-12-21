@@ -76,6 +76,7 @@ test('compact channel shape with streams sorted best-first', () => {
     c: 'IL',
     k: ['news'],
     l: 'https://l/kan.png',
+    o: 11, // its cable number
     s: [
       { u: 'https://a/kan-hd.m3u8', q: '1080p' },
       { u: 'https://a/kan-geo.m3u8', q: '1080p', g: 1 },
@@ -118,4 +119,24 @@ test('streams carry the iptv-org labels the app explains to viewers', () => {
   const { catalog } = buildCatalog(f);
   const kids = catalog.channels.find((c) => c.id === 'KidsUS.us');
   assert.deepEqual(kids.s, [{ u: 'https://a/kids.m3u8', q: '' }, { u: 'https://a/kids-part.m3u8', q: '', n: 1 }]);
+});
+
+test('Israeli channels: cable numbers first, then by type (news, sport, kids), then A-Z', () => {
+  const ch = (id, name, cats) => ({ id, name, country: 'IL', categories: cats, is_nsfw: false, closed: null });
+  const raw = {
+    countries: [{ code: 'IL', name: 'Israel', flag: '' }],
+    categories: [{ id: 'news', name: 'News' }, { id: 'sports', name: 'Sports' }, { id: 'kids', name: 'Kids' }],
+    channels: [ch('Yoyo.il', 'Yoyo', ['kids']), ch('5Sport.il', '5Sport', ['sports']), ch('Keshet12.il', 'Keshet 12', ['general']),
+      ch('Kan11.il', 'Kan 11', ['general']), ch('i24NEWSHebrew.il', 'i24NEWS Hebrew', ['news']), ch('Abc.il', 'Abc', [])],
+    streams: ['Yoyo.il', '5Sport.il', 'Keshet12.il', 'Kan11.il', 'i24NEWSHebrew.il', 'Abc.il'].map((c) => ({ channel: c, url: 'https://x/' + c, labels: [] })),
+    logos: [], blocklist: [],
+  };
+  const { catalog } = buildCatalog(raw);
+  assert.deepEqual(catalog.channels.map((c) => c.n), ['Kan 11', 'Keshet 12', 'i24NEWS Hebrew', '5Sport', 'Yoyo', 'Abc']);
+  assert.deepEqual(catalog.channels.map((c) => c.o || null), [11, 12, null, null, null, null]);
+});
+
+test('the list carries its format number, so a TV can tell a list from an older app version', () => {
+  assert.equal(buildCatalog(fixture()).catalog.v, Sandbox.CATALOG_FORMAT);
+  assert.ok(Sandbox.CATALOG_FORMAT >= 2);
 });

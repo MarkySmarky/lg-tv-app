@@ -2,7 +2,8 @@
 (function (App) {
   'use strict';
   // Samsung only sends these buttons to an app that asks for them (arrows, OK and Back come anyway).
-  var TIZEN_KEYS = ['ChannelUp', 'ChannelDown', 'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue'];
+  var TIZEN_KEYS = ['ChannelUp', 'ChannelDown', 'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue',
+    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   App.Platform = {
     id: 'samsung',

@@ -443,6 +443,18 @@
     this.state = { type: 'idle' };
   };
 
+  // Like stop, but keeps the decoder: freeing it (load()) stalls a TV on every arrow press in a
+  // guide. The next tune() replaces the stream; leaving the screen calls stop().
+  Tuner.prototype.hush = function () {
+    this.listener = null;
+    this.tuneId++;
+    this.clearTimers();
+    this.attempt++;
+    this.video.pause();
+    this.channel = null;
+    this.state = { type: 'idle' };
+  };
+
   Tuner.prototype.setMuted = function (on) { this.video.muted = !!on; };
 
   // rect {left, top, width, height} in px, or null for full screen.

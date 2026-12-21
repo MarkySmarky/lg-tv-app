@@ -81,6 +81,10 @@
     var self = this, hit = this.cache[url];
     if (hit && (!hit.at || this.now() - hit.at <= CACHE_MS)) return hit.promise;
     var t0 = this.now(), entry = { at: 0 };
+    for (var u in this.cache) {                    // forget stale answers: a TV can stay on for days
+      var e = this.cache[u];
+      if (e.at && t0 - e.at > CACHE_MS) delete this.cache[u];
+    }
     entry.promise = this.get(url, timeoutMs).then(function (res) {
       var r = {
         url: url, status: res.status, ms: self.now() - t0, target: null, holdBack: null,
