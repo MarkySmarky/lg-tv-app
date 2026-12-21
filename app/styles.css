@@ -66,9 +66,9 @@ html, body {
 @keyframes crt { 0% { transform: scale(0, 0.003); } 45% { transform: scale(1, 0.003); } 75% { transform: scale(1, 0.25); opacity: 1; } 100% { transform: scale(1, 1); opacity: 0; visibility: hidden; } }
 /* Content waits for the tube to open; everything is up by ~1s so a fast (cached) load still shows it. */
 #splash .splash-logo, #splash .splash-title, #splash .splash-bar, #splash .splash-text { z-index: 4; }
-/* The icon, broadcasting: rings ripple out from it like a signal. */
+/* The icon, standing in front of a turning globe. */
 .splash-logo { position: relative; width: 170px; height: 170px; margin-bottom: 140px; animation: rise 0.6s ease 0.45s both, float 5s ease-in-out 1.05s infinite; }
-.splash-logo img { position: relative; width: 170px; height: 170px; border-radius: 38px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+.splash-logo img { position: relative; z-index: 1; width: 170px; height: 170px; border-radius: 38px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
 /* The world behind the logo: meridians turn in 3D around a solid globe. */
 .splash-globe {
   position: absolute; left: -95px; top: -95px; width: 360px; height: 360px; border-radius: 50%;
@@ -83,7 +83,6 @@ html, body {
 .splash-globe u { position: absolute; left: 0; top: 50%; width: 354px; height: 120px; margin-top: -60px; border-radius: 50%; border: 2px solid #2f6fb8; }
 .splash-globe u + u { left: 37px; top: 20%; width: 280px; height: 60px; margin-top: -30px; }
 @keyframes turn { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
-.splash-logo img { z-index: 1; }
 /* A news-style ticker of cities across the bottom. */
 .splash-ticker {
   position: absolute; left: 0; bottom: 0; width: 100%; height: 72px; z-index: 4; overflow: hidden;
@@ -91,7 +90,7 @@ html, body {
   animation: rise 0.6s ease 0.9s both;
 }
 .splash-ticker .live { position: absolute; left: 0; top: 0; z-index: 1; padding: 0 28px; background: #e0262e; color: #fff; font-weight: 800; letter-spacing: 2px; }
-.splash-ticker div { display: inline-block; padding-left: 170px; animation: ticker 45s linear infinite; }
+.splash-ticker div { display: inline-block; margin-left: 170px; animation: ticker 45s linear infinite; }
 @keyframes ticker { to { transform: translateX(-50%); } }
 @keyframes float { 50% { transform: translateY(-12px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(40px) scale(0.9); } }
