@@ -70,12 +70,18 @@ npm run tv -- install <lg|samsung> --tv <ip>
 3. `npm run tv -- install lg --tv <ip> --passphrase <code>` with the passphrase the Developer Mode
    app shows. Later updates: `npm run deploy`.
 4. **Keep Developer Mode alive.** LG removes developer apps when the Developer Mode session runs out.
-   The included workflow renews it every night from GitHub:
+   The included workflow renews it every night from GitHub. The `DEVMODE_TOKEN` secret holds one
+   session token per TV, one per line:
    ```sh
    npx ares-novacom -d tv --run "cat /var/luna/preferences/devmode_enabled"   # prints the session token
-   gh secret set DEVMODE_TOKEN                                                 # paste it
+   gh secret set DEVMODE_TOKEN                                                 # paste all tokens, one per line
    gh workflow run daily
    ```
+   **More than one LG TV:** register each under its own name, so updating one never points the tools
+   away from another: `npx ares-setup-device -a tv2 -i "host=<ip>" -i "port=9922" -i "username=prisoner"`,
+   then `DEVICE=tv2 npm run tv -- install lg --tv <ip> --passphrase <code>`. Read its token with
+   `-d tv2` and set the secret again with every TV's token (the secret can't be read back, so collect
+   all tokens each time).
 
 ### Samsung (Tizen)
 
