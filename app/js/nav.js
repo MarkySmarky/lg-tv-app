@@ -48,10 +48,12 @@
     return saved.concat(keys.filter(function (k) { return saved.indexOf(k) === -1; }));
   }
 
-  function moveKey(keys, key, dir) {
-    var out = keys.slice(), i = out.indexOf(key), j = i + (dir === 'up' ? -1 : 1);
-    if (i === -1 || j < 0 || j >= out.length) return out;
-    out[i] = out[j]; out[j] = key;
+  // Swap key with its nearest neighbour among the rows shown (hidden or empty ones don't count).
+  function moveKey(keys, key, dir, shown) {
+    var out = keys.slice(), other = shown[shown.indexOf(key) + (dir === 'up' ? -1 : 1)];
+    if (!other || shown.indexOf(key) === -1) return out;
+    var i = out.indexOf(key), j = out.indexOf(other);
+    out[i] = other; out[j] = key;
     return out;
   }
 

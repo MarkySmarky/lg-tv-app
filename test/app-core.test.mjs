@@ -395,11 +395,13 @@ test('arrangeRows puts saved keys first, drops gone ones, keeps the rest in defa
   same(App.Nav.arrangeRows(['a', 'b', 'c'], []), ['a', 'b', 'c']);
 });
 
-test('moveKey swaps with a neighbour and stops at the ends', () => {
-  same(App.Nav.moveKey(['a', 'b', 'c'], 'b', 'up'), ['b', 'a', 'c']);
-  same(App.Nav.moveKey(['a', 'b', 'c'], 'b', 'down'), ['a', 'c', 'b']);
-  same(App.Nav.moveKey(['a', 'b', 'c'], 'a', 'up'), ['a', 'b', 'c']);
-  same(App.Nav.moveKey(['a', 'b', 'c'], 'c', 'down'), ['a', 'b', 'c']);
+test('moveKey swaps with the nearest shown neighbour and stops at the ends', () => {
+  const k = ['a', 'b', 'c'];
+  same(App.Nav.moveKey(k, 'b', 'up', k), ['b', 'a', 'c']);
+  same(App.Nav.moveKey(k, 'b', 'down', k), ['a', 'c', 'b']);
+  same(App.Nav.moveKey(k, 'a', 'up', k), ['a', 'b', 'c']);
+  same(App.Nav.moveKey(k, 'c', 'down', k), ['a', 'b', 'c']);
+  same(App.Nav.moveKey(['a', 'x', 'c'], 'c', 'up', ['a', 'c']), ['c', 'x', 'a']); // x not shown
 });
 
 test('home order and hidden rows persist, and reset clears them', () => {

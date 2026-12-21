@@ -144,7 +144,8 @@
   Home.prototype.onEdit = function (a) {
     var row = this.rows.rows[this.rows.pos.r], store = this.ctx.store;
     if (a === 'up' || a === 'down') {
-      store.setHomeOrder(App.Nav.moveKey(this.allKeys, row.key, a));
+      var shown = this.rows.rows.map(function (x) { return x.key; });
+      store.setHomeOrder(App.Nav.moveKey(this.allKeys, row.key, a, shown));
     } else if (a === 'fav') {
       if (row.pin) this.ctx.togglePin(row.pin.type, row.pin.id); else store.hideRow(row.key);
       this.editing = false;

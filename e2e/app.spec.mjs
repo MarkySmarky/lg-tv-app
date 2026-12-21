@@ -608,3 +608,8 @@ test('Yellow hides a Home row while editing; Settings brings it back', async ({ 
   await press(page, 'Escape');
   await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
 });
+
+test('moving a row skips rows that are not shown (no empty Favorites in between)', async ({ page }) => {
+  await press(page, 'b', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'Enter'); // Countries up (top), then down
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
+});
