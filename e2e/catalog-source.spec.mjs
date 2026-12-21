@@ -124,3 +124,12 @@ test('a remembered list from an older app version is rebuilt at launch, not show
   await expect(page.locator('.screen:visible')).not.toContainText('France');
   expect(asked.length).toBe(6);
 });
+
+test('the opening screen shows the name and a moving loader; the loader stops when it waits on the person', async ({ page }) => {
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' }));
+  await page.goto('/');
+  await expect(page.locator('#splash .splash-title')).toHaveText('Live TV');
+  await expect(page.locator('#splash .splash-bar')).toBeVisible();
+  await expect(page.locator('#splash')).toContainText('Press OK to try again', { timeout: 10000 });
+  await expect(page.locator('#splash .splash-bar')).toBeHidden();
+});

@@ -191,7 +191,7 @@
     starting = true; failed = false;
     var say = function (t, waitingForPerson) {
       document.querySelector('#splash .splash-text').textContent = t;
-      document.querySelector('#splash .spinner').style.display = waitingForPerson ? 'none' : '';
+      document.querySelector('#splash .splash-bar').style.display = waitingForPerson ? 'none' : '';
     };
     say('Loading channels…');
     cache().get().then(Src.parse).then(function (remembered) {
@@ -211,7 +211,9 @@
       starting = false;
       newestDate = data.updated;
       setCatalog(data);
-      document.getElementById('splash').style.display = 'none';
+      var splash = document.getElementById('splash');
+      splash.className = 'out';                      // fade away, then leave the page for good
+      setTimeout(function () { splash.style.display = 'none'; }, 450);
       push(new S.Home(ctx));
       setTimeout(maybeRefresh, App.config.refreshDelayMs);
     }).catch(function (err) {
