@@ -51,7 +51,7 @@
 
   // country: optional, narrows a category list to one country.
   Catalog.prototype.listFor = function (type, id, country) {
-    if (type === 'country') return this.failedLast(this.byCountry[id] || []);
+    if (type === 'country') return (this.byCountry[id] || []).slice(); // fixed lineup order, like any TV
     if (type === 'category') {
       if (!country) return this.failedLast(this.localFirst(id));
       return this.failedLast((this.byCategory[id] || []).filter(function (ch) { return ch.c === country; }));

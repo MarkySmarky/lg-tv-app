@@ -134,11 +134,11 @@ const data = {
   ],
 };
 
-test('lists by country/category with failed channels last', () => {
+test('country lists keep their fixed order; categories put failed channels last', () => {
   const store = new App.Store(memoryStorage());
   const cat = new App.Catalog(data, store);
   store.markFailed('i24.il');
-  same(cat.listFor('country', 'IL').map((c) => c.id), ['kan.il', 'i24.il']);
+  same(cat.listFor('country', 'IL').map((c) => c.id), ['i24.il', 'kan.il']);
   same(cat.listFor('category', 'news').map((c) => c.id), ['abc.us', 'kan.il', 'i24.il']);
   same(cat.listFor('country', 'ZZ'), []);
 });

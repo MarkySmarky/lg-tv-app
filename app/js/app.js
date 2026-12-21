@@ -154,7 +154,16 @@
         ctx.localCountry = ctx.catalog.local = localCountry();
       },
       // onReturn(index): called when the player closes, so a guide list can keep the stream going.
-      play: function (list, i, onReturn, title) { push(new S.Player(ctx, list, i, onReturn, title)); },
+      play: function (list, i, onReturn, title) {
+        // From Home rows / resume (no title): zap through the channel's own country, in its order.
+        if (!title) {
+          var ch = list[i], country = ctx.catalog.countryByCode[ch.c];
+          list = ctx.catalog.listFor('country', ch.c);
+          i = Math.max(0, list.indexOf(ch));
+          title = country ? country.name : '';
+        }
+        push(new S.Player(ctx, list, i, onReturn, title));
+      },
       openList: function (type, id, country) { push(new S.ChannelList(ctx, type, id, country)); },
       openCountries: function (onPick) { push(new S.Countries(ctx, onPick)); },
       openCategories: function () { push(new S.Categories(ctx)); },
