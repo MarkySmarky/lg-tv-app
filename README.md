@@ -23,6 +23,8 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 - **Copes with unreliable streams:** it tries each channel's other sources, recovers from stalls without
   re-tuning, and says clearly when a channel is off-air, with *Next channel*, *Try again* and *Back*.
 - **Favorites and pins:** the Yellow button stars a channel, or pins a country or category to Home.
+- **Your own Home:** press Blue on a Home row to move it up or down or hide it. Settings → *Reset home
+  rows* brings everything back.
 - **Search** across all channels.
 - **Always current, straight from the source:** the TV downloads the channel list from iptv-org's
   public API itself, in the background, about twice a day. This project hosts no channel list.
@@ -103,11 +105,14 @@ address, `doctor` says so; update it on the TV, or reserve the address in the ro
 | Remote | What it does |
 |---|---|
 | Arrows + **OK** | Move and open. Resting on a channel in a list plays it in the preview box. |
-| **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories). |
+| **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories, Settings). |
 | **OK** on a previewed channel | Full screen, without re-tuning. |
 | **Yellow** | Favorite a channel, or pin a country or category to Home. |
-| **CH+ / CH-** (or Up/Down) while watching | Next or previous channel. |
-| **◀ Left** while watching | Show the channel list over the picture. |
+| **Blue** on Home | Edit the focused row: **▲/▼** move it, **Yellow** hides it (a pinned row is unpinned), **OK** or **Back** finishes. Settings → *Reset home rows* brings hidden rows back. |
+| **CH+ / CH-** while watching | Next or previous channel. |
+| **▲ / ▼** or **◀ Left** while watching | Show the channel list over the picture; ▲/▼ pick, **OK** plays. |
+| **Number buttons** while watching | Go to that channel number (1 then 1 = channel 11). |
+| **Blue** while watching | Back to the channel you watched before. |
 | **OK** while watching | Show what's on. |
 | **CH+ / CH-** in a list | Page up or down. On Countries, jump to the next or previous letter. |
 | **Back** | Go back. Press it twice on Home to exit. |

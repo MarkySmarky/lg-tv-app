@@ -250,9 +250,9 @@
     var d = new Date();
     st.clock.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     st.list.innerHTML = '';
-    // Seven slots in list order, the focus always in the middle; slots past the list's ends stay empty.
-    for (var k = 0; k < 7; k++) {
-      var off = k - 3, i = st.at + off;
+    // Nine slots in list order, the focus always in the middle; slots past the list's ends stay empty.
+    for (var k = 0; k < 9; k++) {
+      var off = k - 4, i = st.at + off;
       if (i < 0 || i >= n) { st.list.appendChild(UI.el('div', 'stile empty')); continue; }
       var t = this.stripTile(i, i === st.at);
       t.classList.add('d' + Math.abs(off)); // fade with distance from the focus
