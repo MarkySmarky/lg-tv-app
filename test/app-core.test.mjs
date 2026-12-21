@@ -205,6 +205,12 @@ test('searchAll finds countries, categories and channels', () => {
   same(cat.searchAll(' '), { countries: [], categories: [], channels: [] });
 });
 
+test('part of the day by hour', () => {
+  const at = (h) => App.Format.dayPart(h);
+  assert.deepEqual([5, 7, 8, 11, 12, 14, 15, 17, 18, 19, 20, 23, 0, 4].map(at),
+    ['dawn', 'dawn', 'morning', 'morning', 'noon', 'noon', 'afternoon', 'afternoon', 'sunset', 'sunset', 'night', 'night', 'night', 'night']);
+});
+
 test('greeting by hour', () => {
   assert.equal(App.Format.greeting(7), 'Good morning');
   assert.equal(App.Format.greeting(5), 'Good morning');

@@ -399,8 +399,8 @@ html, body {
   background: linear-gradient(90deg, rgba(4, 7, 16, 0.94) 0%, rgba(4, 7, 16, 0.82) 50%, rgba(4, 7, 16, 0) 100%);
   animation: strip-in 0.22s ease-out; }
 @keyframes strip-in { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
-.player .slist { width: 640px; display: flex; flex-direction: column; }
-.player .shdr { position: absolute; left: 90px; top: 56px; width: 620px; display: flex; align-items: baseline;
+.player .slist { width: 720px; display: flex; flex-direction: column; }
+.player .shdr { position: absolute; left: 90px; top: 56px; width: 700px; display: flex; align-items: baseline;
   padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
 .player .shdr .stitle { font-size: 40px; font-weight: 800; letter-spacing: -0.5px; }
 .player .shdr .scount { font-size: 24px; color: #8d9bbb; margin-left: 18px; }
@@ -414,9 +414,8 @@ html, body {
   border-radius: 20px; color: #dfe6f5; transition: opacity 0.2s; }
 .stile.empty { min-height: 92px; }
 .stile.d1 { opacity: 0.85; } .stile.d2 { opacity: 0.55; } .stile.d3 { opacity: 0.3; }
-.stile .num { width: 64px; flex-shrink: 0; font-size: 30px; font-weight: 800; color: #8d9bbb; font-variant-numeric: tabular-nums; }
-.stile .plate.splate { width: 104px; height: 60px; border-radius: 12px; flex-shrink: 0; margin-right: 22px; }
-.stile .plate.splate .initials { font-size: 26px; }
+.stile .plate.splate { width: 72px; height: 42px; border-radius: 10px; flex-shrink: 0; margin-right: 22px; }
+.stile .plate.splate .initials { font-size: 20px; }
 .stile .sbody { flex: 1; min-width: 0; position: relative; }
 .stile .shead { display: flex; align-items: center; font-size: 30px; font-weight: 700; white-space: nowrap; }
 .stile .sname { overflow: hidden; text-overflow: ellipsis; }
@@ -427,7 +426,6 @@ html, body {
 .stile .snow.loading .spinner { width: 24px; height: 24px; border-width: 4px; margin-right: 10px; }
 .stile .prog { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
 .stile .prog i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #ff3b4e, #ff8a3d); }
-.stile.current .num { color: #ffc23d; }
 .stile:not(.focused) .sepg .prog { width: 140px; }
 
 .stile.focused { min-height: 170px; margin: 14px 0; padding: 26px 30px 26px 18px; align-items: flex-start; color: #fff;
@@ -439,10 +437,11 @@ html, body {
 .stile.focused .sprog { display: flex; align-items: center; }
 .stile.focused .sprog .prog { flex: 1; }
 .stile.focused .stimes { margin-left: 16px; font-size: 20px; color: #c3cde2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.stile.focused .num { color: #fff; font-size: 40px; margin-top: 18px; }
-.stile.focused .plate.splate { width: 176px; height: 100px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
-.stile.focused .plate.splate .initials { font-size: 40px; }
-.stile.focused .shead { font-size: 40px; font-weight: 800; }
+.stile.focused .plate.splate { width: 112px; height: 64px; border-radius: 14px; margin-top: 4px; }
+.stile.focused .plate.splate .initials { font-size: 28px; }
+/* the focused name gets up to two lines instead of being cut */
+.stile.focused .shead { font-size: 34px; font-weight: 800; white-space: normal; line-height: 1.2; }
+.stile.focused .sname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .stile.focused .star { color: #ffc23d; margin-left: 12px; font-size: 30px; }
 .stile.focused .snow { font-size: 24px; margin-top: 6px; }
 .stile.focused .ssub { font-size: 22px; color: #9fb0d0; margin-top: 8px; display: flex; align-items: center; }
@@ -492,3 +491,11 @@ html, body {
 .about { margin-top: 40px; font-size: 24px; color: #6b7794; }
 .home .rows { top: 196px; height: 820px; }
 .stile .dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 6px; margin-left: 14px; background: #ffc23d; }
+
+/* Home sky: a soft light at the top that follows the hour (held still: nothing here moves) */
+.home.sky-dawn { background: radial-gradient(ellipse at 80% -20%, rgba(255, 150, 120, 0.30) 0%, rgba(255, 150, 120, 0) 55%), linear-gradient(180deg, rgba(120, 80, 140, 0.25), rgba(0, 0, 0, 0) 45%); }
+.home.sky-morning { background: radial-gradient(ellipse at 85% -25%, rgba(255, 214, 120, 0.30) 0%, rgba(255, 214, 120, 0) 55%), linear-gradient(180deg, rgba(90, 150, 230, 0.22), rgba(0, 0, 0, 0) 45%); }
+.home.sky-noon { background: radial-gradient(ellipse at 50% -30%, rgba(255, 245, 210, 0.28) 0%, rgba(255, 245, 210, 0) 55%), linear-gradient(180deg, rgba(80, 160, 240, 0.25), rgba(0, 0, 0, 0) 45%); }
+.home.sky-afternoon { background: radial-gradient(ellipse at 20% -25%, rgba(255, 190, 90, 0.30) 0%, rgba(255, 190, 90, 0) 55%), linear-gradient(180deg, rgba(70, 120, 200, 0.20), rgba(0, 0, 0, 0) 45%); }
+.home.sky-sunset { background: radial-gradient(ellipse at 10% -15%, rgba(255, 110, 70, 0.35) 0%, rgba(255, 110, 70, 0) 55%), linear-gradient(180deg, rgba(150, 60, 110, 0.28), rgba(0, 0, 0, 0) 45%); }
+.home.sky-night { background: radial-gradient(ellipse at 85% -20%, rgba(150, 170, 255, 0.18) 0%, rgba(150, 170, 255, 0) 50%), linear-gradient(180deg, rgba(30, 40, 100, 0.30), rgba(0, 0, 0, 0) 45%); }

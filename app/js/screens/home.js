@@ -162,6 +162,7 @@
   Home.prototype.tick = function () {
     var now = new Date();
     this.title.textContent = App.Format.greeting(now.getHours());
+    this.el.className = 'screen home sky-' + App.Format.dayPart(now.getHours());
     this.date.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) +
       ' · Channel list from ' + String(this.ctx.catalog.data.updated).slice(0, 10);
     this.clock.textContent = App.Format.clock(now, this.ctx.store.setting('h12'));

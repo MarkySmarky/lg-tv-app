@@ -357,7 +357,9 @@ test('OK while watching shows the channel bar and the guide strip together', asy
   const box = await strip.boundingBox();
   expect(box.height).toBeGreaterThan(box.width);            // a column: switching is Up/Down
   await expect(strip.locator('.stile:not(.empty) .sname')).toHaveText(['Kan 11', 'i24 News', 'Gone TV']); // list order, top down
-  await expect(strip.locator('.stile:not(.empty) .num:not(:empty)')).toHaveText(['11']);   // only real cable numbers, no made-up ones
+  await expect(strip.locator('.num')).toHaveCount(0);       // no channel numbers: the list order is the order
+  await press(page, 'ArrowUp');                             // the top of the list: stays, no wrap to the bottom
+  await expect(strip.locator('.stile.focused')).toContainText('Kan 11');
   await press(page, 'ArrowDown');                           // look at i24 (the next one, below) without leaving Kan 11
   await expect(strip.locator('.stile.focused')).toContainText('i24 News');
   expect(Math.abs(await mid() - 540)).toBeLessThan(80);       // ...and stays there, even in a short list

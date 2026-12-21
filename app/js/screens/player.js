@@ -236,7 +236,7 @@
 
   Player.prototype.moveStrip = function (d) {
     var st = this.strip, n = this.list.length, self = this;
-    st.at = (st.at + d + n) % n;
+    st.at = Math.max(0, Math.min(n - 1, st.at + d)); // stops at the ends, like every other list
     this.drawStrip();
     if (d) {                                   // slide the column the way the focus went
       st.list.className = 'slist';
@@ -253,12 +253,10 @@
     var d = new Date();
     st.clock.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     st.list.innerHTML = '';
-    // Seven slots in list order, the focus always in the middle. A long list wraps around;
-    // a short one leaves the slots past its ends empty, so no channel shows twice.
+    // Seven slots in list order, the focus always in the middle; slots past the list's ends stay empty.
     for (var k = 0; k < 7; k++) {
       var off = k - 3, i = st.at + off;
-      if (n > 7) i = (i + n) % n;
-      else if (i < 0 || i >= n) { st.list.appendChild(UI.el('div', 'stile empty')); continue; }
+      if (i < 0 || i >= n) { st.list.appendChild(UI.el('div', 'stile empty')); continue; }
       var t = this.stripTile(i, i === st.at);
       t.classList.add('d' + Math.abs(off)); // fade with distance from the focus
       st.list.appendChild(t);
@@ -269,7 +267,6 @@
   Player.prototype.stripTile = function (i, focused) {
     var ch = this.list[i], cur = i === this.index, ctx = this.ctx;
     var t = UI.el('div', 'stile' + (focused ? ' focused' : '') + (cur ? ' current' : ''));
-    t.appendChild(UI.el('span', 'num', ch.o ? String(ch.o) : ''));
     t.appendChild(UI.plate(ch, 'splate'));
     var body = UI.el('div', 'sbody'), head = UI.el('div', 'shead');
     head.appendChild(UI.el('span', 'sname', ch.n));

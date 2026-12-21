@@ -13,6 +13,15 @@
     if (hour >= 12 && hour <= 17) return 'Good afternoon';
     return 'Good evening';
   }
+  // The Home sky follows the hour: dawn, morning, noon, afternoon, sunset, night.
+  function dayPart(hour) {
+    if (hour >= 5 && hour <= 7) return 'dawn';
+    if (hour >= 8 && hour <= 11) return 'morning';
+    if (hour >= 12 && hour <= 14) return 'noon';
+    if (hour >= 15 && hour <= 17) return 'afternoon';
+    if (hour >= 18 && hour <= 19) return 'sunset';
+    return 'night';
+  }
   function quality(height) {
     if (!height) return '';
     if (height >= 2160) return '4K';
@@ -50,6 +59,6 @@
     return h12 ? ((h + 11) % 12 + 1) + ':' + m + (h < 12 ? ' AM' : ' PM') : ('0' + h).slice(-2) + ':' + m;
   }
 
-  App.Format = { clock: clock, greeting: greeting, quality: quality, categoryIcon: categoryIcon, channels: channels,
+  App.Format = { clock: clock, greeting: greeting, dayPart: dayPart, quality: quality, categoryIcon: categoryIcon, channels: channels,
     offAir: offAir, offAirShort: offAirShort };
 })(window.App = window.App || {});
