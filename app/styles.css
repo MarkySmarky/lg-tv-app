@@ -473,14 +473,14 @@ html, body {
 @keyframes go-up { from { transform: translateY(-40px); } to { transform: none; } }
 @keyframes go-down { from { transform: translateY(40px); } to { transform: none; } }
 
-.stile { position: relative; display: flex; align-items: center; min-height: 92px; margin: 4px 0; padding: 10px 24px 10px 18px;
+.stile { position: relative; display: flex; align-items: center; min-height: 72px; margin: 2px 0; padding: 6px 22px 6px 16px;
   border-radius: 20px; color: #dfe6f5; transition: opacity 0.2s; }
-.stile.empty { min-height: 92px; }
-.stile.d1 { opacity: 0.85; } .stile.d2 { opacity: 0.55; } .stile.d3 { opacity: 0.3; }
-.stile .plate.splate { width: 72px; height: 42px; border-radius: 10px; flex-shrink: 0; margin-right: 22px; }
+.stile.empty { min-height: 72px; }
+.stile.d1 { opacity: 0.9; } .stile.d2 { opacity: 0.7; } .stile.d3 { opacity: 0.5; } .stile.d4 { opacity: 0.3; }
+.stile .plate.splate { width: 88px; height: 50px; border-radius: 10px; flex-shrink: 0; margin-right: 20px; }
 .stile .plate.splate .initials { font-size: 20px; }
 .stile .sbody { flex: 1; min-width: 0; position: relative; }
-.stile .shead { display: flex; align-items: center; font-size: 30px; font-weight: 700; white-space: nowrap; }
+.stile .shead { display: flex; align-items: center; font-size: 28px; font-weight: 700; white-space: nowrap; }
 .stile .sname { overflow: hidden; text-overflow: ellipsis; }
 .stile .snow, .stile .snext { text-align: left; }
 .stile .snow { font-size: 22px; color: #9fb0d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
@@ -491,27 +491,26 @@ html, body {
 .stile .prog i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #ff3b4e, #ff8a3d); }
 .stile:not(.focused) .sepg .prog { width: 140px; }
 
-.stile.focused { min-height: 170px; margin: 14px 0; padding: 26px 30px 26px 18px; align-items: flex-start; color: #fff;
-  background: linear-gradient(135deg, rgba(46, 62, 112, 0.92), rgba(20, 28, 54, 0.92));
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+/* Plain on purpose: shadows and gradients read as haze on a real TV. */
+.stile.focused { margin: 8px 0; padding: 14px 22px 14px 16px; align-items: flex-start; color: #fff;
+  background: #24345f; box-shadow: inset 0 0 0 3px #fff; }
 .stile.focused { overflow: hidden; }
 .stile.focused > * { position: relative; }
 .stile.focused .sprog { display: flex; align-items: center; }
 .stile.focused .sprog .prog { flex: 1; }
 .stile.focused .stimes { margin-left: 16px; font-size: 20px; color: #c3cde2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.stile.focused .plate.splate { width: 112px; height: 64px; border-radius: 14px; margin-top: 4px; }
-.stile.focused .plate.splate .initials { font-size: 28px; }
+.stile.focused .plate.splate { margin-top: 2px; }
 /* the focused name gets up to two lines instead of being cut */
-.stile.focused .shead { font-size: 34px; font-weight: 800; white-space: normal; line-height: 1.2; }
+.stile.focused .shead { font-size: 30px; font-weight: 800; white-space: normal; line-height: 1.2; }
 .stile.focused .sname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .stile.focused .star { color: #ffc23d; margin-left: 12px; font-size: 30px; }
-.stile.focused .snow { font-size: 24px; margin-top: 6px; }
-.stile.focused .ssub { font-size: 22px; color: #9fb0d0; margin-top: 8px; display: flex; align-items: center; }
-.stile.focused .sepg { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
-.stile.focused .sepg .snow.show { color: #fff; font-size: 28px; }
+.stile.focused .snow { font-size: 22px; margin-top: 4px; }
+.stile.focused .ssub { font-size: 20px; color: #9fb0d0; margin-top: 4px; display: flex; align-items: center; }
+.stile.focused .ssub .where { font-size: inherit; color: inherit; padding: 0 8px 0 0; }
+.stile.focused .sepg { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.stile.focused .sepg .snow.show { color: #fff; font-size: 24px; }
 .stile.focused .sepg b { font-size: 18px; letter-spacing: 1px; color: #ff6b78; margin-right: 12px; }
-.stile.focused .sepg .prog { height: 6px; margin: 10px 0; }
+.stile.focused .sepg .prog { height: 6px; margin: 8px 0; }
 .stile.focused .snext { font-size: 22px; color: #9fb0d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
 .stile.focused .snext b { color: #9fb0d0; }
 
