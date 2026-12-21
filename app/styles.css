@@ -25,75 +25,41 @@ html, body {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 20; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: 30px; color: #9fb0d0;
-  background: #07090f;
+  background: radial-gradient(ellipse at 50% 40%, #141c33 0%, #07090f 70%);
   transition: opacity 0.45s ease;
 }
 #splash.out { opacity: 0; }
-/* "Tuning in": static, then a CRT power-on line.
-   Solid colours only (translucency reads as haze on real TV panels); motion is transform/opacity only. */
-/* Analog snow: thin grey lines at odd periods, jumped around in steps so it flickers like a dead channel. */
-.splash-static {
-  position: absolute; left: -100px; top: -100px; width: 2120px; height: 1280px; z-index: 2;
-  background:
-    repeating-linear-gradient(0deg, #2a2d33 0 2px, #0b0c10 2px 5px, #4a4e57 5px 6px, #0b0c10 6px 11px),
-    #0b0c10;
-  animation: snow 0.18s steps(3) infinite, gone 0.15s ease 0.3s forwards;
+/* Soft coloured light drifting behind everything: big gradients moved by transform, no blur. */
+.splash-aura { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; opacity: 0.55; }
+.splash-aura.a1 { left: -300px; top: -420px; background: radial-gradient(circle, rgba(255, 194, 61, 0.35) 0%, rgba(255, 194, 61, 0) 65%); animation: drift1 14s ease-in-out infinite alternate; }
+.splash-aura.a2 { right: -350px; bottom: -480px; background: radial-gradient(circle, rgba(64, 120, 255, 0.4) 0%, rgba(64, 120, 255, 0) 65%); animation: drift2 17s ease-in-out infinite alternate; }
+.splash-aura.a3 { left: 560px; top: 300px; width: 800px; height: 800px; background: radial-gradient(circle, rgba(220, 60, 160, 0.22) 0%, rgba(220, 60, 160, 0) 65%); animation: drift1 21s ease-in-out infinite alternate-reverse; }
+@keyframes drift1 { to { transform: translate(260px, 160px) scale(1.15); } }
+@keyframes drift2 { to { transform: translate(-240px, -140px) scale(1.2); } }
+/* The icon, broadcasting: rings ripple out from it like a signal. */
+.splash-logo { position: relative; width: 170px; height: 170px; margin-bottom: 46px; animation: rise 0.8s ease both, float 5s ease-in-out 0.8s infinite; }
+.splash-logo img { position: relative; width: 170px; height: 170px; border-radius: 38px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+.splash-wave {
+  position: absolute; left: -15px; top: -15px; width: 200px; height: 200px; border-radius: 50%;
+  border: 3px solid rgba(255, 194, 61, 0.7); opacity: 0;
+  animation: wave 2.7s ease-out infinite;
 }
-@keyframes snow { 0% { transform: translate(0, 0); } 33% { transform: translate(-37px, 23px); } 66% { transform: translate(19px, -41px); } 100% { transform: translate(-11px, 7px); } }
-@keyframes gone { to { opacity: 0; visibility: hidden; } }
-/* The tube switching on: a white line pinches open, then vanishes as the picture appears. */
-.splash-crt {
-  position: absolute; left: 0; top: 50%; width: 100%; height: 1080px; margin-top: -540px; z-index: 3;
-  background: #f4f1e6; transform: scale(0, 0.003);
-  animation: crt 0.4s ease-in 0.25s both;
-}
-@keyframes crt { 0% { transform: scale(0, 0.003); } 45% { transform: scale(1, 0.003); } 75% { transform: scale(1, 0.25); opacity: 1; } 100% { transform: scale(1, 1); opacity: 0; visibility: hidden; } }
-/* Content waits for the tube to open; everything is up by ~1s so a fast (cached) load still shows it. */
-#splash .splash-logo, #splash .splash-title, #splash .splash-bar, #splash .splash-text { z-index: 4; }
-/* The icon, standing in front of a turning globe. */
-.splash-logo { position: relative; width: 170px; height: 170px; margin-bottom: 200px; animation: rise 0.6s ease 0.45s both, float 5s ease-in-out 1.05s infinite; }
-.splash-logo img { position: relative; z-index: 1; width: 170px; height: 170px; border-radius: 38px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
-/* Night Earth behind the logo: city lights and broadcast arcs drawing between them. SVG, solid colours, no 3D. */
-.splash-globe { position: absolute; left: -155px; top: -155px; width: 480px; height: 480px; }
-.splash-globe .earth { fill: #081428; stroke: #2f6fb8; stroke-width: 3; }
-.splash-globe .city { fill: #ffc23d; animation: twinkle 2.4s steps(2) infinite; }
-.splash-globe .city:nth-child(3n) { animation-delay: 0.8s; }
-.splash-globe .city:nth-child(3n+1) { animation-delay: 1.6s; }
-.splash-globe .arc { fill: none; stroke: #ffc23d; stroke-width: 3; stroke-dasharray: 420; stroke-dashoffset: 420; animation: beam 3s ease-in-out infinite; }
-.splash-globe .a1 { animation-delay: 0.6s; } .splash-globe .a2 { animation-delay: 1.2s; }
-.splash-globe .a3 { animation-delay: 1.8s; } .splash-globe .a4 { animation-delay: 2.4s; }
-@keyframes twinkle { 50% { fill: #fff3c4; } }
-@keyframes beam { 50% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -420; } }
-/* A news-style ticker of cities across the bottom. */
-.splash-ticker {
-  position: absolute; left: 0; bottom: 0; width: 100%; height: 72px; z-index: 4; overflow: hidden;
-  background: #10141f; border-top: 3px solid #ffc23d; font-size: 30px; line-height: 72px; color: #dfe6f5; white-space: nowrap;
-  animation: rise 0.6s ease 0.9s both;
-}
-.splash-ticker .live { position: absolute; left: 0; top: 0; z-index: 2; padding: 0 28px; background: #e0262e; color: #fff; font-weight: 800; letter-spacing: 2px; }
-.splash-ticker div { position: relative; z-index: 1; display: inline-block; margin-left: 170px; animation: ticker 45s linear infinite; }
-@keyframes ticker { to { transform: translateX(-50%); } }
+.splash-wave.w2 { animation-delay: 0.9s; }
+.splash-wave.w3 { animation-delay: 1.8s; }
+/* 1.25 keeps the widest ring (125px from the centre) above the title, which starts 131px below it. */
+@keyframes wave { 0% { transform: scale(0.8); opacity: 0.8; } 100% { transform: scale(1.25); opacity: 0; } }
 @keyframes float { 50% { transform: translateY(-12px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(40px) scale(0.9); } }
 .splash-title {
   font-size: 96px; font-weight: 800; letter-spacing: -2px; line-height: 1.1;
-  position: relative; color: #fff;
+  background: linear-gradient(90deg, #ffffff 0%, #ffe2a0 55%, #ffc23d 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  animation: rise 0.8s ease 0.15s both;
 }
-/* Letters lock in one by one with a broadcast flicker. */
-.splash-title span { display: inline-block; animation: lock 0.35s steps(1) both; }
-.splash-title span:nth-child(1) { animation-delay: 0.5s; }
-.splash-title span:nth-child(2) { animation-delay: 0.57s; }
-.splash-title span:nth-child(3) { animation-delay: 0.64s; }
-.splash-title span:nth-child(4) { animation-delay: 0.71s; }
-.splash-title span:nth-child(5) { animation-delay: 0.8s; color: #ffc23d; }
-.splash-title span:nth-child(6) { animation-delay: 0.87s; color: #ffc23d; }
-@keyframes lock { 0% { opacity: 0; } 20% { opacity: 1; transform: translateX(-6px); } 40% { opacity: 0; } 60% { opacity: 1; transform: translateX(4px); } 100% { opacity: 1; transform: none; } }
-/* Leaving: the tile wall rushes forward into the home screen. */
-#splash.out .splash-title { transform: scale(1.3); transition: transform 0.45s ease-in; }
 /* Indeterminate progress: a bright streak sweeping across a thin track. */
 .splash-bar {
   position: relative; overflow: hidden; width: 460px; height: 6px; margin-top: 70px; border-radius: 3px;
-  background: #1e2433; animation: rise 0.6s ease 0.7s both;
+  background: rgba(255, 255, 255, 0.1); animation: rise 0.8s ease 0.45s both;
 }
 .splash-bar i {
   position: absolute; left: 0; top: 0; width: 180px; height: 6px; border-radius: 3px;
@@ -101,7 +67,7 @@ html, body {
   animation: sweep 1.4s ease-in-out infinite;
 }
 @keyframes sweep { from { transform: translateX(-180px); } to { transform: translateX(460px); } }
-#splash .splash-text { position: relative; margin-top: 26px; max-width: 1200px; text-align: center; animation: rise 0.6s ease 0.8s both; }
+#splash .splash-text { margin-top: 26px; max-width: 1200px; text-align: center; animation: rise 0.8s ease 0.6s both; }
 .spinner {
   width: 40px; height: 40px; border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, 0.12); border-top-color: #fff;
