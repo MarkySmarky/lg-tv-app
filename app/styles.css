@@ -244,6 +244,7 @@ html, body {
   background: #273049; color: #fff; font-weight: 700; text-align: center; font-size: 18px;
 }
 .hint .key.yellow { background: #ffc93c; min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
+.hint .key.blue { background: #3d8bff; min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
 #toast {
   position: absolute; left: 50%; top: 60px; transform: translate(-50%, -30px);
   background: #fff; color: #0b1020; font-size: 28px; font-weight: 700;
@@ -575,3 +576,8 @@ html, body {
 .preview-info .onnow .next { display: flex; align-items: baseline; font-size: 22px; color: rgba(255, 255, 255, 0.6); }
 .preview-info .onnow .next b { flex: none; font-size: 18px; letter-spacing: 2px; margin-right: 16px; }
 .preview-info .onnow .next .show { flex: 1; min-width: 0; }
+
+/* Editing Home rows (Blue): only the row being moved changes (no dimming: it reads as haze on a TV). */
+.home .row.editing { border-color: #3d8bff; box-shadow: inset 0 0 0 2px #3d8bff; }
+.home .row.editing h2 { color: #8fbaff; }
+.home .row.editing h2::after { content: '  ▲▼'; letter-spacing: 0; }
