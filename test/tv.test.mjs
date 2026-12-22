@@ -1,7 +1,7 @@
 // scripts/tv.mjs — the command agents use: find, doctor, install, remote.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runVerb } from '../scripts/tv-lib.mjs';
+import { runVerb, parseArgs } from '../scripts/tv-lib.mjs';
 
 // Fake installer + deps; nothing touches the network or runs a command.
 function setup({ checks = [], detect = null } = {}) {
@@ -96,4 +96,15 @@ test('an error that needs the person (e.g. Allow on the TV) exits 2', async () =
   inst.remote = async () => { const e = new Error('Choose Allow on the TV'); e.who = 'human'; throw e; };
   assert.equal(await runVerb(['remote', 'fake', '--tv', '10.0.0.5', 'KEY_1', '--json'], s.deps), 2);
   assert.equal(s.json().who, 'human');
+});
+
+test('parseArgs reads the Android flags, and they default to empty', () => {
+  const a = parseArgs(['install', 'android', '--tv', '192.0.2.10', '--port', '41234', '--pair-port', '37000', '--passphrase', '123456', '--apk', 'latest']);
+  assert.equal(a.brand, 'android');
+  assert.equal(a.opts.apk, 'latest');
+  assert.equal(a.opts.port, '41234');
+  assert.equal(a.opts.pairPort, '37000');
+  assert.equal(a.opts.passphrase, '123456');
+  const b = parseArgs(['install', 'android', '--tv', '192.0.2.10']).opts;
+  assert.deepEqual([b.apk, b.port, b.pairPort], ['', '', '']);
 });
