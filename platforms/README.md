@@ -58,7 +58,8 @@ nothing touches a real TV.
 - `ctx = { tv, distDir, stateDir, run, net, log, opts }`. `stateDir` is `~/.livetv/<brand>/` for
   certificates, keys and tokens (files mode 600). `opts` holds flags such as `passphrase`.
 - `run(cmd, args, { env, input })` → `{ code, stdout, stderr }`. `net`: `http(url)`, `ssdp()`,
-  `tcpOpen(ip, port)`, `localAddressFor(ip)`.
+  `tcpOpen(ip, port)`, `localAddressFor(ip)`, and optionally `download(url, file)` (follows redirects,
+  throws unless 200).
 - A **Check** is `{ id, ok, detail, fix, who }`. `who` is `"agent"` when the agent can run `fix`
   itself, `"human"` when the person at the TV must do it (write `fix` so it can be read out).
 - Secrets (passwords, passphrases, tokens) never go in `log`, in a returned value, or in the repo.

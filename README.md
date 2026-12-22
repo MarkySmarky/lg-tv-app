@@ -40,6 +40,10 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 | LG | webOS 5+ (Chromium 68) | a 2020 model | Developer Mode + `npm run tv` |
 | Samsung | Tizen 4.0+ | a 2018 model | Developer Mode + `npm run tv` (container) |
 
+**Android TV, Google TV, Fire TV and Android car head units** (experimental, not yet tested on a real
+device): download `LiveTV.apk` from the repo's Releases → "Latest build" (rebuilt on every merge), or run
+`npm run tv -- install android --tv <ip>` to build it and push it with adb.
+
 Have another TV? Most smart TVs that can install apps from a computer can run it, and the TV-specific
 code is small: see [Adding a TV brand](#adding-a-tv-brand). Out of scope: Roku (not a web platform)
 and TVs whose apps load from a web address (Hisense VIDAA, Philips/Titan OS).

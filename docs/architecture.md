@@ -36,6 +36,7 @@ flowchart TB
   core -->|"only through"| contract{{"App.Platform<br/>id, keys, registerKeys, exit, onResume"}}
   contract --> lg["platforms/lg"]
   contract --> samsung["platforms/samsung"]
+  contract --> android["platforms/android"]
   contract --> browser["platforms/browser<br/>(desktop, tests)"]
   contract -.-> next["platforms/your-tv"]
 ```
@@ -55,6 +56,7 @@ flowchart LR
   dist --> install
   install -->|"LG: webOS tools from npm install"| tvlg["LG TV"]
   install -->|"Samsung: Tizen tools in a container"| tvs["Samsung TV"]
+  install -->|"Android: build tools + adb in a container"| tva["Android device"]
 ```
 
 `npm run tv -- find` discovers TVs on the network, `doctor` reports each prerequisite with its fix
