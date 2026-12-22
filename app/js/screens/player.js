@@ -21,7 +21,7 @@
     this.state = UI.el('div', 'state');
     this.el.appendChild(this.state);
     this.strip = null; // the channel bar, opened with OK or an arrow
-    this.el.addEventListener('click', function (e) { if (e.target === self.el && !self.strip) self.openStrip(); });
+    this.el.addEventListener('click', function (e) { if (e.target === self.state && !self.strip) self.openStrip(); });
   }
 
   Player.prototype.channel = function () { return this.list[this.index]; };
@@ -190,7 +190,8 @@
 
   Player.prototype.stripTile = function (i) {
     if (!this.list[i]) return UI.el('div', 'stile empty');
-    var t = UI.el('div', 'stile');
+    var t = UI.el('div', 'stile'), self = this;
+    t.addEventListener('click', function () { self.strip.at = i; self.stripAction('ok'); });
     t.appendChild(UI.plate(this.list[i], 'splate', true));
     t.appendChild(UI.el('div', 'scap'));
     return t;

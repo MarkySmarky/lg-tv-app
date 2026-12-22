@@ -540,7 +540,7 @@ test('nothing covers the picture when a channel starts; a click or OK opens the 
   await expect(playerState(page)).toHaveClass(/playing/);
   await expect(page.locator('.player > *')).toHaveCount(1);  // the (empty) state layer only
   await expect(playerState(page)).toBeEmpty();
-  await page.locator('.screen.player').dispatchEvent('click');
+  await page.mouse.click(900, 300);
   await expect(page.locator('.player .strip')).toBeVisible();
   await press(page, 'Enter');                               // OK on the channel playing: just hides the bar
   await expect(page.locator('.player > *')).toHaveCount(1);
@@ -932,4 +932,64 @@ test('opening Categories does not count every category of every country', async 
     return n;
   })).toBe(1);                                              // the country on screen
   await expect(page.locator('.screen:visible .picker')).toContainText('Israel');
+});
+
+test.describe('touch screen', () => {
+  test.use({ hasTouch: true });
+  const swipe = async (page, x0, y0, x1, y1) => {
+    const c = await page.context().newCDPSession(page);
+    await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+    for (let i = 1; i <= 5; i++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 5, y: y0 + (y1 - y0) * i / 5 }] });
+    await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+
+  test('swiping moves through rows and lists, and opens nothing', async ({ page }) => {
+    const box = await page.locator('.home .tile.country').first().boundingBox(), x = box.x + 60, y = box.y + 60;
+    await swipe(page, x + 200, y, x, y);                    // finger to the left: on to the next
+    await expect(focused(page)).toContainText('France');
+    await expect(screenTitle(page)).toHaveText(GREETING);
+    await swipe(page, 900, 500, 900, 700);                  // finger down: back up a row
+    await expect(page.locator('.home .row.categories .focused')).toBeVisible();
+    await page.locator('.tile.country', { hasText: 'Israel' }).tap();
+    await expect(screenTitle(page)).toHaveText('Israel');
+    await swipe(page, 500, 700, 500, 390);                  // 310 px: two channels down
+    await expect(focused(page)).toContainText('Gone TV');
+    await expect(page.locator('.screen.player')).toHaveCount(0);
+  });
+
+  test('a small slip of the finger is no swipe', async ({ page }) => {
+    await swipe(page, 700, 500, 660, 500);
+    await expect(focused(page)).toContainText('Israel');
+  });
+
+  test('a long swipe at the start of a row opens the menu and stops there', async ({ page }) => {
+    await swipe(page, 400, 500, 1300, 500);
+    await expect(page.locator('#menu.open')).toBeVisible();
+    await swipe(page, 900, 500, 600, 500);
+    await expect(page.locator('#menu.open')).toHaveCount(0);
+  });
+
+  test('tapping a logo in the channel bar switches to it', async ({ page }) => {
+    await watchLongList(page, 20, 10);
+    await page.locator('.screen.player').tap({ position: { x: 900, y: 300 } });
+    await page.locator('.player .stile', { hasText: 'Test 12' }).locator('.plate').tap();
+    await expect.poll(() => played(page)).toEqual([url(10), url(12)]);
+    await expect(page.locator('.player .strip')).toHaveCount(0);
+  });
+});
+
+test('the wheel moves through a long list, wherever the pointer rests', async ({ page }) => {
+  await page.evaluate(() => {
+    const ch = App.ctx.catalog.data.channels[0], il = App.ctx.catalog.byCountry.IL;
+    for (let i = 0; i < 30; i++) il.push(Object.assign({}, ch, { id: 'w' + i, n: 'Wheel ' + i }));
+    App.ctx.openList('country', 'IL');
+  });
+  await page.mouse.move(500, 400);
+  const at = () => page.locator('.screen:visible .grow.focused .num').textContent().then(Number);
+  const from = await at();
+  for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+  await expect.poll(at).toBe(from + 12);
+  await page.mouse.move(500, 420);                          // the pointer still works once it moves
+  await page.mouse.move(500, 200);
+  await expect.poll(at).toBeLessThan(from + 12);
 });

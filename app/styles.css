@@ -5,6 +5,7 @@
 /* How everything that follows the focus moves: a fast start, a soft landing. */
 :root { --move: 160ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 html, body {
+  touch-action: none;  /* swipes are ours (app.js), not the browser's to pan with */
   width: 1920px; height: 1080px; overflow: hidden;
   /* The opening screen's light, held still behind every screen (moving it would slow scrolling). */
   background:
@@ -30,7 +31,7 @@ html, body {
   background: radial-gradient(ellipse at 50% 40%, #141c33 0%, #07090f 70%);
   transition: opacity 0.45s ease;
 }
-#splash.out { opacity: 0; }
+#splash.out { opacity: 0; pointer-events: none; }
 /* Soft coloured light drifting behind everything: big gradients moved by transform, no blur. */
 .splash-aura { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; opacity: 0.55; }
 .splash-aura.a1 { left: -300px; top: -420px; background: radial-gradient(circle, rgba(255, 194, 61, 0.35) 0%, rgba(255, 194, 61, 0) 65%); animation: drift1 14s ease-in-out infinite alternate; }
