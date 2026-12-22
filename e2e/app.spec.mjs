@@ -886,3 +886,19 @@ test('holding Back goes back one screen and never exits', async ({ page }) => {
   await expect(screenTitle(page)).toHaveText('Israel');
   expect(await page.evaluate(() => window.__closed)).toBe(false);
 });
+
+test('programme cards wait until the focus rests; opening the bar shows them at once', async ({ page }) => {
+  await page.evaluate(() => {
+    window.__asked = [];
+    App.Epg.lookup = (id, cb) => { window.__asked.push(id); cb(null); };
+    App.ctx.play(['Kan11.il', 'Keshet12.il', 'Channel13.il', 'Now14.il'].map((id) => (
+      { id, n: id, c: 'IL', k: [], l: '', s: [{ u: 'https://s/' + id + '-ok.m3u8', q: '' }] })), 0, null, 'Test list');
+  });
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await quickly(page, 39, 1);
+  const asked = () => page.evaluate(() => window.__asked.slice());
+  expect(await asked()).toEqual(['Kan11.il']);              // opening
+  await quickly(page, 39, 3);                               // past two channels, resting on the last
+  await page.waitForTimeout(500);
+  expect(await asked()).toEqual(['Kan11.il', 'Now14.il']);
+});

@@ -4,6 +4,7 @@
   'use strict';
   var UI = App.UI;
   var STRIP_MS = 6000;
+  var CARDS_MS = 250; // the focus rests this long before its programme cards are drawn (slow on a TV)
   var ZAP_MS = 300; // CH+/CH- pressed again within this: skip along, tune where it stops
 
   function Player(ctx, list, index, onReturn) {
@@ -211,16 +212,20 @@
 
   // The show on now in the middle, two before and two after it.
   Player.prototype.drawCards = function () {
-    var st = this.strip, ch = this.list[st.at];
+    var st = this.strip, ch = this.list[st.at], opening = !st.cardsFor;
     if (st.cardsFor === ch.id) return;
     st.cardsFor = ch.id;
+    clearTimeout(this.cardsTimer);
     st.cards.innerHTML = '';                   // empty hides the row
-    App.Epg.lookup(ch.id, function (r) {
-      if (!r || st.cardsFor !== ch.id) return; // the focus has moved on
-      for (var i = r.at - 2; i <= r.at + 2; i++) {
-        st.cards.appendChild(r.list[i] ? programmeCard(r.list[i], i === r.at ? r.progress : null) : UI.el('div', 'scard empty'));
-      }
-    });
+    function fill() {
+      App.Epg.lookup(ch.id, function (r) {
+        if (!r || st.cardsFor !== ch.id) return; // the focus has moved on
+        for (var i = r.at - 2; i <= r.at + 2; i++) {
+          st.cards.appendChild(r.list[i] ? programmeCard(r.list[i], i === r.at ? r.progress : null) : UI.el('div', 'scard empty'));
+        }
+      });
+    }
+    if (opening) fill(); else this.cardsTimer = setTimeout(fill, CARDS_MS);
   };
 
   // progress: 0..1 for the show on now, null for the others.
@@ -252,6 +257,7 @@
   Player.prototype.closeStrip = function () {
     if (!this.strip) return;
     clearTimeout(this.stripTimer);
+    clearTimeout(this.cardsTimer);
     this.el.removeChild(this.strip.el);
     this.strip = null;
     this.render();       // still tuning: the full-screen loader takes over
@@ -302,6 +308,7 @@
 
   Player.prototype.destroy = function () {
     clearTimeout(this.stripTimer);
+    clearTimeout(this.cardsTimer);
     clearTimeout(this.typeTimer);
     this.endZap();
     if (this.onReturn) this.onReturn(this.index); // the guide list takes the stream back
