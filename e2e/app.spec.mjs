@@ -355,6 +355,7 @@ test('OK while watching shows the channel bar along the bottom', async ({ page }
   await expect(page.locator('.player .state')).toHaveClass(/playing/);
   await press(page, 'Enter');
   const strip = page.locator('.player .strip');
+  const settled = () => strip.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((x) => x.finished)));   // slides are over
   await expect(strip).toBeVisible();
   await expect(page.locator('#hints')).toBeEmpty();         // nothing over the bar
   await expect(strip.locator('.stile.focused .sname')).toHaveText('Kan 11');
@@ -363,7 +364,7 @@ test('OK while watching shows the channel bar along the bottom', async ({ page }
   await expect(strip.locator('.stile:not(.empty) .initials')).toHaveText(['Kan 11', 'i24 News', 'Gone TV']); // list order
   await expect(strip.locator('.stile .snum')).toHaveText(['11']);   // only channels that have a number
   await expect(strip.locator('.scards')).toBeHidden();      // no guide: nothing above the logos
-  await page.waitForTimeout(300);                           // the slide-in is over
+  await settled();
   const box = await strip.boundingBox();
   expect(box.y + box.height).toBe(1080);
   expect(box.height).toBeLessThan(240);
@@ -373,7 +374,7 @@ test('OK while watching shows the channel bar along the bottom', async ({ page }
   await expect(strip.locator('.stile.focused')).toContainText('Kan 11');
   await press(page, 'ArrowRight');                          // look at i24 without leaving Kan 11
   await expect(strip.locator('.stile.focused')).toContainText('i24 News');
-  await page.waitForTimeout(300);
+  await settled();
   expect(Math.abs(await mid() - 960)).toBeLessThan(3);
   const foc = await strip.locator('.stile.focused').boundingBox(), cur = await strip.locator('.stile.current').boundingBox();
   expect(foc.x).toBeGreaterThan(cur.x);
