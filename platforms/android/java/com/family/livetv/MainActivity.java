@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
         webView.evaluateJavascript("(function(){var e=new Event('keydown',{bubbles:true,cancelable:true});"
             + "Object.defineProperty(e,'keyCode',{value:" + k + "});"
             + "Object.defineProperty(e,'which',{value:" + k + "});"
+            + "Object.defineProperty(e,'repeat',{value:" + (e.getRepeatCount() > 0) + "});"
             + "document.dispatchEvent(e);})()", null);
       }
       return true;

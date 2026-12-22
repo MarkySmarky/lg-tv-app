@@ -540,7 +540,7 @@ test('nothing covers the picture when a channel starts; a click or OK opens the 
   await expect(playerState(page)).toHaveClass(/playing/);
   await expect(page.locator('.player > *')).toHaveCount(1);  // the (empty) state layer only
   await expect(playerState(page)).toBeEmpty();
-  await page.locator('.screen.player').dispatchEvent('click');
+  await page.mouse.click(900, 300);
   await expect(page.locator('.player .strip')).toBeVisible();
   await press(page, 'Enter');                               // OK on the channel playing: just hides the bar
   await expect(page.locator('.player > *')).toHaveCount(1);
@@ -686,6 +686,15 @@ test('Blue edits Home rows: Up moves a row, and the order survives a restart', a
   await expect(page.locator('.row h2')).toHaveText(['Countries', 'Categories']);
 });
 
+test('the edit outline goes away even when the pointer moved to another row', async ({ page }) => {
+  await press(page, 'b');                                  // edit the Countries row
+  await expect(page.locator('.home .row.editing')).toHaveCount(1);
+  await page.locator('.home .row:not(.editing) .track > *').first().hover();
+  await expect(page.locator('.home .row.editing .focused')).toHaveCount(0);
+  await press(page, 'Enter');
+  await expect(page.locator('.home .row.editing')).toHaveCount(0);
+});
+
 test('Yellow hides a Home row while editing; Settings brings it back', async ({ page }) => {
   await press(page, 'ArrowUp', 'b', 'y');                  // hide Categories
   await expect(page.locator('.row h2')).toHaveText(['Countries']);
@@ -729,3 +738,291 @@ test('Settings: choosing another country puts it first on Home and survives a re
   await expect(screenTitle(page)).toHaveText(GREETING);
   await expect(page.locator('.row.countries .tile .name').first()).toHaveText('France');
 });
+
+// A list long enough to scroll the channel bar; every channel has a logo.
+async function watchLongList(page, n, at) {
+  await page.route('https://logos.test/**', (r) => r.fulfill({ path: 'app/icon.png' }));
+  await page.evaluate(([count, start]) => {
+    const list = [];
+    for (let i = 0; i < count; i++) list.push({ id: 't' + i, n: 'Test ' + i, c: 'IL', k: [], l: 'https://logos.test/' + i + '.png', s: [{ u: 'https://s/t' + i + '-ok.m3u8', q: '' }] });
+    App.ctx.play(list, start, null, 'Test list');
+  }, [n, at]);
+  await expect(playerState(page)).toHaveClass(/playing/);
+}
+
+for (const [where, n, at, key, kept] of [
+  ['in the middle', 20, 10, 'ArrowRight', 8], ['at the start', 20, 0, 'ArrowRight', 8],
+  ['at the end', 20, 19, 'ArrowLeft', 8], ['in a list of one', 1, 0, 'ArrowRight', 9]]) {
+  test(`the channel bar keeps its logos while moving: ${where}`, async ({ page }) => {
+    await watchLongList(page, n, at);
+    await press(page, 'Enter');
+    const tiles = page.locator('.player .stile');
+    await expect(tiles).toHaveCount(9);
+    await tiles.evaluateAll((els) => els.forEach((el) => { el.kept = true; }));
+    await press(page, key);
+    const to = n === 1 ? at : key === 'ArrowRight' ? at + 1 : at - 1;
+    await expect(page.locator('.player .stile.focused .sname')).toHaveText('Test ' + to);
+    expect(await tiles.evaluateAll((els) => els.filter((el) => el.kept).length)).toBe(kept);
+    expect(await tiles.evaluateAll((els) => els.findIndex((el) => el.classList.contains('focused')))).toBe(4);   // the middle slot
+    await expect(page.locator('.player .stile .sname')).toHaveCount(1);     // the old focus lost its name
+    const empty = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((s) => to - 4 + s < 0 || to - 4 + s >= n);
+    expect(await tiles.evaluateAll((els) => els.map((el) => el.classList.contains('empty')))).toEqual(empty);
+  });
+}
+
+test('logos in the channel bar carry no filter (slow to draw on a TV)', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await press(page, 'Enter');
+  await expect(page.locator('.player .stile .logo').first()).toHaveCSS('filter', 'none');
+});
+
+const quickly = (page, key, times, repeat) => page.evaluate(([code, n, held]) => {
+  for (let i = 0; i < n; i++) {
+    const e = new Event('keydown', { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'keyCode', { value: code });
+    Object.defineProperty(e, 'repeat', { value: held });
+    document.dispatchEvent(e);
+  }
+}, [key, times, !!repeat]);
+const CH_UP = 33, CH_DOWN = 34;
+const url = (i) => 'https://s/t' + i + '-ok.m3u8';
+
+test('fast CH+ tunes the first and the last channel only', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await quickly(page, CH_UP, 5);
+  expect(await page.locator('.player .stile.current .spinner').count()).toBe(1);        // loading, already on the last one
+  await expect(page.locator('.player .stile.focused .sname')).toHaveText('Test 15');
+  await expect.poll(() => played(page)).toEqual([url(10), url(11), url(15)]);
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'Escape', 'b');                         // Blue: the channel watched before, not a skipped one
+  await expect.poll(async () => (await played(page)).pop()).toBe(url(10));
+});
+
+test('CH+ then CH- at once: Blue still goes to the other channel', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await quickly(page, CH_UP, 1);
+  await quickly(page, CH_DOWN, 1);
+  await expect.poll(() => played(page)).toEqual([url(10), url(11), url(10)]);
+  await press(page, 'Escape', 'b');
+  await expect.poll(async () => (await played(page)).pop()).toBe(url(11));
+});
+
+test('Back during fast CH+: nothing starts playing afterwards', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await quickly(page, CH_UP, 4);
+  await page.evaluate(() => App.ctx.back());
+  await page.waitForTimeout(500);
+  expect(await played(page)).toEqual([url(10), url(11)]);
+  await expect(page.locator('.screen.home')).toBeVisible();
+});
+
+test('going to the background during fast CH+: nothing plays until the return', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await quickly(page, CH_UP, 4);
+  const hide = (on) => page.evaluate((h) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: h });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, on);
+  await hide(true);
+  await page.waitForTimeout(500);
+  expect(await played(page)).toEqual([url(10), url(11)]);
+  await hide(false);
+  await expect.poll(() => played(page)).toEqual([url(10), url(11), url(14)]);
+});
+
+test('Home is built once at launch', async ({ page }) => {
+  await page.addInitScript(() => window.addEventListener('DOMContentLoaded', () => {
+    const build = App.Screens.Home.prototype.build;
+    window.__builds = 0;
+    App.Screens.Home.prototype.build = function () { window.__builds++; return build.apply(this, arguments); };
+  }));
+  await page.reload();
+  await expect(focused(page)).toContainText('Kids');
+  expect(await page.evaluate(() => window.__builds)).toBe(1);
+});
+
+const markHome = (page) => page.locator('.home .tile').evaluateAll((els) => els.forEach((el) => { el.kept = true; }));
+const newTiles = (page) => page.locator('.home .tile').evaluateAll((els) => els.filter((el) => !el.kept).length);
+
+test('returning to an unchanged Home keeps its tiles and its place', async ({ page }) => {
+  await press(page, 'ArrowRight');                          // France
+  await markHome(page);
+  await page.evaluate(() => App.ctx.openCountries());
+  await expect(screenTitle(page)).toHaveText('Countries');
+  await press(page, 'Escape');
+  await expect(focused(page)).toContainText('France');
+  expect(await newTiles(page)).toBe(0);
+});
+
+for (const [what, change, seen] of [
+  ['a favorite', () => App.ctx.store.toggleFav('kan.il'), 'Favorites'],
+  ['a pin', () => App.ctx.store.togglePin('country', 'FR'), 'France'],
+  ['a watched channel', () => App.ctx.store.addRecent('f24.fr'), 'Continue watching'],
+]) {
+  test(`Home shows ${what} added on another screen`, async ({ page }) => {
+    await page.evaluate(() => App.ctx.openCountries());
+    await page.evaluate(change);
+    await press(page, 'Escape');
+    await expect(page.locator('.home .row h2', { hasText: seen })).toBeVisible();
+  });
+}
+
+test('Home follows a hidden row and a country changed on another screen', async ({ page }) => {
+  await page.evaluate(() => App.ctx.openCountries());
+  await page.evaluate(() => { App.ctx.store.hideRow('categories'); App.ctx.setCountry('DE'); });
+  await press(page, 'Escape');
+  await expect(page.locator('.home .row h2')).toHaveText(['Countries']);
+  await expect(page.locator('.home .tile.country .name').first()).toHaveText('Germany');
+});
+
+const homeTile = (page) => page.locator('.home .row.countries .tile').evaluateAll((els) => els.findIndex((el) => el.classList.contains('focused')));
+
+test('a held arrow moves at most once per frame; separate presses all count', async ({ page }) => {
+  await quickly(page, 39, 10, true);
+  expect(await homeTile(page)).toBe(1);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await quickly(page, 39, 1, true);                         // the next frame moves on
+  expect(await homeTile(page)).toBe(2);
+  await quickly(page, 37, 2);
+  expect(await homeTile(page)).toBe(0);
+});
+
+test('holding Back goes back one screen and never exits', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await quickly(page, 27, 1);
+  await quickly(page, 27, 5, true);
+  await expect(screenTitle(page)).toHaveText('Israel');
+  expect(await page.evaluate(() => window.__closed)).toBe(false);
+});
+
+test('programme cards wait until the focus rests; opening the bar shows them at once', async ({ page }) => {
+  await page.evaluate(() => {
+    window.__asked = [];
+    App.Epg.lookup = (id, cb) => { window.__asked.push(id); cb(null); };
+    App.ctx.play(['Kan11.il', 'Keshet12.il', 'Channel13.il', 'Now14.il'].map((id) => (
+      { id, n: id, c: 'IL', k: [], l: '', s: [{ u: 'https://s/' + id + '-ok.m3u8', q: '' }] })), 0, null, 'Test list');
+  });
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await quickly(page, 39, 1);
+  const asked = () => page.evaluate(() => window.__asked.slice());
+  expect(await asked()).toEqual(['Kan11.il']);              // opening
+  await quickly(page, 39, 3);                               // past two channels, resting on the last
+  await page.waitForTimeout(500);
+  expect(await asked()).toEqual(['Kan11.il', 'Now14.il']);
+});
+
+test('nothing animates on a resting Home or guide', async ({ page }) => {
+  const moving = () => page.evaluate(() => document.getAnimations().map((a) => a.animationName || a.transitionProperty));
+  await expect.poll(moving).toEqual([]);
+  await press(page, 'Enter');                               // Israel: Kan 11 previews
+  await expect(page.locator('.screen:visible .pstate')).toHaveClass(/playing/);
+  await expect.poll(moving).toEqual([]);
+  await press(page, 'ArrowLeft');                           // the open menu may move
+  await expect(page.locator('#menu.open')).toBeVisible();
+  expect(await moving()).toContain('breathe');
+});
+
+test('all focus movement shares one timing; the focused Home card has no blurred shadow', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.store.addRecent('kan.il'); App.ctx.openCountries(); App.ctx.back(); });
+  const timing = (sel) => page.locator(sel).first().evaluate((el) => { const s = getComputedStyle(el); return s.transitionDuration + ' ' + s.transitionTimingFunction; });
+  for (const sel of ['.rows-inner', '.track', '.tile.country', '.tile.card']) expect(await timing('.home ' + sel), sel).toBe('0.16s cubic-bezier(0.2, 0.8, 0.2, 1)');
+  await press(page, 'ArrowUp', 'ArrowUp');                  // Continue watching
+  await expect(page.locator('.home .track').first()).toHaveCSS('will-change', 'transform');   // drawn once, then only moved
+  const blurs = await page.locator('.home .tile.card.focused .art').evaluate((el) => getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/).map((s) => s.match(/(-?\d+)px/g)[2]));
+  expect(blurs.every((b) => b === '0px')).toBe(true);
+});
+
+test('opening Categories does not count every category of every country', async ({ page }) => {
+  expect(await page.evaluate(() => {
+    let n = 0; const count = App.Catalog.prototype.categoriesIn;
+    App.Catalog.prototype.categoriesIn = function () { n++; return count.apply(this, arguments); };
+    App.ctx.openCategories();
+    return n;
+  })).toBe(1);                                              // the country on screen
+  await expect(page.locator('.screen:visible .picker')).toContainText('Israel');
+});
+
+test.describe('touch screen', () => {
+  test.use({ hasTouch: true });
+  const swipe = async (page, x0, y0, x1, y1) => {
+    const c = await page.context().newCDPSession(page);
+    await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+    for (let i = 1; i <= 5; i++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 5, y: y0 + (y1 - y0) * i / 5 }] });
+    await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+
+  test('swiping moves through rows and lists, and opens nothing', async ({ page }) => {
+    const box = await page.locator('.home .tile.country').first().boundingBox(), x = box.x + 60, y = box.y + 60;
+    await swipe(page, x + 200, y, x, y);                    // finger to the left: on to the next
+    await expect(focused(page)).toContainText('France');
+    await expect(screenTitle(page)).toHaveText(GREETING);
+    await swipe(page, 900, 500, 900, 700);                  // finger down: back up a row
+    await expect(page.locator('.home .row.categories .focused')).toBeVisible();
+    await page.locator('.tile.country', { hasText: 'Israel' }).tap();
+    await expect(screenTitle(page)).toHaveText('Israel');
+    await swipe(page, 500, 700, 500, 390);                  // 310 px: two channels down
+    await expect(focused(page)).toContainText('Gone TV');
+    await expect(page.locator('.screen.player')).toHaveCount(0);
+  });
+
+  test('a small slip of the finger is no swipe', async ({ page }) => {
+    await swipe(page, 700, 500, 660, 500);
+    await expect(focused(page)).toContainText('Israel');
+  });
+
+  test('a long swipe at the start of a row opens the menu and stops there', async ({ page }) => {
+    await swipe(page, 400, 500, 1300, 500);
+    await expect(page.locator('#menu.open')).toBeVisible();
+    await swipe(page, 900, 500, 600, 500);
+    await expect(page.locator('#menu.open')).toHaveCount(0);
+  });
+
+  test('tapping a logo in the channel bar switches to it', async ({ page }) => {
+    await watchLongList(page, 20, 10);
+    await page.locator('.screen.player').tap({ position: { x: 900, y: 300 } });
+    await page.locator('.player .stile', { hasText: 'Test 12' }).locator('.plate').tap();
+    await expect.poll(() => played(page)).toEqual([url(10), url(12)]);
+    await expect(page.locator('.player .strip')).toHaveCount(0);
+  });
+});
+
+test('the wheel moves through a long list, wherever the pointer rests', async ({ page }) => {
+  await page.evaluate(() => {
+    const ch = App.ctx.catalog.data.channels[0], il = App.ctx.catalog.byCountry.IL;
+    for (let i = 0; i < 30; i++) il.push(Object.assign({}, ch, { id: 'w' + i, n: 'Wheel ' + i }));
+    App.ctx.openList('country', 'IL');
+  });
+  await page.mouse.move(500, 400);
+  const at = () => page.locator('.screen:visible .grow.focused .num').textContent().then(Number);
+  const from = await at();
+  for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+  await expect.poll(at).toBe(from + 12);
+  await page.mouse.move(500, 420);                          // the pointer still works once it moves
+  await page.mouse.move(500, 200);
+  await expect.poll(at).toBeLessThan(from + 12);
+});
+
+for (const [w, h] of [[1920, 720], [1280, 480], [1024, 600], [1024, 560], [1920, 1080]]) {
+  test.describe(`a ${w}x${h} screen`, () => {
+    test.use({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+    test('the whole app fits, centred', async ({ page }) => {
+      const spot = (sel) => page.locator(sel).evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: innerWidth - r.right, bottom: innerHeight - r.bottom }; });
+      const body = await spot('body');
+      expect(Math.abs(body.left - body.right)).toBeLessThanOrEqual(1);
+      expect(body.left).toBeGreaterThanOrEqual(0);
+      expect((await spot('#menu')).bottom).toBeGreaterThanOrEqual(-1);
+      expect((await spot('#hints')).bottom).toBeGreaterThanOrEqual(-1);
+      if (w * 9 === h * 16) expect(await page.evaluate(() => innerWidth)).toBe(1920);   // an ordinary TV: untouched
+      await watchLongList(page, 20, 10);
+      await press(page, 'Enter');
+      await expect(page.locator('.player .strip')).toBeVisible();
+      await page.locator('.player .strip').evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)));   // it has slid in
+      expect((await spot('.player .strip')).bottom).toBeGreaterThanOrEqual(-1);
+      const resizes = await page.evaluate(() => new Promise((done) => {   // the page width has settled
+        let n = 0; addEventListener('resize', () => n++); setTimeout(() => done(n), 500);
+      }));
+      expect(resizes).toBe(0);
+    });
+  });
+}

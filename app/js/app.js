@@ -48,21 +48,67 @@
     UI.toast('Press Back again to exit');
   }
 
+  // A held button repeats faster than a TV can draw, and the presses pile up: the focus runs on after
+  // the button is let go. So: one step per frame. Holding Back goes back once, never out of the app.
+  var MOVES = { left: true, right: true, up: true, down: true, chup: true, chdown: true }, moved = false;
+  function tooFast(a) {
+    if (a === 'back') return true;
+    if (!MOVES[a]) return false;
+    if (moved) return true;
+    moved = true;
+    requestAnimationFrame(function () { moved = false; });
+    return false;
+  }
+
   function onKey(e) {
     var active = document.activeElement;
     var inInput = !!active && active.tagName === 'INPUT';
     var a = App.Keys.actionFor(e, inInput);
     if (!a) return;
+    if (e.repeat && tooFast(a)) { e.preventDefault(); return; }
     if (!top()) { // still starting: only "try again" and leaving make sense
       e.preventDefault();
       if (a === 'ok' && failed) start(); else if (a === 'back') exitApp();
       return;
     }
     e.preventDefault();
+    act(a);
+  }
+
+  function act(a) {
     if (menu.isOpen) { menu.onAction(a); return; }
     if (top().onAction(a)) return;
     if (a === 'left' && !top().fullscreen) { menu.open(top().section); return; }
     if (a === 'back') { if (stack.length > 1) pop(); else exitApp(); }
+  }
+
+  // Touch screens and pointer remotes: a swipe or the wheel is the arrow that moves the same way.
+  var SWIPE_MIN = 60, SWIPE_STEP = 150; // px: less is a tap; one more step for each
+  function watchPointer() {
+    var start = null, mouse = null;
+    document.addEventListener('touchstart', function (e) {
+      start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    });
+    // Without this some browsers count a swipe as a scroll of their own, and the next tap only "stops" it.
+    document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchend', function (e) {
+      if (!start || !top()) return;
+      var dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+      var far = Math.max(Math.abs(dx), Math.abs(dy)), wasOpen = menu.isOpen;
+      start = null;
+      if (far < SWIPE_MIN) return;
+      var a = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'right' : 'left') : (dy < 0 ? 'down' : 'up');
+      for (var n = Math.max(1, Math.floor(far / SWIPE_STEP)); n > 0 && menu.isOpen === wasOpen; n--) act(a);
+    });
+    document.addEventListener('wheel', function (e) {
+      var a = e.deltaY > 0 ? 'down' : 'up';
+      if (e.deltaY && top() && !tooFast(a)) act(a);
+    });
+    // Rows sliding under a resting pointer also count as "entering" a tile: don't let that take the focus.
+    document.addEventListener('mousemove', function (e) { mouse = { x: e.clientX, y: e.clientY }; }, true);
+    document.addEventListener('mouseenter', function (e) {
+      if (mouse && e.clientX === mouse.x && e.clientY === mouse.y) e.stopPropagation();
+    }, true);
   }
 
   function tvCountry() {
@@ -187,6 +233,7 @@
 
     App.Platform.registerKeys(window);
     document.addEventListener('keydown', onKey);
+    watchPointer();
     // Watching history and the diagnostics log are written a moment late (see Store): write them
     // now if the app is going away.
     function flush() { store.flush(); diag.flush(); }

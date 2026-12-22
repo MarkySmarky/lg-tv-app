@@ -26,6 +26,10 @@ test('wrapper forwards every Android key code platform.js maps', () => {
   assert.equal(have.length, codes.length, 'wrapper forwards codes platform.js does not map');
 });
 
+test('forwarded keys say when they are held down', () => {
+  assert.match(java, /defineProperty\(e,'repeat',\{value:" \+ \(e\.getRepeatCount\(\) > 0\) \+ "\}\)/);
+});
+
 test('container script parses, never uninstalls, and the image is pinned', async () => {
   const { execFileSync } = await import('node:child_process');
   const { IMAGE, SCRIPT, APP_ID } = await import('./container.mjs');

@@ -2,8 +2,11 @@
    Chromium 68 (webOS 5): no flexbox `gap`, `inset`, `aspect-ratio` or `backdrop-filter`.
    Animate only transform and opacity: the TV's GPU is slow at everything else. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* How everything that follows the focus moves: a fast start, a soft landing. */
+:root { --move: 160ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 html, body {
-  width: 1920px; height: 1080px; overflow: hidden;
+  touch-action: none;  /* swipes are ours (app.js), not the browser's to pan with */
+  min-width: 1920px; height: 1080px; overflow: hidden;
   /* The opening screen's light, held still behind every screen (moving it would slow scrolling). */
   background:
     radial-gradient(circle at 8% -10%, rgba(255, 194, 61, 0.16) 0%, rgba(255, 194, 61, 0) 40%),
@@ -14,6 +17,8 @@ html, body {
   font-family: "LG Smart UI", "Helvetica Neue", Arial, sans-serif;
   cursor: default;
 }
+
+body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wider screen (main.js) */
 
 /* The one <video> sits behind the (transparent) screens. */
 #video-layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; overflow: hidden; }
@@ -28,7 +33,7 @@ html, body {
   background: radial-gradient(ellipse at 50% 40%, #141c33 0%, #07090f 70%);
   transition: opacity 0.45s ease;
 }
-#splash.out { opacity: 0; }
+#splash.out { opacity: 0; pointer-events: none; }
 /* Soft coloured light drifting behind everything: big gradients moved by transform, no blur. */
 .splash-aura { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; opacity: 0.55; }
 .splash-aura.a1 { left: -300px; top: -420px; background: radial-gradient(circle, rgba(255, 194, 61, 0.35) 0%, rgba(255, 194, 61, 0) 65%); animation: drift1 14s ease-in-out infinite alternate; }
@@ -122,7 +127,7 @@ html, body {
 /* ---------- tiles ---------- */
 .tile {
   position: relative; border-radius: 18px; background: #171e30; overflow: hidden;
-  transition: transform 0.14s ease;
+  transition: transform var(--move);
 }
 .tile.focused {
   transform: scale(1.08); z-index: 2;
@@ -154,23 +159,23 @@ html, body {
 
 /* ---------- home rows ---------- */
 .rows { position: absolute; left: 0; top: 160px; width: 100%; height: 860px; overflow: hidden; }
-.rows-inner { transition: transform 0.2s ease; }
+.rows-inner { transition: transform var(--move); }
 .row { padding: 10px 90px 20px; }
 .row h2 { font-size: 30px; font-weight: 600; margin: 0 0 14px; color: #c9d1e3; }
-.track { white-space: nowrap; transition: transform 0.2s ease; padding: 16px 0; }
+.track { white-space: nowrap; transition: transform var(--move); padding: 16px 0; will-change: transform; }  /* kept drawn: 45 -> 55 frames a second on a 2020 TV */
 .track .tile { display: inline-flex; vertical-align: top; width: 300px; height: 250px; margin-right: 30px; white-space: normal; }
 .track .tile.channel, .track .tile.country { display: inline-block; }
 .row.top .track .tile { height: 140px; width: 420px; }
 
 /* ---------- grids ---------- */
 .vgrid { position: relative; overflow: hidden; margin-top: 20px; }
-.vgrid-inner { position: absolute; left: 0; top: 0; width: 100%; transition: transform 0.18s ease; }
+.vgrid-inner { position: absolute; left: 0; top: 0; width: 100%; transition: transform var(--move); }
 .vgrid .tile { height: 250px; margin-left: 12px; }
 .vgrid .empty { font-size: 32px; color: #9aa6c2; padding: 60px 12px; }
 
 .button {
   font-size: 26px; font-weight: 600; padding: 12px 28px; border-radius: 40px;
-  background: #1a2133; color: #c9d1e3; transition: transform 0.14s ease;
+  background: #1a2133; color: #c9d1e3; transition: transform var(--move);
 }
 .button.focused { background: #fff; color: #0b1020; transform: scale(1.06); }
 
@@ -205,7 +210,7 @@ html, body {
 .player .buttons { display: flex; margin-top: 46px; }
 .obtn {
   font-size: 30px; padding: 18px 38px; border-radius: 16px; background: #1a2133; color: #c9d1e3;
-  margin: 0 12px; transition: transform 0.14s ease;
+  margin: 0 12px; transition: transform var(--move);
 }
 .obtn.focused { background: #fff; color: #0b1020; font-weight: 800; transform: scale(1.06); }
 .player .buffer-badge { right: 60px; top: 60px; font-size: 28px; padding: 16px 30px 16px 20px; }
@@ -243,11 +248,14 @@ html, body {
 .menu-brand { display: flex; align-items: center; margin: 0 0 50px 8px; }
 /* The loader's icon, at rest: one slow signal ring and a gentle breath. */
 .menu-logo { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
-.menu-logo img { position: relative; width: 64px; height: 64px; border-radius: 16px; animation: breathe 4s ease-in-out infinite; }
+.menu-logo img { position: relative; width: 64px; height: 64px; border-radius: 16px; }
 .menu-wave {
   position: absolute; left: -6px; top: -6px; width: 76px; height: 76px; border-radius: 50%;
-  border: 2px solid rgba(255, 194, 61, 0.6); opacity: 0; animation: menuwave 4s ease-out infinite;
+  border: 2px solid rgba(255, 194, 61, 0.6); opacity: 0;
 }
+/* Only while the menu is open: an endless animation keeps the TV drawing behind everything else. */
+.menu.open .menu-logo img { animation: breathe 4s ease-in-out infinite; }
+.menu.open .menu-wave { animation: menuwave 4s ease-out infinite; }
 @keyframes menuwave { 0% { transform: scale(0.85); opacity: 0.7; } 100% { transform: scale(1.35); opacity: 0; } }
 @keyframes breathe { 50% { transform: scale(1.06); } }
 .menu-words { margin-left: 24px; opacity: 0; transition: opacity 0.15s ease; white-space: nowrap; }
@@ -284,7 +292,7 @@ html, body {
 /* Home, one quiet system: the UI stays neutral, colour comes only from logos and flags.
    Channel cards share one light surface (most channel logos are drawn for white). */
 .home .row h2 { font-size: 26px; font-weight: 600; letter-spacing: 0.3px; color: rgba(255, 255, 255, 0.72); margin-bottom: 4px; }
-.row.channels .track .tile.card { width: 320px; margin-right: 30px; background: transparent; overflow: visible; transition: transform 0.18s ease; }
+.row.channels .track .tile.card { width: 320px; margin-right: 30px; background: transparent; overflow: visible; transition: transform var(--move); }
 .row.channels .tile.card .art {
   height: 180px; border-radius: 14px; background: linear-gradient(160deg, #2c3344, #1b202c);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
@@ -302,7 +310,7 @@ html, body {
 }
 .row.channels .tile.card .where { padding: 3px 2px 0; font-size: 19px; color: rgba(255, 255, 255, 0.5); }
 .tile.card.focused { box-shadow: none; transform: scale(1.1); }
-.row.channels .tile.card.focused .art { box-shadow: 0 0 0 4px #0b0e14, 0 0 0 8px #fff, 0 22px 40px rgba(0, 0, 0, 0.55); }
+.row.channels .tile.card.focused .art { box-shadow: 0 0 0 4px #0b0e14, 0 0 0 8px #fff; }
 .tile.card.focused .name { color: #fff; font-weight: 600; }
 .tile.card .badge.fav {
   top: 10px; right: 10px; width: 34px; height: 34px; padding: 0; border-radius: 17px;
@@ -452,14 +460,10 @@ html, body {
 .scard .prog i { display: block; height: 100%; background: #ff3b4e; }
 
 .slist { height: 184px; padding-top: 16px; }
-.slist.go-left { animation: go-left 0.18s ease-out; }
-.slist.go-right { animation: go-right 0.18s ease-out; }
-@keyframes go-left { from { transform: translateX(-60px); } to { transform: none; } }
-@keyframes go-right { from { transform: translateX(60px); } to { transform: none; } }
 .stile { flex-shrink: 0; width: 192px; margin: 0 24px; }
 .stile .plate.splate { width: 192px; height: 108px; border-radius: 20px; }
 .stile .plate.has-logo { background: #d3d9e4; }
-.stile .plate .logo { max-width: 76%; max-height: 68%; }
+.player .stile .plate .logo { max-width: 76%; max-height: 68%; filter: none; }  /* these move */
 .stile .plate .initials { padding: 0 12px; font-size: 22px; line-height: 26px; text-align: center; }
 .stile .spinner { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-width: 4px; border-color: #9fb0d0; border-top-color: #ff3b4e; }
 /* the caption is wider than its card, so a long name fits */
