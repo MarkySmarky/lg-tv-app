@@ -205,13 +205,26 @@
     header.appendChild(UI.el('h1', null, ctx.catalog.titleFor(type, id, this.country)));
     this.count = UI.el('div', 'count');
     header.appendChild(this.count);
-    this.pinBtn = null;
-    if (type === 'country' || type === 'category') {
-      this.pinBtn = UI.el('div', 'button');
-      this.pinBtn.addEventListener('mouseenter', function () { self.focusHeader(); });
-      this.pinBtn.addEventListener('click', function () { self.togglePin(); });
-      header.appendChild(this.pinBtn);
+    this.buttons = [];  // [{ el, ok }], left to right
+    this.bi = 0;
+    function button(text, ok) {
+      var el = UI.el('div', 'button', text), i = self.buttons.length;
+      el.addEventListener('mouseenter', function () { self.focusHeader(i); });
+      el.addEventListener('click', ok);
+      self.buttons.push({ el: el, ok: ok });
+      return header.appendChild(el);
     }
+    // Narrow a country to a category, or a category to a country. A narrowed list has neither: Back changes it.
+    if (type === 'country' && ctx.catalog.categoriesIn(id).length) {
+      button('🗂 Categories', function () { self.panel.stopPreview(); ctx.openCategories(id); });
+    } else if (type === 'category' && !this.country && ctx.catalog.countriesIn(id).length) {
+      button('🌍 Countries', function () {
+        self.panel.stopPreview();
+        ctx.openCountries(function (c) { ctx.openList('category', id, c.code); }, id);
+      });
+    }
+    this.pinBtn = null;
+    if (type === 'country' || type === 'category') this.pinBtn = button('', function () { self.togglePin(); });
     this.el.appendChild(header);
     this.inHeader = false;
     this.resumed = false;
@@ -232,7 +245,7 @@
     this.el.appendChild(this.panel.el);
     this.renderPin();
     if (this.list.length) this.panel.focusFirst(Math.min(index, this.list.length - 1));
-    else if (this.pinBtn) this.focusHeader();
+    else if (this.pinBtn) this.focusHeader(0);
   };
 
   ChannelList.prototype.play = function (i) {
@@ -247,17 +260,19 @@
     this.pinBtn.textContent = this.ctx.store.isPinned(this.type, this.id) ? '📌 Unpin from Home' : '📌 Pin to Home';
   };
 
-  ChannelList.prototype.focusHeader = function () {
-    if (!this.pinBtn) return;
+  ChannelList.prototype.focusHeader = function (i) {
+    if (!this.buttons.length) return;
     this.inHeader = true;
     this.panel.blur();
-    this.pinBtn.classList.add('focused');
+    this.buttons[this.bi].el.classList.remove('focused');
+    this.bi = i;
+    this.buttons[i].el.classList.add('focused');
   };
 
   ChannelList.prototype.focusList = function () {
     if (!this.list.length) return;
     this.inHeader = false;
-    if (this.pinBtn) this.pinBtn.classList.remove('focused');
+    if (this.buttons.length) this.buttons[this.bi].el.classList.remove('focused');
     this.panel.refocus();
   };
 
@@ -275,7 +290,7 @@
       if (!this.resumed && !this.panel.previewing) this.panel.focusChanged();
     }
     this.resumed = false;
-    if (this.inHeader) this.focusHeader();
+    if (this.inHeader) this.focusHeader(this.bi);
     UI.hints([['OK', 'Full screen'], ['◀', 'Menu'], ['CH+/CH−', 'Page'], ['', 'Favorite', 'yellow'], ['Back', 'Back']]);
   };
 
@@ -287,12 +302,14 @@
 
   ChannelList.prototype.onAction = function (a) {
     if (this.inHeader) {
-      if (a === 'ok') { this.togglePin(); return true; }
+      if (a === 'ok') { this.buttons[this.bi].ok(); return true; }
       if (a === 'down') { this.focusList(); return true; }
+      if (a === 'left' && this.bi > 0) { this.focusHeader(this.bi - 1); return true; }
+      if (a === 'right' && this.bi < this.buttons.length - 1) this.focusHeader(this.bi + 1);
       return a === 'right' || a === 'up' || a === 'fav';
     }
     if (a === 'up' || a === 'down') {
-      if (!this.panel.move(a) && a === 'up') this.focusHeader();
+      if (!this.panel.move(a) && a === 'up') this.focusHeader(0);
       return true;
     }
     if (a === 'right') return true;

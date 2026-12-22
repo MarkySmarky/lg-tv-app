@@ -177,8 +177,8 @@
         push(new S.Player(ctx, list, i, onReturn));
       },
       openList: function (type, id, country) { push(new S.ChannelList(ctx, type, id, country)); },
-      openCountries: function (onPick) { push(new S.Countries(ctx, onPick)); },
-      openCategories: function () { push(new S.Categories(ctx)); },
+      openCountries: function (onPick, category) { push(new S.Countries(ctx, onPick, category)); },
+      openCategories: function (country) { push(new S.Categories(ctx, country)); },
       goSection: function (name) { goSection(name); },
       back: function () { if (stack.length > 1) pop(); },
       openSearch: function () { push(new S.Search(ctx)); },

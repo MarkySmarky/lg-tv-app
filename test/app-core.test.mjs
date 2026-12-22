@@ -154,6 +154,16 @@ test('categories narrowed to one country', () => {
   assert.equal(cat.titleFor('category', 'news'), 'News');
 });
 
+test('countries narrowed to one category', () => {
+  const cat = new App.Catalog(data, new App.Store(memoryStorage()));
+  assert.equal(cat.countriesIn(null), data.countries);
+  same(cat.countriesIn('news').map((c) => [c.code, c.count]), [['IL', 2], ['US', 1]]);
+  same(cat.countriesIn('nope'), []);
+  const s = cat.countrySections('US', 'news');
+  same(s.mine.map((c) => [c.code, c.count]), [['US', 1]]);
+  same(s.az.map((c) => c.code), ['IL', 'US']);
+});
+
 test('category lists put the local country first, the rest A-Z', () => {
   const cat = new App.Catalog(data, new App.Store(memoryStorage()));
   cat.local = 'IL';

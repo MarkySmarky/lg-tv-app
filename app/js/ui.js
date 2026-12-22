@@ -241,7 +241,7 @@
         t.addEventListener('mouseenter', function () { self.setIndex(idx); });
         t.addEventListener('click', function () { self.setIndex(idx); o.ok(o.items[idx], idx); });
       })(i);
-      if (i === this.index) t.classList.add('focused');
+      if (i === this.index && !this.blurred) t.classList.add('focused');
       this.inner.appendChild(t);
       this.live[i] = t;
     }
@@ -255,6 +255,7 @@
     if (i < 0 || i >= this.o.items.length) return;
     if (this.live[this.index]) this.live[this.index].classList.remove('focused');
     this.index = i;
+    this.blurred = false;
     var rowH = this.rowH(), rowTop = Math.floor(i / this.o.cols) * rowH;
     if (rowTop < this.top) this.top = rowTop;
     else if (rowTop + rowH + PAD * 2 > this.top + this.o.height) this.top = rowTop + rowH + PAD * 2 - this.o.height;
@@ -264,6 +265,7 @@
   };
 
   VirtualGrid.prototype.blur = function () {
+    this.blurred = true;  // focus is elsewhere on the screen: redrawn tiles stay plain
     if (this.live[this.index]) this.live[this.index].classList.remove('focused');
   };
   VirtualGrid.prototype.refocus = function () { this.setIndex(this.index < 0 ? 0 : this.index); };
@@ -283,7 +285,6 @@
     for (var k in this.live) this.inner.removeChild(this.live[k]);
     this.live = {};
     this.render();
-    if (this.live[this.index]) this.live[this.index].classList.add('focused');
   };
 
   // Re-render a tile in place (e.g. after favoriting) without moving focus.
@@ -292,7 +293,6 @@
     this.inner.removeChild(this.live[i]);
     delete this.live[i];
     this.render();
-    if (i === this.index && this.live[i]) this.live[i].classList.add('focused');
   };
 
   // ---------- toast + hint bar ----------
