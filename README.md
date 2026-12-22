@@ -1,24 +1,25 @@
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Live TV: thousands of live channels from around the world, as a real app on your smart TV (LG webOS, Samsung Tizen)" width="100%">
+  <img src="docs/screenshots/hero.png" alt="Live TV: thousands of live channels from around the world, as a real app on your smart TV (LG webOS, Samsung Tizen, Android TV)" width="100%">
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="LG webOS 5+" src="https://img.shields.io/badge/LG-webOS%205%2B-a50034.svg">
   <img alt="Samsung Tizen 4+" src="https://img.shields.io/badge/Samsung-Tizen%204%2B-1428a0.svg">
+  <img alt="Android 7+ (experimental)" src="https://img.shields.io/badge/Android-7%2B%20(experimental)-3ddc84.svg">
   <a href="https://github.com/iptv-org/iptv"><img alt="Channels: iptv-org" src="https://img.shields.io/badge/channels-iptv--org-ffb020.svg"></a>
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-success.svg">
 </p>
 
 Live TV turns the community-maintained [iptv-org](https://github.com/iptv-org/iptv) channel list into a
-TV app you install on your own TV, so you don't have to use the TV's web browser. Pick a country or a
+TV app you install on your own TV (LG, Samsung, Android TV, Google TV, Fire TV) or Android car head unit, so you don't have to use the TV's web browser. Pick a country or a
 category, rest on a channel to preview it, press OK for full screen, and use CH+/CH- to zap. It has no
 account, no ads and no tracking. It is plain JavaScript that runs on TV engines as old as 2018.
 
 ## Features
 
 - **About 10,000 channels**, grouped by country (round flags) and category (News, Kids, Movies, Music…).
-- **Remote-first:** arrows, OK, Back, CH+/CH- and the coloured buttons. The LG Magic Remote pointer works too.
+- **Remote-first:** arrows, OK, Back, CH+/CH- and the coloured buttons. The LG Magic Remote pointer works too; on a Fire TV remote, ⏩/⏪ change channel and Menu favorites.
 - **Instant preview:** rest on a channel in a list and it starts playing, with sound, beside the list.
 - **Copes with unreliable streams:** it tries each channel's other sources, recovers from stalls without
   re-tuning, and says clearly when a channel is off-air, with *Next channel*, *Try again* and *Back*.
@@ -76,8 +77,8 @@ same network as the TV:
 ```sh
 git clone https://github.com/MarkySmarky/live-tv.git && cd live-tv && npm install
 npm run tv -- find                          # lists the TVs on your network
-npm run tv -- doctor <lg|samsung> --tv <ip> # what's missing, and who fixes it
-npm run tv -- install <lg|samsung> --tv <ip>
+npm run tv -- doctor <lg|samsung|android> --tv <ip> # what's missing, and who fixes it
+npm run tv -- install <lg|samsung|android> --tv <ip>
 ```
 
 `doctor` walks you through the TV side. In short:
@@ -121,6 +122,23 @@ Docker Desktop or [Colima](https://github.com/abiosoft/colima) (`brew install co
 Developer Mode only accepts the computer at the Host PC IP. If your router gives the computer a new
 address, `doctor` says so; update it on the TV, or reserve the address in the router.
 
+### Android (Android TV, Google TV, Fire TV, car head units)
+
+The quickest way needs no computer: see [Install on Android](#install-on-android). From a computer:
+
+1. Turn on debugging. Android TV / Google TV: Settings → Device Preferences → About → press OK on
+   **Build** 7 times, then Developer options → **Network debugging** (or USB debugging). Fire TV:
+   Settings → My Fire TV → Developer options → **ADB debugging**. Head unit: Settings → About → tap
+   **Build number** 7 times, then Developer options → Wireless/ADB debugging.
+   - Only *Wireless debugging* (newer Google TV)? Open it, choose **Pair device with pairing code**, and
+     add `--port <port> --pair-port <pairing port> --passphrase <code>` to the command below.
+2. `npm run tv -- install android --tv <ip> --apk latest` pushes the ready APK with `adb`
+   (`brew install android-platform-tools`). The TV asks once to allow this computer: choose **Allow**
+   (tick *Always allow*) and run the command again.
+3. Or build it yourself: the same command without `--apk latest`. That needs Docker or Colima (about
+   2 GB the first time) and signs the app with a key of your own in `~/.livetv/android/`. **Keep that
+   folder**, and stick to one kind per device: Android only updates an app signed with the same key.
+
 ## Using it
 
 <p align="center">
@@ -159,7 +177,7 @@ npm run catalog     # build app/data/catalog.json from iptv-org (not committed) 
 npm run tv -- find | doctor | install | remote   # see "Install it on your TV"
 ```
 
-To debug on the TV: **LG** `npx ares-inspect -d tv -a com.family.livetv --open`.
+To debug on the TV: **LG** `npx ares-inspect -d tv -a com.family.livetv --open`. **Android** `adb logcat` shows the app's console.
 
 
 ### How it fits together
@@ -179,7 +197,7 @@ More diagrams (channel data, app layers, install flow): [docs/architecture.md](d
 | `platforms/<brand>/` | Everything brand-specific: remote keys and exit (`platform.js`), the app manifest (`files/`), finding and installing on that TV (`installer.mjs`). Contract: [platforms/README.md](platforms/README.md). |
 | `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
 | `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.6 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
-| `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). |
+| `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). `android-apk`: on every merge, builds and signs the Android APK (without a channel list) and replaces it in the *Latest build* release. |
 
 ### Adding a TV brand
 
@@ -205,7 +223,7 @@ own servers. The availability, legality and content of those streams are the res
 stations that publish them. A stream removed from iptv-org (for example after a takedown request to
 [iptv-org](https://github.com/iptv-org/iptv#legal)) disappears from every TV at its next refresh.
 Some streams only work in their own country. This project is not affiliated with LG Electronics,
-Samsung Electronics or iptv-org. Channel names and logos belong to their owners. Use it where
+Samsung Electronics, Google, Amazon or iptv-org. Channel names and logos belong to their owners. Use it where
 watching these streams is allowed.
 
 ## License
