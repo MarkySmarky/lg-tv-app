@@ -125,3 +125,9 @@ test('install --package-only needs no --tv', async () => {
   assert.equal(await runVerb(['install', 'fake', '--package-only', '--skip-catalog', '--json'], s.deps), 0);
   assert.deepEqual(s.calls.map((c) => c[0]), ['build', 'install']);
 });
+
+test('install --package-only with --apk is rejected', async () => {
+  const s = setup({ checks: [ok('x')] });
+  assert.equal(await runVerb(['install', 'fake', '--package-only', '--apk', 'x.apk', '--json'], s.deps), 1);
+  assert.match(s.json().error, /--package-only builds the APK; --apk installs one: use one of them/);
+});

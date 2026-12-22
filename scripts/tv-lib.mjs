@@ -76,6 +76,7 @@ export async function runVerb(argv, deps) {
       return finish(0, { ok: true, tvs });
     }
     if (!['doctor', 'install', 'remote'].includes(verb) || !brand) throw new Error(USAGE);
+    if (opts.packageOnly && opts.apk) throw new Error('--package-only builds the APK; --apk installs one: use one of them');
     const inst = await deps.loadInstaller(brand);
     if (!opts.tv && brand !== 'lg' && !opts.packageOnly) throw new Error(`--tv <ip> is required (find it with: npm run tv -- find)`);
     const ctx = {

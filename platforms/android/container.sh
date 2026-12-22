@@ -30,7 +30,6 @@ if [ -z "${INSTALL_ONLY:-}" ]; then
   echo "==> Building the APK" >&2
   W=/tmp/apk && rm -rf "$W" && mkdir -p "$W/res/drawable" "$W/gen" "$W/classes" "$W/dex"
   cp /app/banner.png /app/icon.png "$W/res/drawable/"
-  [ ! -e /app/data ] || { echo "dist/android contains data/ (the channel list); build without it" >&2; exit 1; }
   cp -R /app "$W/assets" && rm -f "$W/assets/AndroidManifest.xml" "$W/assets/banner.png" "$W/assets/icon.png"
   cd "$W"
   "$B/aapt2" compile --dir res -o res.zip

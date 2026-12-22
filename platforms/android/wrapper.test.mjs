@@ -46,3 +46,10 @@ test('container script refuses to make a new key when keystore.pwd is lost', asy
   assert.match(r.stderr, /restore keystore\.pwd/);
   assert.deepEqual(readdirSync(st), ['release.keystore']);
 });
+
+test('container script packs the channel-list snapshot of a local install (only the CI APK stays clean)', () => {
+  const sh = readFileSync(new URL('./container.sh', import.meta.url), 'utf8');
+  assert.doesNotMatch(sh, /\/app\/data/);
+  const wf = readFileSync(new URL('../../.github/workflows/android-apk.yml', import.meta.url), 'utf8');
+  assert.match(wf, /dist\/android\/data/);
+});
