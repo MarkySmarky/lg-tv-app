@@ -149,7 +149,7 @@
     this.options = [null];
     sections.mine.concat(sections.az).forEach(function (c) {
       // Countries whose channels have no categories would only show an empty grid: leave them out.
-      if (!seen[c.code] && cat.categoriesIn(c.code).length) { seen[c.code] = true; self.options.push(c.code); }
+      if (!seen[c.code] && (cat.byCountry[c.code] || []).some(function (ch) { return ch.k.some(function (k) { return cat.categoryById[k]; }); })) { seen[c.code] = true; self.options.push(c.code); }
     });
     this.oi = Math.max(0, this.options.indexOf(country || ctx.localCountry));
     this.inPicker = false;

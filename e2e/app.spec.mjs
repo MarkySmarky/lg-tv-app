@@ -902,3 +902,34 @@ test('programme cards wait until the focus rests; opening the bar shows them at 
   await page.waitForTimeout(500);
   expect(await asked()).toEqual(['Kan11.il', 'Now14.il']);
 });
+
+test('nothing animates on a resting Home or guide', async ({ page }) => {
+  const moving = () => page.evaluate(() => document.getAnimations().map((a) => a.animationName || a.transitionProperty));
+  await expect.poll(moving).toEqual([]);
+  await press(page, 'Enter');                               // Israel: Kan 11 previews
+  await expect(page.locator('.screen:visible .pstate')).toHaveClass(/playing/);
+  await expect.poll(moving).toEqual([]);
+  await press(page, 'ArrowLeft');                           // the open menu may move
+  await expect(page.locator('#menu.open')).toBeVisible();
+  expect(await moving()).toContain('breathe');
+});
+
+test('all focus movement shares one timing; the focused Home card has no blurred shadow', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.store.addRecent('kan.il'); App.ctx.openCountries(); App.ctx.back(); });
+  const timing = (sel) => page.locator(sel).first().evaluate((el) => { const s = getComputedStyle(el); return s.transitionDuration + ' ' + s.transitionTimingFunction; });
+  for (const sel of ['.rows-inner', '.track', '.tile.country', '.tile.card']) expect(await timing('.home ' + sel), sel).toBe('0.16s cubic-bezier(0.2, 0.8, 0.2, 1)');
+  await press(page, 'ArrowUp', 'ArrowUp');                  // Continue watching
+  await expect(page.locator('.home .track').first()).toHaveCSS('will-change', 'transform');   // drawn once, then only moved
+  const blurs = await page.locator('.home .tile.card.focused .art').evaluate((el) => getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/).map((s) => s.match(/(-?\d+)px/g)[2]));
+  expect(blurs.every((b) => b === '0px')).toBe(true);
+});
+
+test('opening Categories does not count every category of every country', async ({ page }) => {
+  expect(await page.evaluate(() => {
+    let n = 0; const count = App.Catalog.prototype.categoriesIn;
+    App.Catalog.prototype.categoriesIn = function () { n++; return count.apply(this, arguments); };
+    App.ctx.openCategories();
+    return n;
+  })).toBe(1);                                              // the country on screen
+  await expect(page.locator('.screen:visible .picker')).toContainText('Israel');
+});

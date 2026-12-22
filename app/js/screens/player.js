@@ -169,7 +169,7 @@
     this.drawStrip();
     this.drawCards();
     if (d && st.list.animate) {                // slide the row the way the focus went
-      st.list.animate([{ transform: 'translateX(' + (d > 0 ? 60 : -60) + 'px)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+      st.list.animate([{ transform: 'translateX(' + (d > 0 ? 60 : -60) + 'px)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     }
     clearTimeout(this.stripTimer);
     this.stripTimer = setTimeout(function () { self.closeStrip(); }, STRIP_MS);
