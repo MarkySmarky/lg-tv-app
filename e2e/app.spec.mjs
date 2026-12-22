@@ -156,7 +156,7 @@ test('favorite a channel with Yellow; it appears on Home and survives a restart'
 test('pin a country from its page; Home gets a row for it', async ({ page }) => {
   await press(page, 'ArrowRight', 'Enter');                // France
   await expect(screenTitle(page)).toHaveText('France');
-  await press(page, 'ArrowUp');
+  await press(page, 'ArrowUp', 'ArrowRight');              // past the Categories button
   await expect(page.locator('.button.focused')).toContainText('Pin to Home');
   await press(page, 'Enter');
   await expect(page.locator('.button.focused')).toContainText('Unpin from Home');
@@ -478,6 +478,50 @@ test('Categories: the country picker narrows categories and their channels', asy
   await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // News in France
   await expect(screenTitle(page)).toHaveText('News · France');
   await expect(page.locator('.screen:visible .grow .name')).toHaveText(['France 24', 'Stall TV']);
+});
+
+const videoSrc = (page) => page.evaluate(() => document.getElementById('video').getAttribute('src'));
+
+test('a category list can be narrowed to a country', async ({ page }) => {
+  await press(page, 'ArrowUp', 'ArrowRight', 'Enter');     // Categories -> News
+  await expect.poll(() => videoSrc(page), { timeout: 3000 }).toBeTruthy();   // previewing
+  await press(page, 'ArrowUp');
+  await expect(page.locator('.button.focused')).toContainText('Countries');
+  await press(page, 'Enter');
+  await expect(screenTitle(page)).toHaveText('News by country');
+  await expect.poll(() => videoSrc(page)).toBeFalsy();     // no sound from the list underneath
+  await expect(page.locator('.screen:visible .cgrid .tile .name')).toHaveText(['France', 'Israel']);
+  await expect(page.locator('.screen:visible .cgrid .tile .sub')).toHaveText(['2 channels', '2 channels']);
+  await press(page, 'ArrowDown', 'Enter');                 // Yours (Israel) -> France
+  await expect(screenTitle(page)).toHaveText('News · France');
+  await expect(page.locator('.screen:visible .header .button')).toHaveCount(1);   // Pin only: Back changes country
+  await press(page, 'Escape', 'Escape');
+  await expect(screenTitle(page)).toHaveText('News');
+});
+
+test('a country list can be narrowed to a category', async ({ page }) => {
+  await press(page, 'ArrowRight', 'Enter', 'ArrowUp');     // France
+  await expect(page.locator('.button.focused')).toContainText('Categories');
+  await press(page, 'ArrowRight', 'ArrowLeft', 'Enter');
+  await expect(screenTitle(page)).toHaveText('Categories');
+  await expect(page.locator('.screen:visible .picker')).toContainText('France');
+  await press(page, 'ArrowRight', 'Enter');
+  await expect(screenTitle(page)).toHaveText('News · France');
+  await press(page, 'Escape', 'Escape');
+  await expect(screenTitle(page)).toHaveText('France');
+});
+
+test('a channel going off-air while a header button is focused does not light its row up', async ({ page }) => {
+  await press(page, 'Enter', 'ArrowDown', 'ArrowDown');    // Israel -> Gone TV
+  await page.locator('.screen:visible .header .button').first().hover();
+  await expect(page.locator('.screen:visible .grow .badge.off')).toBeVisible();
+  await expect(focused(page)).toHaveText(['🗂 Categories']);
+});
+
+test('a country without categories has no Categories button', async ({ page }) => {
+  await page.locator('.tile.country', { hasText: 'Brazil' }).click();
+  await expect(screenTitle(page)).toHaveText('Brazil');
+  await expect(page.locator('.screen:visible .header .button')).toHaveText(['📌 Pin to Home']);
 });
 
 test('search shows the preview only while the results are focused', async ({ page }) => {
