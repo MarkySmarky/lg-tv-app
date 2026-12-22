@@ -151,7 +151,7 @@ const realNet = {
   },
   // Save a URL to a file (fetch follows redirects, e.g. GitHub release downloads); throws unless 200.
   async download(url, file) {
-    const r = await fetch(url);
+    const r = await fetch(url, { signal: AbortSignal.timeout(120000) });
     if (r.status !== 200) throw new Error(`Download failed (${r.status}): ${url}`);
     writeFileSync(file, Buffer.from(await r.arrayBuffer()));
   },

@@ -167,3 +167,20 @@ test('install --apk missing file: error names the path', async () => {
   const w = world({ opts: { apk: '/nope/missing.apk' } });
   await assert.rejects(install(w.ctx), /\/nope\/missing\.apk/);
 });
+
+test('install: pairing failed → ask the person for a new code', async () => {
+  const w = world({ runCode: 4, stderr: 'Pairing failed: check the pairing code and port on the TV\nPAIRING_FAILED\n', opts: { pairPort: '37000', passphrase: CODE } });
+  await assert.rejects(install(w.ctx), (e) => e.who === 'human' && /^Pairing failed\. On the TV, open Wireless debugging/.test(e.message));
+});
+
+test('checks: --pair-port without the code → ask for it, before any install', async () => {
+  const w = world({ adb: false, eureka: true, opts: { pairPort: '37000' } });
+  const f = failed(await checks(w.ctx));
+  assert.equal(f.id, 'developer-options');
+  assert.equal(f.who, 'human');
+  assert.match(f.fix, /--passphrase/);
+});
+
+test('detect keeps the contract signature (ip, net)', () => {
+  assert.equal(detect.length, 2);
+});

@@ -52,7 +52,7 @@ S="$TV:$PORT"
 if [ -n "${PAIR_PORT:-}" ]; then
   [ -n "${CODE:-}" ] || { echo "PAIR_PORT is set but the pairing code (CODE) is empty" >&2; exit 1; }
   echo "==> Pairing with $TV" >&2
-  adb pair "$TV:$PAIR_PORT" "$CODE" >/dev/null 2>&1 || { echo "Pairing failed: check the pairing code and port on the TV" >&2; exit 1; }
+  adb pair "$TV:$PAIR_PORT" "$CODE" >/dev/null 2>&1 || { echo "Pairing failed: check the pairing code and port on the TV" >&2; echo PAIRING_FAILED >&2; exit 4; }
 fi
 echo "==> Installing on $S" >&2
 adb connect "$S" >/dev/null 2>&1 || true

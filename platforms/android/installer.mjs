@@ -12,9 +12,8 @@ const LATEST = 'https://github.com/MarkySmarky/live-tv/releases/download/latest/
 const check = (id, ok, detail, fix = '', who = 'agent') => ({ id, ok, detail, fix, who });
 const adbPort = (opts) => Number(opts && opts.port) || 5555;
 
-// opts (optional, not part of the contract): --port when the TV's adb listens elsewhere.
-export async function detect(ip, net, opts) {
-  const adb = await net.tcpOpen(ip, adbPort(opts));
+export async function detect(ip, net) {
+  const adb = await net.tcpOpen(ip, 5555);
   let cast = null;
   const r = await net.http(`http://${ip}:8008/setup/eureka_info`);
   if (r.status === 200) { try { cast = JSON.parse(r.body); } catch (e) { cast = null; } }
@@ -46,13 +45,20 @@ export async function checks(ctx) {
     : check('amd64', false, 'The container tool cannot run Intel (amd64) images; the Android build tools need that.',
       'colima stop && colima start --vm-type vz --vz-rosetta   (Docker Desktop: Settings → General → Use Rosetta)'))) return list;
 
-  const info = await detect(tv, net, opts);
-  if (!add(info || opts.pairPort
+  const info = await detect(tv, net);
+  const adbOpen = info && adbPort(opts) === 5555 ? info.notes.adbPort : await net.tcpOpen(tv, adbPort(opts));
+  if (!add(info || adbOpen || opts.pairPort
     ? check('tv-reachable', true, info ? `${info.name || 'Android device'}${info.model ? ` (${info.model})` : ''} at ${tv}` : `pairing with ${tv}`)
     : check('tv-reachable', false, `No Android device answers at ${tv}.`,
       'Turn the TV on and make sure it is on the same network as this computer. (npm run tv -- find lists the TVs it can see.)', 'human'))) return list;
 
-  if (!add((info && info.notes.adbPort) || opts.pairPort
+  if (opts.pairPort && !opts.passphrase) {
+    add(check('developer-options', false, 'A pairing port was given without the pairing code.',
+      'On the TV, in Wireless debugging → Pair device with pairing code, read out the code; then the agent runs the install again ' +
+      'with --passphrase <code>.', 'human'));
+    return list;
+  }
+  if (!add(adbOpen || opts.pairPort
     ? check('developer-options', true, 'network debugging is on')
     : check('developer-options', false, 'Network debugging is off on the TV.',
       'On the TV: Settings → Device Preferences → About, then press OK on Build 7 times. Back in Device Preferences, open ' +
@@ -98,6 +104,11 @@ export async function install(ctx) {
   const r = await run('docker', ['run', '--rm', '--platform', 'linux/amd64', ...mounts, ...env, IMAGE, 'bash', '/livetv/container.sh'], { env: secret });
   if (r.code === 3 || /UNAUTHORIZED/.test(r.stderr)) {
     const e = new Error("On the TV, choose Allow on the 'Allow debugging?' prompt (tick Always allow), then run this again.");
+    e.who = 'human';
+    throw e;
+  }
+  if (r.code === 4 || /PAIRING_FAILED/.test(r.stderr)) {
+    const e = new Error('Pairing failed. On the TV, open Wireless debugging → Pair device with pairing code again (codes expire), then run this again with the new IP:port, pairing port and code.');
     e.who = 'human';
     throw e;
   }
