@@ -24,13 +24,6 @@
     if (hour >= 19 && hour <= 21) return 'evening';
     return 'night';
   }
-  function quality(height) {
-    if (!height) return '';
-    if (height >= 2160) return '4K';
-    if (height >= 1080) return 'HD 1080p';
-    if (height >= 720) return 'HD 720p';
-    return 'SD';
-  }
   function categoryIcon(id) { return ICONS[id] || '📺'; }
   // "1 channel", "3 channels", "9,993 channels".
   function channels(n) { return n.toLocaleString('en') + (n === 1 ? ' channel' : ' channels'); }
@@ -61,6 +54,6 @@
     return h12 ? ((h + 11) % 12 + 1) + ':' + m + (h < 12 ? ' AM' : ' PM') : ('0' + h).slice(-2) + ':' + m;
   }
 
-  App.Format = { clock: clock, greeting: greeting, dayPart: dayPart, quality: quality, categoryIcon: categoryIcon, channels: channels,
+  App.Format = { clock: clock, greeting: greeting, dayPart: dayPart, categoryIcon: categoryIcon, channels: channels,
     offAir: offAir, offAirShort: offAirShort };
 })(window.App = window.App || {});

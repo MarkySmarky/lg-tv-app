@@ -156,10 +156,9 @@ The quickest way needs no computer: see [Install on Android](#install-on-android
 | **Yellow** | Favorite a channel, or pin a country or category to Home. |
 | **Blue** on Home | Edit the focused row: **▲/▼** move it, **Yellow** hides it (a pinned row is unpinned), **OK** or **Back** finishes. Settings → *Reset home rows* brings hidden rows back. |
 | **CH+ / CH-** while watching | Next or previous channel. |
-| **▲ / ▼** or **◀ Left** while watching | Show the channel list over the picture; ▲/▼ pick, **OK** plays. |
+| **Arrows** or **OK** while watching | Show the channel bar: logos along the bottom, with what's on now and next where there's a guide. **◀/▶** pick, **OK** plays. |
 | **Number buttons** while watching | Go to that channel number (1 then 1 = channel 11). |
 | **Blue** while watching | Back to the channel you watched before. |
-| **OK** while watching | Show what's on. |
 | **CH+ / CH-** in a list | Page up or down. On Countries, jump to the next or previous letter. |
 | **Back** | Go back. Press it twice on Home to exit. |
 

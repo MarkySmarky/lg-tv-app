@@ -23,13 +23,13 @@
       '&since=' + stamp(from) + '&till=' + stamp(from + 18 * HOUR) + '&lang=HEB&platform=BROWSER';
   }
 
-  // { now, next, progress 0..1 } or null when nothing is on air in the list.
+  // { now, next, progress 0..1, list, at: now's place in list } or null when nothing is on air in the list.
   function nowNext(list, now) {
     if (!Array.isArray(list)) return null;
     for (var i = 0; i < list.length; i++) {
       var p = list[i], a = Date.parse(p.since), b = Date.parse(p.till);
       if (a <= now && now < b && p.title) {
-        return { now: p, next: list[i + 1] || null, progress: (now - a) / (b - a) };
+        return { now: p, next: list[i + 1] || null, progress: (now - a) / (b - a), list: list, at: i };
       }
     }
     return null;
@@ -49,7 +49,14 @@
       .catch(function () { cb(null); });
   }
 
+  // The programme's artwork, scaled by the guide's image server; null when it has none.
+  function picture(p, w, h) {
+    var wide = p.images && p.images['16x9'], url = wide && wide[0] && wide[0].templateUrl;
+    if (!/^\/\//.test(url || '')) return null;
+    return 'https:' + url.replace(/\{width:\d+\}/, w).replace(/\{height:\d+\}/, h);
+  }
+
   function clock(iso) { return App.Format.clock(new Date(iso), App.Epg.h12); } // h12: the Settings choice
 
-  App.Epg = { clock: clock, ids: FREETV, guideUrl: guideUrl, nowNext: nowNext, lookup: lookup };
+  App.Epg = { clock: clock, ids: FREETV, guideUrl: guideUrl, nowNext: nowNext, picture: picture, lookup: lookup };
 })(window.App = window.App || {});
