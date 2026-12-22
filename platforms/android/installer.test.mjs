@@ -13,10 +13,18 @@ const TV = '192.0.2.10', CODE = '482913';
 const EUREKA = readFileSync(new URL('./fixtures/eureka_info.json', import.meta.url), 'utf8');
 const LATEST = 'https://github.com/MarkySmarky/live-tv/releases/download/latest/LiveTV.apk';
 
-function world({ docker = true, daemon = true, amd64 = true, adb = true, eureka = false, runCode = 0, stderr = '', opts = {} } = {}) {
+function world({ docker = true, daemon = true, amd64 = true, adb = true, eureka = false, runCode = 0, stderr = '', opts = {},
+  hostAdb = true, adbState = 'device', pairOk = true, installErr = '' } = {}) {
   const ran = [], logs = [], downloads = [];
   const run = async (cmd, args = [], o = {}) => {
     ran.push({ cmd, args, opts: o });
+    if (cmd === 'adb') {
+      if (!hostAdb) return { code: 127, stdout: '', stderr: '' };
+      if (args[0] === 'pair') return pairOk ? { code: 0, stdout: 'Successfully paired', stderr: '' } : { code: 1, stdout: 'Failed: Wrong password or connection was dropped.', stderr: '' };
+      if (args[2] === 'get-state') return adbState === 'device' ? { code: 0, stdout: 'device\n', stderr: '' } : { code: 1, stdout: '', stderr: `error: device ${adbState}` };
+      if (args[2] === 'install' && installErr) return { code: 1, stdout: '', stderr: installErr };
+      return { code: 0, stdout: '', stderr: '' };
+    }
     if (cmd === 'docker' && args[0] === '--version') return { code: docker ? 0 : 127, stdout: '', stderr: '' };
     if (cmd === 'docker' && args[0] === 'info') return { code: daemon ? 0 : 1, stdout: '', stderr: '' };
     if (cmd === 'docker' && args.includes('uname')) return { code: amd64 ? 0 : 1, stdout: amd64 ? 'x86_64\n' : '', stderr: '' };
@@ -143,29 +151,72 @@ test('install: packageOnly → PACKAGE_ONLY, no TV', async () => {
   assert.ok(!r.args.some((x) => x.startsWith('TV=')));
 });
 
-test('install --apk <file>: copied into stateDir, INSTALL_ONLY, no build', async () => {
-  const w = world();
+const adbCalls = (w) => w.ran.filter((r) => r.cmd === 'adb').map((r) => r.args.join(' '));
+
+test('install --apk <file>: plain adb on this computer, no docker, no build', async () => {
   const f = join(mkdtempSync(join(tmpdir(), 'apk-')), 'x.apk');
   writeFileSync(f, 'MYAPK');
-  w.ctx.opts.apk = f;
+  const w = world({ opts: { apk: f } });
   await install(w.ctx);
-  assert.equal(readFileSync(join(w.ctx.stateDir, 'LiveTV.apk'), 'utf8'), 'MYAPK');
-  const r = dockerRun(w);
-  assert.ok(r.args.includes('INSTALL_ONLY=1'));
-  assert.ok(!r.args.some((x) => x.startsWith('VERSION_CODE=')));
+  const apk = join(w.ctx.stateDir, 'LiveTV.apk');
+  assert.equal(readFileSync(apk, 'utf8'), 'MYAPK');
+  assert.equal(w.ran.some((r) => r.cmd === 'docker'), false);
+  assert.deepEqual(adbCalls(w), [`connect ${TV}:5555`, `-s ${TV}:5555 get-state`, `-s ${TV}:5555 install -r ${apk}`,
+    `-s ${TV}:5555 shell am start -n com.family.livetv/.MainActivity`]);
   assert.ok(!existsSync(join(w.ctx.distDir, 'banner.png')));
 });
 
-test('install --apk latest: downloads the CI build', async () => {
+test('install --apk latest: downloads the CI build, then plain adb', async () => {
   const w = world({ opts: { apk: 'latest' } });
   await install(w.ctx);
   assert.deepEqual(w.downloads, [LATEST]);
-  assert.ok(dockerRun(w).args.includes('INSTALL_ONLY=1'));
+  assert.ok(adbCalls(w).some((c) => c.includes('install -r')));
 });
 
 test('install --apk missing file: error names the path', async () => {
   const w = world({ opts: { apk: '/nope/missing.apk' } });
   await assert.rejects(install(w.ctx), /\/nope\/missing\.apk/);
+});
+
+test('install --apk with pairing: the code goes to adb on stdin, never in args or logs', async () => {
+  const w = world({ opts: { apk: 'latest', port: '41234', pairPort: '37000', passphrase: CODE } });
+  await install(w.ctx);
+  const pair = w.ran.find((r) => r.cmd === 'adb' && r.args[0] === 'pair');
+  assert.deepEqual(pair.args, ['pair', `${TV}:37000`]);
+  assert.equal(pair.opts.input, CODE + '\n');
+  assert.ok(!JSON.stringify(w.ran.map((r) => r.args)).includes(CODE));
+  assert.ok(!w.logs.join('\n').includes(CODE));
+  assert.ok(adbCalls(w).includes(`connect ${TV}:41234`));
+});
+
+test('install --apk: pairing refused → ask the person for a new code', async () => {
+  const w = world({ pairOk: false, opts: { apk: 'latest', pairPort: '37000', passphrase: CODE } });
+  await assert.rejects(install(w.ctx), (e) => e.who === 'human' && /^Pairing failed\./.test(e.message));
+});
+
+test('install --apk: unauthorized → ask the person to Allow', async () => {
+  const w = world({ adbState: 'unauthorized', opts: { apk: 'latest' } });
+  await assert.rejects(install(w.ctx), (e) => e.who === 'human' && /Allow/.test(e.message));
+});
+
+test('install --apk: an app signed with another key → explain, never uninstall', async () => {
+  const w = world({ installErr: 'Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match]', opts: { apk: 'latest' } });
+  await assert.rejects(install(w.ctx), (e) => e.who === 'human' && /different signing key/.test(e.message));
+  assert.equal(adbCalls(w).some((c) => c.includes('uninstall')), false);
+});
+
+test('checks --apk: plain adb instead of docker', async () => {
+  const list = await checks(world({ opts: { apk: 'latest' } }).ctx);
+  assert.equal(failed(list), undefined, JSON.stringify(list));
+  assert.deepEqual(list.map((c) => c.id), ['adb', 'tv-reachable', 'developer-options']);
+});
+
+test('checks --apk without adb: the agent installs platform-tools (no docker needed)', async () => {
+  const list = await checks(world({ hostAdb: false, docker: false, opts: { apk: 'latest' } }).ctx);
+  const f = failed(list);
+  assert.equal(f.id, 'adb');
+  assert.equal(f.who, 'agent');
+  assert.match(f.fix, /brew install android-platform-tools/);
 });
 
 test('install: pairing failed → ask the person for a new code', async () => {

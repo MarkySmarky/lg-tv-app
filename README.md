@@ -41,12 +41,28 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 | Samsung | Tizen 4.0+ | a 2018 model | Developer Mode + `npm run tv` (container) |
 
 **Android TV, Google TV, Fire TV and Android car head units** (experimental, not yet tested on a real
-device): download `LiveTV.apk` from the repo's Releases → "Latest build" (rebuilt on every merge), or run
-`npm run tv -- install android --tv <ip>` to build it and push it with adb.
+device): see [Install on Android](#install-on-android).
 
 Have another TV? Most smart TVs that can install apps from a computer can run it, and the TV-specific
 code is small: see [Adding a TV brand](#adding-a-tv-brand). Out of scope: Roku (not a web platform)
 and TVs whose apps load from a web address (Hisense VIDAA, Philips/Titan OS).
+
+## Install on Android
+
+One APK for Android TV, Google TV, Fire TV (Fire OS 6+) and Android car head units (Android 7+), rebuilt on
+every merge: **https://github.com/MarkySmarky/live-tv/releases/download/latest/LiveTV.apk**
+
+- **Car head unit or tablet:** open that link in its browser, open the downloaded file, and allow installs
+  from the browser when Android asks.
+- **Fire TV, Google TV, Android TV:** install the free *Downloader* app from the TV's app store, type the link
+  into it, and install. Allow Downloader to install apps when the TV asks (Fire TV: Settings → My Fire TV →
+  Developer options → Install unknown apps).
+- **From a computer:** `npm run tv -- install android --tv <ip> --apk latest` (needs only `adb`:
+  `brew install android-platform-tools`), or ask your coding agent.
+
+Updates: install the newer APK the same way; favorites stay. Stick to one source per device: Android only
+updates an app with the same signing key, so the "Latest build" APK and an APK you build yourself can't
+replace each other.
 
 ## Install it on your TV
 
