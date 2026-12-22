@@ -6,7 +6,7 @@
 :root { --move: 160ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 html, body {
   touch-action: none;  /* swipes are ours (app.js), not the browser's to pan with */
-  width: 1920px; height: 1080px; overflow: hidden;
+  min-width: 1920px; height: 1080px; overflow: hidden;
   /* The opening screen's light, held still behind every screen (moving it would slow scrolling). */
   background:
     radial-gradient(circle at 8% -10%, rgba(255, 194, 61, 0.16) 0%, rgba(255, 194, 61, 0) 40%),
@@ -17,6 +17,8 @@ html, body {
   font-family: "LG Smart UI", "Helvetica Neue", Arial, sans-serif;
   cursor: default;
 }
+
+body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wider screen (main.js) */
 
 /* The one <video> sits behind the (transparent) screens. */
 #video-layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; overflow: hidden; }

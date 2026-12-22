@@ -993,3 +993,23 @@ test('the wheel moves through a long list, wherever the pointer rests', async ({
   await page.mouse.move(500, 200);
   await expect.poll(at).toBeLessThan(from + 12);
 });
+
+for (const [w, h] of [[1920, 720], [1280, 480], [1024, 600], [1920, 1080]]) {
+  test.describe(`a ${w}x${h} screen`, () => {
+    test.use({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+    test('the whole app fits, centred', async ({ page }) => {
+      const spot = (sel) => page.locator(sel).evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: innerWidth - r.right, bottom: innerHeight - r.bottom }; });
+      const body = await spot('body');
+      expect(Math.abs(body.left - body.right)).toBeLessThanOrEqual(1);
+      expect(body.left).toBeGreaterThanOrEqual(0);
+      expect((await spot('#menu')).bottom).toBeGreaterThanOrEqual(-1);
+      expect((await spot('#hints')).bottom).toBeGreaterThanOrEqual(-1);
+      if (w * 9 === h * 16) expect(await page.evaluate(() => innerWidth)).toBe(1920);   // an ordinary TV: untouched
+      await watchLongList(page, 20, 10);
+      await press(page, 'Enter');
+      await expect(page.locator('.player .strip')).toBeVisible();
+      await page.locator('.player .strip').evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)));   // it has slid in
+      expect((await spot('.player .strip')).bottom).toBeGreaterThanOrEqual(-1);
+    });
+  });
+}

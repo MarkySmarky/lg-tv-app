@@ -39,3 +39,11 @@ test('index.html has no inline script (Samsung only runs scripts from files)', (
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, 'inline <script> block');
   assert.doesNotMatch(html, /\son[a-z]+=/i, 'inline event handler attribute');
 });
+
+// CI only runs a current Chromium, which accepts all of these; the 2018 Samsung (Chromium 56) ignores them.
+test('styles use only what the oldest TV engine has', () => {
+  const css = readFileSync(new URL('../app/styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const tooNew = /[;{\s](?:(?:row-|column-)?gap|inset|aspect-ratio|backdrop-filter)\s*:|[\s:(,](?:min|max|clamp)\(/g;
+  assert.deepEqual(css.match(tooNew), null);
+  assert.ok('a { gap: 3px; width: min(1px, 2px); inset: 0; }'.match(tooNew).length === 3, 'the check itself works');
+});

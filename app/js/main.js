@@ -1,2 +1,15 @@
 // Starts the app. A file, not an inline <script>: Samsung TVs only run scripts from the app's files.
-App.boot();
+(function () {
+  'use strict';
+  // The page is 1920 wide and scaled to the screen's width, so a screen wider than 16:9 (a car's) would
+  // cut off the bottom. Ask for a page as wide as the screen's shape instead: all 1080 lines fit.
+  function fitScreen() {
+    var shape = window.innerWidth / window.innerHeight;
+    var width = shape > 1.78 ? Math.round(1080 * shape) : 1920;
+    var meta = document.querySelector('meta[name=viewport]'), want = 'width=' + width + ', height=1080';
+    if (meta.content !== want) meta.content = want;
+  }
+  fitScreen();
+  window.addEventListener('resize', fitScreen);  // Android hides its bars a moment after the start
+  App.boot();
+})();
