@@ -61,9 +61,9 @@
 
     rows.push({
       key: 'categories', title: 'Categories', cls: 'categories',
-      items: cat.data.categories.map(function (k, i) {
+      items: cat.data.categories.map(function (k) {
         return {
-          make: function () { return UI.categoryTile(k, store, i); },
+          make: function () { return UI.categoryTile(k, store); },
           ok: function () { ctx.openList('category', k.id); },
           fav: function () { ctx.togglePin('category', k.id); }
         };

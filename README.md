@@ -18,13 +18,13 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 
 ## Features
 
-- **About 10,000 channels**, grouped by country (round flags) and category (News, Kids, Movies, Music…).
+- **About 10,000 channels**, grouped by country and category (News, Kids, Movies, Music…).
 - **Remote-first:** arrows, OK, Back, CH+/CH- and the coloured buttons. The LG Magic Remote pointer works too; on a Fire TV remote, ⏩/⏪ change channel and Menu favorites.
 - **Instant preview:** rest on a channel in a list and it starts playing, with sound, beside the list.
 - **Copes with unreliable streams:** it tries each channel's other sources, recovers from stalls without
   re-tuning, and says clearly when a channel is off-air, with *Next channel*, *Try again* and *Back*.
-- **Countries and categories together:** in a country's list, press **▲** then *Categories* to see just its News or
-  Kids; in a category's list, press **▲** then *Countries* to see just one country.
+- **Countries and categories together:** in a country's list, press **▶** for its *Categories*, to see just its News or
+  Kids; in a category's list, press **▶** for *Countries*, to see just one country.
 - **Remote, pointer or touch:** arrows, LG's pointer and wheel, or swipes and taps on a car screen all move the same way.
 - **Favorites and pins:** the Yellow button stars a channel, or pins a country or category to Home.
 - **Your own Home:** press Blue on a Home row to move it up or down or hide it. Settings → *Reset home
@@ -155,6 +155,7 @@ The quickest way needs no computer: see [Install on Android](#install-on-android
 |---|---|
 | Arrows + **OK** | Move and open. Resting on a channel in a list plays it in the preview box. |
 | **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories, Settings). |
+| **▶ Right** in a channel list | In a country, its categories; in a category, its countries. |
 | **OK** on a previewed channel | Full screen, without re-tuning. |
 | **Yellow** | Favorite a channel, or pin a country or category to Home. |
 | **Blue** on Home | Edit the focused row: **▲/▼** move it, **Yellow** hides it (a pinned row is unpinned), **OK** or **Back** finishes. Settings → *Reset home rows* brings hidden rows back. |

@@ -524,6 +524,121 @@ test('a country without categories has no Categories button', async ({ page }) =
   await expect(page.locator('.screen:visible .header .button')).toHaveText(['📌 Pin to Home']);
 });
 
+const hintBar = (page) => page.locator('#hints');
+
+test('▶ from any row of a country opens its categories; from a narrowed list it goes back to them', async ({ page }) => {
+  await press(page, 'ArrowRight', 'Enter', 'ArrowDown');   // France, second row
+  await expect(hintBar(page)).toContainText('▶Categories');
+  await expect.poll(() => videoSrc(page), { timeout: 3000 }).toBeTruthy();   // previewing
+  await press(page, 'ArrowRight');
+  await expect(screenTitle(page)).toHaveText('Categories');
+  await expect(page.locator('.screen:visible .picker')).toContainText('France');
+  await expect.poll(() => videoSrc(page)).toBeFalsy();
+  await press(page, 'ArrowRight', 'Enter');
+  await expect(screenTitle(page)).toHaveText('News · France');
+  await expect(hintBar(page)).toContainText('▶Categories');
+  await press(page, 'ArrowDown', 'ArrowRight');
+  await expect(screenTitle(page)).toHaveText('Categories');
+  await press(page, 'Escape');
+  await expect(screenTitle(page)).toHaveText('France');
+});
+
+test('▶ from any row of a category opens its countries; from a narrowed list it goes back to them', async ({ page }) => {
+  await press(page, 'ArrowUp', 'ArrowRight', 'Enter', 'ArrowDown');   // News, second row
+  await expect(hintBar(page)).toContainText('▶Countries');
+  await press(page, 'ArrowRight');
+  await expect(screenTitle(page)).toHaveText('News by country');
+  await press(page, 'Enter');
+  await expect(screenTitle(page)).toHaveText('News · Israel');
+  await expect(hintBar(page)).toContainText('▶Countries');
+  await press(page, 'ArrowRight');
+  await expect(screenTitle(page)).toHaveText('News by country');
+});
+
+test('▶ does nothing in a list with nothing to narrow', async ({ page }) => {
+  await page.evaluate(() => App.ctx.openList('country', 'BR'));
+  await expect(hintBar(page)).not.toContainText('▶');
+  await press(page, 'ArrowRight');
+  await expect(screenTitle(page)).toHaveText('Brazil');
+});
+
+// Many countries and categories, one with a long name.
+const crowd = (page, pins) => page.evaluate((pins) => {
+  const d = App.ctx.catalog.data;
+  for (let i = 0; i < 60; i++) {
+    const code = 'X' + i;
+    d.countries.push({ code, name: i === 1 ? 'Bosnia and Herzegovina' : 'Aland ' + i, flag: '', count: 1 });
+    d.categories.push({ id: 'c' + i, name: 'Category ' + i, count: 1 });
+  }
+  App.ctx.catalog = new App.Catalog(d, App.ctx.store);
+  for (let i = 0; i < pins; i++) App.ctx.store.togglePin('country', 'X' + i);
+}, pins);
+// Tiles of the grid that are partly, but not wholly, inside what it shows (its clip and the hint bar).
+const cutTiles = (page) => page.evaluate(() => {
+  const grid = [...document.querySelectorAll('.vgrid')].find((g) => g.offsetParent);
+  const box = grid.getBoundingClientRect(), clip = parseFloat((/inset\(\S+ \S+ (\S+?)px/.exec(getComputedStyle(grid).clipPath) || [0, 0])[1]);
+  const end = Math.min(box.bottom - clip, document.getElementById('hints').getBoundingClientRect().top);
+  return [...grid.querySelectorAll('.tile:not(.focused)')].filter((t) => {
+    const r = t.getBoundingClientRect();
+    return (r.top < end - 0.5 && r.bottom > end + 0.5) || (r.top < box.top - 0.5 && r.bottom > box.top + 0.5);
+  }).length;
+});
+
+for (const [name, open] of [
+  ['Countries', () => App.ctx.openCountries()],
+  ['Countries with none of yours', () => { App.ctx.localCountry = ''; App.ctx.openCountries(); }],
+  ['Categories', () => { App.ctx.localCountry = ''; App.ctx.openCategories(); }]]) {
+  test(`${name}: every row shows whole, at the top and after scrolling`, async ({ page }) => {
+    await crowd(page, 0);
+    await page.evaluate(open);
+    await expect.poll(() => cutTiles(page)).toBe(0);
+    await press(page, ...Array(8).fill('ArrowDown'));
+    await expect.poll(() => cutTiles(page)).toBe(0);
+  });
+}
+
+test('Countries: a long name shows in full', async ({ page }) => {
+  await crowd(page, 0);
+  await page.evaluate(() => App.ctx.openCountries());
+  const name = page.locator('.screen:visible .cgrid .name', { hasText: 'Bosnia' });
+  await press(page, 'ArrowDown', ...Array(20).fill('ArrowDown'));
+  await expect(name).toBeVisible();
+  expect(await name.evaluate((n) => n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight + 1)).toBe(true);
+  expect(await name.evaluate((n) => { const s = n.nextSibling.getBoundingClientRect(), t = n.parentNode.getBoundingClientRect(); return s.bottom <= t.bottom; })).toBe(true);
+});
+
+test('Countries: a very long name ends cleanly after two lines, and the pin never covers a name', async ({ page }) => {
+  await crowd(page, 2);
+  await page.evaluate(() => {
+    App.ctx.catalog.countryByCode.X0.name = 'Democratic Republic of the Congo';
+    App.ctx.openCountries();
+  });
+  const tile = page.locator('.mine .tile', { hasText: 'Democratic' });
+  const box = (sel) => tile.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height, line: parseFloat(getComputedStyle(e).lineHeight) }; });
+  const name = await box('.name'), badge = await box('.badge');
+  expect(Math.round(name.height / name.line * 10) / 10).toBe(2);
+  expect(badge.top).toBeGreaterThanOrEqual(name.bottom - 1);
+});
+
+test('Countries: pinning more than fit slides the row to the focused one', async ({ page }) => {
+  await crowd(page, 7);                                    // Israel and seven pinned
+  await page.evaluate(() => App.ctx.openCountries());
+  await press(page, ...Array(7).fill('ArrowRight'));
+  await expect.poll(() => focused(page).evaluate((t) => {
+    const r = t.getBoundingClientRect(), m = t.closest('.mine').getBoundingClientRect();
+    return r.left >= m.left && r.right <= m.right;
+  })).toBe(true);
+  await press(page, ...Array(7).fill('ArrowLeft'));
+  await expect(focused(page)).toContainText('Israel');
+  await expect.poll(() => focused(page).evaluate((t) => t.getBoundingClientRect().left > 190)).toBe(true);
+});
+
+test('a category keeps one calm colour, whatever its place in the grid', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.localCountry = ''; App.ctx.openCategories(); });
+  const tiles = page.locator('.screen:visible .tile.category');
+  expect(await tiles.nth(1).evaluate((t) => getComputedStyle(t).backgroundImage)).toBe('none');
+});
+
 test('search shows the preview only while the results are focused', async ({ page }) => {
   await toSearch(page);
   await page.keyboard.type('fra');

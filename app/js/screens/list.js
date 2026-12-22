@@ -196,7 +196,8 @@
 
   // ----- Channel list screen (country / category / favorites / recent) -----
   // country: optional, a category list narrowed to one country (the pin still pins the whole category).
-  function ChannelList(ctx, type, id, country) {
+  // from: a narrowed list's picker underneath, 'Categories' (the default) or 'Countries'.
+  function ChannelList(ctx, type, id, country, from) {
     var self = this;
     this.ctx = ctx; this.type = type; this.id = id; this.country = country || null;
     this.section = type === 'favorites' ? 'favorites' : null;
@@ -214,14 +215,24 @@
       self.buttons.push({ el: el, ok: ok });
       return header.appendChild(el);
     }
-    // Narrow a country to a category, or a category to a country. A narrowed list has neither: Back changes it.
-    if (type === 'country' && ctx.catalog.categoriesIn(id).length) {
-      button('🗂 Categories', function () { self.panel.stopPreview(); ctx.openCategories(id); });
-    } else if (type === 'category' && !this.country && ctx.catalog.countriesIn(id).length) {
-      button('🌍 Countries', function () {
+    // Narrow a country to a category, or a category to a country: a button, or ▶ from any row.
+    // A narrowed list has no button: ▶ goes back to the picker it came from.
+    this.narrow = null;      // what ▶ does
+    this.narrowName = '';
+    if (this.country) {
+      this.narrowName = from || 'Categories';
+      this.narrow = function () { ctx.back(); };
+    } else if (type === 'country' && ctx.catalog.categoriesIn(id).length) {
+      this.narrowName = 'Categories';
+      this.narrow = function () { self.panel.stopPreview(); ctx.openCategories(id); };
+      button('🗂 Categories', this.narrow);
+    } else if (type === 'category' && ctx.catalog.countriesIn(id).length) {
+      this.narrowName = 'Countries';
+      this.narrow = function () {
         self.panel.stopPreview();
-        ctx.openCountries(function (c) { ctx.openList('category', id, c.code); }, id);
-      });
+        ctx.openCountries(function (c) { ctx.openList('category', id, c.code, 'Countries'); }, id);
+      };
+      button('🌍 Countries', this.narrow);
     }
     this.pinBtn = null;
     if (type === 'country' || type === 'category') this.pinBtn = button('', function () { self.togglePin(); });
@@ -291,7 +302,8 @@
     }
     this.resumed = false;
     if (this.inHeader) this.focusHeader(this.bi);
-    UI.hints([['OK', 'Full screen'], ['◀', 'Menu'], ['CH+/CH−', 'Page'], ['', 'Favorite', 'yellow'], ['Back', 'Back']]);
+    UI.hints([['OK', 'Full screen'], ['◀', 'Menu']].concat(this.narrow ? [['▶', this.narrowName]] : [],
+      [['CH+/CH−', 'Page'], ['', 'Favorite', 'yellow'], ['Back', 'Back']]));
   };
 
   ChannelList.prototype.onHide = function () { clearTimeout(this.panel.timer); };
@@ -312,7 +324,7 @@
       if (!this.panel.move(a) && a === 'up') this.focusHeader(0);
       return true;
     }
-    if (a === 'right') return true;
+    if (a === 'right') { if (this.narrow) this.narrow(); return true; }
     if (a === 'left') return false; // opens the side menu
     if (a === 'chup') { this.panel.page(1); return true; }
     if (a === 'chdown') { this.panel.page(-1); return true; }
