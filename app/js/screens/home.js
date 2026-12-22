@@ -22,8 +22,7 @@
     this.header.appendChild(this.clock);
     this.el.appendChild(this.header);
     this.timer = null;
-    this.rows = null;
-    this.build();
+    this.rows = null;      // built by onShow
   }
 
   // showCountry: lists that mix countries (Continue watching, Favorites, a category pin).
@@ -114,6 +113,12 @@
     this.pendingFocus = prev || { key: rows.length ? rows[0].key : null, c: 0 };
   };
 
+  // Everything the rows are made from, besides the channel list itself.
+  Home.prototype.signature = function () {
+    var d = this.ctx.store.d;
+    return JSON.stringify([d.favorites, d.pins, d.recent, d.failed, d.home, this.ctx.localCountry]);
+  };
+
   // Every few seconds: the greeting, sky and clock.
   Home.prototype.tick = function () {
     var now = new Date();
@@ -133,9 +138,15 @@
     this.timer = setInterval(function () {
       self.tick();
     }, 10000);
-    this.build();
-    var p = this.pendingFocus;
-    this.rows.restore(p.key, p.c);
+    // Making every tile again costs the TV a freeze: only when something Home shows has changed.
+    var sig = this.signature(), cat = this.ctx.catalog;
+    if (sig !== this.builtSig || cat !== this.builtFrom) {
+      this.build();
+      this.builtSig = sig;
+      this.builtFrom = cat;
+      var p = this.pendingFocus;
+      this.rows.restore(p.key, p.c);
+    } else this.tick();
     this.showEditing();
   };
 

@@ -775,3 +775,48 @@ test('going to the background during fast CH+: nothing plays until the return', 
   await hide(false);
   await expect.poll(() => played(page)).toEqual([url(10), url(11), url(14)]);
 });
+
+test('Home is built once at launch', async ({ page }) => {
+  await page.addInitScript(() => window.addEventListener('DOMContentLoaded', () => {
+    const build = App.Screens.Home.prototype.build;
+    window.__builds = 0;
+    App.Screens.Home.prototype.build = function () { window.__builds++; return build.apply(this, arguments); };
+  }));
+  await page.reload();
+  await expect(focused(page)).toContainText('Kids');
+  expect(await page.evaluate(() => window.__builds)).toBe(1);
+});
+
+const markHome = (page) => page.locator('.home .tile').evaluateAll((els) => els.forEach((el) => { el.kept = true; }));
+const newTiles = (page) => page.locator('.home .tile').evaluateAll((els) => els.filter((el) => !el.kept).length);
+
+test('returning to an unchanged Home keeps its tiles and its place', async ({ page }) => {
+  await press(page, 'ArrowRight');                          // France
+  await markHome(page);
+  await page.evaluate(() => App.ctx.openCountries());
+  await expect(screenTitle(page)).toHaveText('Countries');
+  await press(page, 'Escape');
+  await expect(focused(page)).toContainText('France');
+  expect(await newTiles(page)).toBe(0);
+});
+
+for (const [what, change, seen] of [
+  ['a favorite', () => App.ctx.store.toggleFav('kan.il'), 'Favorites'],
+  ['a pin', () => App.ctx.store.togglePin('country', 'FR'), 'France'],
+  ['a watched channel', () => App.ctx.store.addRecent('f24.fr'), 'Continue watching'],
+]) {
+  test(`Home shows ${what} added on another screen`, async ({ page }) => {
+    await page.evaluate(() => App.ctx.openCountries());
+    await page.evaluate(change);
+    await press(page, 'Escape');
+    await expect(page.locator('.home .row h2', { hasText: seen })).toBeVisible();
+  });
+}
+
+test('Home follows a hidden row and a country changed on another screen', async ({ page }) => {
+  await page.evaluate(() => App.ctx.openCountries());
+  await page.evaluate(() => { App.ctx.store.hideRow('categories'); App.ctx.setCountry('DE'); });
+  await press(page, 'Escape');
+  await expect(page.locator('.home .row h2')).toHaveText(['Countries']);
+  await expect(page.locator('.home .tile.country .name').first()).toHaveText('Germany');
+});
