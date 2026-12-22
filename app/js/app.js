@@ -48,11 +48,24 @@
     UI.toast('Press Back again to exit');
   }
 
+  // A held button repeats faster than a TV can draw, and the presses pile up: the focus runs on after
+  // the button is let go. So: one step per frame. Holding Back goes back once, never out of the app.
+  var MOVES = { left: true, right: true, up: true, down: true, chup: true, chdown: true }, moved = false;
+  function tooFast(a) {
+    if (a === 'back') return true;
+    if (!MOVES[a]) return false;
+    if (moved) return true;
+    moved = true;
+    requestAnimationFrame(function () { moved = false; });
+    return false;
+  }
+
   function onKey(e) {
     var active = document.activeElement;
     var inInput = !!active && active.tagName === 'INPUT';
     var a = App.Keys.actionFor(e, inInput);
     if (!a) return;
+    if (e.repeat && tooFast(a)) { e.preventDefault(); return; }
     if (!top()) { // still starting: only "try again" and leaving make sense
       e.preventDefault();
       if (a === 'ok' && failed) start(); else if (a === 'back') exitApp();

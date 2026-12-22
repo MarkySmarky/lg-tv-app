@@ -723,13 +723,14 @@ test('logos in the channel bar carry no filter (slow to draw on a TV)', async ({
   await expect(page.locator('.player .stile .logo').first()).toHaveCSS('filter', 'none');
 });
 
-const quickly = (page, key, times) => page.evaluate(([code, n]) => {
+const quickly = (page, key, times, repeat) => page.evaluate(([code, n, held]) => {
   for (let i = 0; i < n; i++) {
     const e = new Event('keydown', { bubbles: true, cancelable: true });
     Object.defineProperty(e, 'keyCode', { value: code });
+    Object.defineProperty(e, 'repeat', { value: held });
     document.dispatchEvent(e);
   }
-}, [key, times]);
+}, [key, times, !!repeat]);
 const CH_UP = 33, CH_DOWN = 34;
 const url = (i) => 'https://s/t' + i + '-ok.m3u8';
 
@@ -819,4 +820,25 @@ test('Home follows a hidden row and a country changed on another screen', async 
   await press(page, 'Escape');
   await expect(page.locator('.home .row h2')).toHaveText(['Countries']);
   await expect(page.locator('.home .tile.country .name').first()).toHaveText('Germany');
+});
+
+const homeTile = (page) => page.locator('.home .row.countries .tile').evaluateAll((els) => els.findIndex((el) => el.classList.contains('focused')));
+
+test('a held arrow moves at most once per frame; separate presses all count', async ({ page }) => {
+  await quickly(page, 39, 10, true);
+  expect(await homeTile(page)).toBe(1);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await quickly(page, 39, 1, true);                         // the next frame moves on
+  expect(await homeTile(page)).toBe(2);
+  await quickly(page, 37, 2);
+  expect(await homeTile(page)).toBe(0);
+});
+
+test('holding Back goes back one screen and never exits', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await quickly(page, 27, 1);
+  await quickly(page, 27, 5, true);
+  await expect(screenTitle(page)).toHaveText('Israel');
+  expect(await page.evaluate(() => window.__closed)).toBe(false);
 });
