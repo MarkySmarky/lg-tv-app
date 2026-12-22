@@ -89,6 +89,8 @@
     document.addEventListener('touchstart', function (e) {
       start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
     });
+    // Without this some browsers count a swipe as a scroll of their own, and the next tap only "stops" it.
+    document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
     document.addEventListener('touchend', function (e) {
       if (!start || !top()) return;
       var dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
