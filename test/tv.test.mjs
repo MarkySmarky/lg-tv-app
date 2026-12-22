@@ -72,6 +72,12 @@ test('install with all checks passing: catalog, build, install, exit 0', async (
   assert.equal(s.json().ok, true);
 });
 
+test('install --apk skips the catalog refresh and the build', async () => {
+  const s = setup({ checks: [ok('a')] });
+  assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--apk', 'latest', '--json'], s.deps), 0);
+  assert.deepEqual(s.calls.map((c) => c[0]), ['install']);
+});
+
 test('install --skip-catalog does not refresh the channel list', async () => {
   const s = setup({ checks: [ok('a')] });
   await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--skip-catalog', '--json'], s.deps);

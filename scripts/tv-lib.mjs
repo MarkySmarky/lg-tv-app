@@ -7,6 +7,7 @@
 // Exit codes: 0 done · 2 waiting on the person at the TV (a "human" check failed) · 1 anything else.
 // Each brand's work is in platforms/<brand>/installer.mjs; the contract is in platforms/README.md.
 import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import dgram from 'node:dgram';
 import net from 'node:net';
 import { homedir } from 'node:os';
@@ -89,9 +90,11 @@ export async function runVerb(argv, deps) {
     if (!opts.json) printChecks(say, checks);
     const code = codeFor(checks);
     if (verb === 'doctor' || code !== 0) return finish(code, { ok: code === 0, brand, tv: opts.tv, checks });
-    if (!opts.skipCatalog) { say('Refreshing the channel list…'); await deps.refreshCatalog(); }
-    say('Building…');
-    ctx.distDir = deps.build(brand);
+    if (!opts.apk) { // --apk: a ready-made package, nothing to build
+      if (!opts.skipCatalog) { say('Refreshing the channel list…'); await deps.refreshCatalog(); }
+      say('Building…');
+      ctx.distDir = deps.build(brand);
+    }
     say('Installing…');
     await inst.install(ctx);
     say('Done: Live TV is on the TV.');
@@ -145,6 +148,12 @@ const realNet = {
     } catch (e) {
       return { status: 0, body: '', error: e.message };
     }
+  },
+  // Save a URL to a file (fetch follows redirects, e.g. GitHub release downloads); throws unless 200.
+  async download(url, file) {
+    const r = await fetch(url);
+    if (r.status !== 200) throw new Error(`Download failed (${r.status}): ${url}`);
+    writeFileSync(file, Buffer.from(await r.arrayBuffer()));
   },
   tcpOpen(ip, port, timeout = 1500) {
     return new Promise((done) => {
