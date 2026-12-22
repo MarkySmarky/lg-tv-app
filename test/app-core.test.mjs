@@ -250,15 +250,6 @@ test('greeting by hour', () => {
   assert.equal(App.Format.greeting(3), 'Good evening');
 });
 
-test('quality label from picture height', () => {
-  assert.equal(App.Format.quality(2160), '4K');
-  assert.equal(App.Format.quality(1080), 'HD 1080p');
-  assert.equal(App.Format.quality(720), 'HD 720p');
-  assert.equal(App.Format.quality(480), 'SD');
-  assert.equal(App.Format.quality(0), '');
-  assert.equal(App.Format.quality(undefined), '');
-});
-
 test('category icons', () => {
   assert.equal(App.Format.categoryIcon('news'), '📰');
   assert.equal(App.Format.categoryIcon('kids'), '🧸');

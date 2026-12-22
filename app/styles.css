@@ -211,29 +211,6 @@ html, body {
 .player .buffer-badge { right: 60px; top: 60px; font-size: 28px; padding: 16px 30px 16px 20px; }
 .player .buffer-badge .spinner { width: 38px; height: 38px; border-width: 5px; margin-right: 18px; }
 
-.infobar {
-  position: absolute; left: 0; bottom: 0; width: 100%; height: 330px; padding: 0 90px 90px;
-  display: flex; align-items: flex-end;
-  background: linear-gradient(0deg, rgba(3, 5, 9, 0.96) 35%, rgba(3, 5, 9, 0));
-  opacity: 0; transition: opacity 0.25s ease;
-}
-.infobar.show { opacity: 1; }
-.infobar .plate.mini { width: 250px; height: 140px; border-radius: 18px; margin-right: 40px; flex-shrink: 0; }
-.infobar .mid { flex: 1; min-width: 0; }
-.infobar .titleline { display: flex; align-items: center; }
-.infobar .title { font-size: 64px; font-weight: 800; }
-.infobar .live { background: #ff3b4e; font-weight: 800; font-size: 20px; letter-spacing: 2px; padding: 5px 12px; border-radius: 6px; margin-left: 20px; }
-.infobar .chip { font-size: 22px; padding: 6px 14px; border-radius: 8px; background: rgba(255, 255, 255, 0.14); margin-left: 12px; }
-.infobar .chip.fav { background: #ffc23d; color: #0b1020; font-weight: 700; }
-.infobar .sub { font-size: 28px; color: #c3cde2; margin-top: 10px; display: flex; align-items: center; }
-.infobar .sub .where { font-size: 28px; color: #c3cde2; padding: 0 14px 0 0; }
-.infobar .sub .where .mini-flag { width: 33px; height: 22px; }
-.infobar .nav { flex-shrink: 0; margin-left: 30px; padding: 10px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.07); font-size: 24px; color: #dfe6f5; }
-.infobar .nav > div { display: flex; align-items: center; height: 44px; }
-.infobar .nav b { display: flex; align-items: center; justify-content: center; min-width: 92px; height: 32px; margin-right: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.12); font-size: 18px; letter-spacing: 1px; color: #9fb0d0; }
-.infobar .nav b .blue-dot { margin-right: 8px; }
-.infobar .nav .name { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* ---------- hint bar + toast ---------- */
 #hints {
   position: absolute; left: 0; bottom: 0; width: 100%; height: 64px; padding: 0 90px;
@@ -447,75 +424,55 @@ html, body {
 .search .guide-list { top: 410px; }
 .search .found[style*="none"] ~ .guide .guide-list { top: 170px; }
 .search:not(.in-list) .preview, .search:not(.in-list) .preview-info { visibility: hidden; }
-.infobar .nav .last { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
-.infobar .nav .last:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-.blue-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #3d8bff; margin-right: 10px; vertical-align: -1px; }
-.infobar .num { font-size: 40px; font-weight: 800; color: #0b1020; background: #e8eefc; border-radius: 10px; padding: 4px 16px; margin-right: 22px; }
-.infobar .epg { margin-top: 14px; font-size: 30px; line-height: 44px; }
-.infobar .epg b { display: inline-block; min-width: 170px; font-size: 22px; letter-spacing: 1px; color: #9fb0d0; }
-.infobar .epg .show { unicode-bidi: plaintext; }
-.infobar .epg .next { color: #9fb0d0; }
-.infobar .epg .prog { display: inline-block; width: 160px; height: 8px; margin-left: 20px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); vertical-align: middle; }
-.infobar .epg .prog i { display: block; height: 100%; border-radius: 4px; background: #ff3b4e; }
 
-/* Channel panel over the picture: a glass rail on the left, the focused channel opens into a card */
-.player .infobar { transition: opacity 0.2s, transform 0.25s; }
-.player .strip { position: absolute; left: 0; top: 0; width: 900px; height: 1080px; padding: 0 0 0 70px;
-  display: flex; align-items: center;
-  background: linear-gradient(90deg, rgba(4, 7, 16, 0.94) 0%, rgba(4, 7, 16, 0.82) 50%, rgba(4, 7, 16, 0) 100%);
-  animation: strip-in 0.22s ease-out; }
-@keyframes strip-in { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
-.player .slist { width: 720px; display: flex; flex-direction: column; }
-.player .shdr { position: absolute; left: 90px; top: 56px; width: 700px; display: flex; align-items: baseline;
-  padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
-.player .shdr .stitle { font-size: 40px; font-weight: 800; letter-spacing: -0.5px; }
-.player .shdr .scount { font-size: 24px; color: #8d9bbb; margin-left: 18px; }
-.player .shdr .sclock { margin-left: auto; font-size: 40px; font-weight: 300; color: #dfe6f5; font-variant-numeric: tabular-nums; }
-.player .slist.go-up { animation: go-up 0.18s ease-out; }
-.player .slist.go-down { animation: go-down 0.18s ease-out; }
-@keyframes go-up { from { transform: translateY(-40px); } to { transform: none; } }
-@keyframes go-down { from { transform: translateY(40px); } to { transform: none; } }
+/* Channel bar over the picture: logos along the bottom, the focused channel's programmes above them.
+   Plain on purpose: shadows, gradients and see-through panels read as haze on a real TV. */
+.player .strip { position: absolute; left: 0; bottom: 0; width: 1920px; padding: 24px 0 22px; overflow: hidden;
+  background: #0b1122; animation: strip-in 0.22s ease-out; }
+@keyframes strip-in { from { transform: translateY(60px); } to { transform: none; } }
+.player .sclock { position: absolute; left: 60px; bottom: 24px; font-size: 30px; line-height: 36px; color: #c3cde2; font-variant-numeric: tabular-nums; }
 
-.stile { position: relative; display: flex; align-items: center; min-height: 86px; margin: 2px 0; padding: 8px 22px 8px 16px;
-  border-radius: 20px; color: #dfe6f5; transition: opacity 0.2s; }
-.stile.empty { min-height: 86px; }
-.stile.d1 { opacity: 0.9; } .stile.d2 { opacity: 0.7; } .stile.d3 { opacity: 0.5; } .stile.d4 { opacity: 0.3; }
-.stile .plate.splate { width: 100px; height: 56px; border-radius: 10px; flex-shrink: 0; margin-right: 20px; }
-.stile .plate.splate .initials { font-size: 20px; }
-.stile .sbody { flex: 1; min-width: 0; position: relative; }
-.stile .shead { display: flex; align-items: center; font-size: 28px; font-weight: 700; white-space: nowrap; }
-.stile .sname { overflow: hidden; text-overflow: ellipsis; }
-.stile .snow, .stile .snext { text-align: left; }
-.stile .snow { font-size: 22px; color: #9fb0d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
-.stile .snow.watching { color: #ffc23d; }
-.stile .snow.loading { color: #fff; display: flex; align-items: center; }
-.stile .snow.loading .spinner { width: 24px; height: 24px; border-width: 4px; margin-right: 10px; }
-.stile .prog { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
-.stile .prog i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #ff3b4e, #ff8a3d); }
-.stile:not(.focused) .sepg .prog { width: 140px; }
+.scards, .slist { display: flex; justify-content: center; }
+.scards { margin-bottom: 24px; }
+.scards:empty { display: none; }
+.scard { position: relative; flex-shrink: 0; width: 360px; height: 202px; margin: 0 10px; border-radius: 14px; overflow: hidden; background: #24345f; }
+.scard.empty { visibility: hidden; }
+.scard img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.scard.has-pic img { opacity: 1; }
+/* dir="auto" + text-align:start: each title takes the side its own language reads from */
+.scard .show { position: absolute; left: 0; right: 0; top: 56px; padding: 0 16px; max-height: 108px; overflow: hidden;
+  font-size: 28px; line-height: 36px; font-weight: 700; text-align: start; }
+.scard.has-pic .show { top: auto; bottom: 0; padding: 6px 14px 10px; background: #0b1122; font-size: 24px; line-height: 30px;
+  white-space: nowrap; text-overflow: ellipsis; }
+.scard .stimes { position: absolute; right: 0; top: 0; padding: 4px 12px; border-radius: 0 0 0 12px; background: #0b1122;
+  font-size: 22px; line-height: 30px; font-variant-numeric: tabular-nums; }
+.scard .stimes b { margin-right: 10px; font-size: 18px; letter-spacing: 1px; color: #ff6b78; }
+.scard .prog { position: absolute; left: 0; bottom: 0; width: 100%; height: 6px; background: #3a4668; }
+.scard .prog i { display: block; height: 100%; background: #ff3b4e; }
 
-/* Plain on purpose: shadows and gradients read as haze on a real TV. */
-.stile.focused { margin: 8px 0; padding: 14px 22px 14px 16px; align-items: flex-start; color: #fff;
-  background: #24345f; box-shadow: inset 0 0 0 3px #fff; }
-.stile.focused { overflow: hidden; }
-.stile.focused > * { position: relative; }
-.stile.focused .sprog { display: flex; align-items: center; }
-.stile.focused .sprog .prog { flex: 1; }
-.stile.focused .stimes { margin-left: 16px; font-size: 20px; color: #c3cde2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.stile.focused .plate.splate { margin-top: 2px; }
-/* the focused name gets up to two lines instead of being cut */
-.stile.focused .shead { font-size: 30px; font-weight: 800; white-space: normal; line-height: 1.2; }
-.stile.focused .sname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.stile.focused .star { color: #ffc23d; margin-left: 12px; font-size: 30px; }
-.stile.focused .snow { font-size: 22px; margin-top: 4px; }
-.stile.focused .ssub { font-size: 20px; color: #9fb0d0; margin-top: 4px; display: flex; align-items: center; }
-.stile.focused .ssub .where { font-size: inherit; color: inherit; padding: 0 8px 0 0; }
-.stile.focused .sepg { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
-.stile.focused .sepg .snow.show { color: #fff; font-size: 24px; }
-.stile.focused .sepg b { font-size: 18px; letter-spacing: 1px; color: #ff6b78; margin-right: 12px; }
-.stile.focused .sepg .prog { height: 6px; margin: 8px 0; }
-.stile.focused .snext { font-size: 22px; color: #9fb0d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
-.stile.focused .snext b { color: #9fb0d0; }
+.slist { height: 184px; padding-top: 16px; }
+.slist.go-left { animation: go-left 0.18s ease-out; }
+.slist.go-right { animation: go-right 0.18s ease-out; }
+@keyframes go-left { from { transform: translateX(-60px); } to { transform: none; } }
+@keyframes go-right { from { transform: translateX(60px); } to { transform: none; } }
+.stile { flex-shrink: 0; width: 192px; margin: 0 24px; }
+.stile .plate.splate { width: 192px; height: 108px; border-radius: 20px; }
+.stile .plate.has-logo { background: #d3d9e4; }
+.stile .plate .logo { max-width: 76%; max-height: 68%; }
+.stile .plate .initials { padding: 0 12px; font-size: 22px; line-height: 26px; text-align: center; }
+.stile .spinner { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-width: 4px; border-color: #9fb0d0; border-top-color: #ff3b4e; }
+/* the caption is wider than its card, so a long name fits */
+.stile .scap { display: flex; align-items: center; justify-content: center; width: 700px; margin: 14px 0 0 -254px; height: 36px; font-size: 24px; color: #8d9bbb; white-space: nowrap; }
+.stile:first-child .scap, .stile:last-child .scap { visibility: hidden; }  /* those cards are half off the screen */
+.stile .dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 6px; margin-right: 10px; background: #ff3b4e; }
+.stile .snum { font-weight: 700; font-variant-numeric: tabular-nums; }
+.stile .sname { margin-left: 12px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: #fff; }
+.stile .star { margin-left: 12px; color: #ffc23d; }
+/* the focused card is larger and pure white inside a white ring */
+.stile.focused { position: relative; z-index: 1; }
+.stile.focused .plate { transform: scale(1.12); box-shadow: 0 0 0 5px #0b1122, 0 0 0 9px #fff; }
+.stile.focused .plate.has-logo { background: #fff; }
+.stile.focused .scap { margin-top: 24px; font-size: 28px; }
 
 /* ---------- home hero ---------- */
 .hero-top { height: 150px; align-items: flex-end; padding-bottom: 14px; }
@@ -534,7 +491,6 @@ html, body {
 .setting.focused .sval { color: #b07a00; }
 .about { margin-top: 40px; font-size: 24px; color: #6b7794; }
 .home .rows { top: 196px; height: 820px; }
-.stile .dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 6px; margin-left: 14px; background: #ffc23d; }
 
 /* Home sky: eight moods that follow the hour (Format.dayPart), from the early bird to the night owl,
    told only by colour: a wash over the top, a soft side light and a quiet horizon. No sun, moon or
