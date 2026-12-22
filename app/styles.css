@@ -153,8 +153,12 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .tile .badge.off { top: auto; bottom: 10px; right: 10px; background: #8a2b2b; color: #fff; font-weight: 600; font-size: 18px; }
 .tile.failed .art { opacity: 0.45; }
 .tile.category, .tile.action { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; }
-.tile.category .sub { color: rgba(255, 255, 255, 0.9); padding-left: 0; }
-.tile.category .name { padding-left: 0; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); }
+.tile.category { background: #1a2440; }
+.tile.category .sub { color: #a9b5d0; padding-left: 0; }
+.tile.category .name { padding-left: 0; }
+.tile.category.focused { background: #fff; box-shadow: none; }
+.tile.category.focused .name { color: #0b1020; }
+.tile.category.focused .sub { color: #46506a; }
 .tile.action { background: #1d2538; }
 
 /* ---------- home rows ---------- */
@@ -318,19 +322,19 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 }
 .tile.card .badge.off { top: 140px; bottom: auto; left: 10px; right: auto; font-size: 16px; padding: 4px 10px; background: rgba(11, 14, 20, 0.8); }
 .row.channels .tile.card ~ .tile.action { height: 180px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); }
-/* Categories on Home: frosted glass, white when focused (inline colours are the Categories screen's). */
-.home .row.categories .track .tile { width: 236px; height: 112px; border-radius: 14px; background: rgba(255, 255, 255, 0.08) !important; }
+/* Categories on Home: frosted glass, white when focused. */
+.home .row.categories .track .tile { width: 236px; height: 112px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); }
 .home .row.categories .tile .name.big { font-size: 26px; font-weight: 600; text-shadow: none; }
 .home .row.categories .tile .sub { font-size: 18px; color: rgba(255, 255, 255, 0.55); }
-.home .row.categories .tile.focused { background: #fff !important; box-shadow: none; }
+.home .row.categories .tile.focused { background: #fff; box-shadow: none; }
 .home .row.categories .tile.focused .name, .home .row.categories .tile.focused .sub { color: #0b0e14; }
-.row.countries .track .tile, .mine .track .tile { width: 150px; height: auto; margin-right: 30px; background: transparent; overflow: visible; text-align: center; }
-.row.countries .tile .art, .countries-screen .tile .art, .search .found .tile.country .art { width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
-.row.countries .tile .name, .countries-screen .tile .name, .search .found .tile.country .name { font-size: 21px; padding: 12px 0 0; font-weight: 500; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.countries .track .tile { width: 150px; height: auto; margin-right: 30px; background: transparent; overflow: visible; text-align: center; }
+.row.countries .tile .art, .search .found .tile.country .art { width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
+.row.countries .tile .name, .search .found .tile.country .name { font-size: 21px; padding: 12px 0 0; font-weight: 500; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row.countries .tile .sub { display: none; }
-.row.countries .tile.focused, .countries-screen .tile.focused, .search .found .tile.country.focused { box-shadow: none; transform: scale(1.1); }
-.row.countries .tile.focused .art, .countries-screen .tile.focused .art, .search .found .tile.country.focused .art { box-shadow: 0 0 0 6px #fff; }
-.row.countries .tile.focused .name, .countries-screen .tile.focused .name, .search .found .tile.country.focused .name { color: #fff; font-weight: 600; }
+.row.countries .tile.focused, .search .found .tile.country.focused { box-shadow: none; transform: scale(1.1); }
+.row.countries .tile.focused .art, .search .found .tile.country.focused .art { box-shadow: 0 0 0 6px #fff; }
+.row.countries .tile.focused .name, .search .found .tile.country.focused .name { color: #fff; font-weight: 600; }
 .row.countries .tile .badge { top: 0; right: 8px; }
 .row.countries .tile.action.all {
   width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); margin-left: 15px;
@@ -405,17 +409,34 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 /* ---------- countries + categories screens ---------- */
 .screen .header .count { font-size: 26px; color: #8f9bb5; margin-right: 30px; }
 .countries-screen h2 { font-size: 30px; font-weight: 600; color: #c9d1e3; margin: 0 0 12px; }
-.mine .track { white-space: nowrap; padding: 14px 0 10px 12px; }
-.mine .tile .sub, .countries-screen .tile .sub { display: block; font-size: 18px; color: #7d89a5; padding: 2px 0 0; text-align: center; }
-.az-title { margin-top: 6px; }
-.countries-screen .tile.country { background: transparent; overflow: visible; text-align: center; }
-.countries-screen .tile .badge { top: 0; right: 14px; }
-.cgrid { margin-top: 0; }
-.cgrid .tile { height: 190px; }
+/* Both screens use one card: a flag or an icon on the left, a large name, the channel count. */
+.countries-screen .vgrid, .categories-screen .vgrid, .mine .track { margin-left: -12px; }  /* cards line up with the title */
+.countries-screen .vgrid, .categories-screen .vgrid { clip-path: inset(0px 0px 22px 0px); }  /* the grid's padding would show a sliver of the next row */
+.countries-screen .tile.country, .categories-screen .tile.category {
+  display: inline-flex; flex-direction: column; justify-content: center; height: 108px; padding: 0 20px 0 126px;
+  border-radius: 16px; background: #1a2440;
+}
+.categories-screen .tile.category { height: 132px; padding-left: 116px; }
+.countries-screen .tile .name {
+  font-size: 28px; font-weight: 600; line-height: 1.15; padding: 0;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex-shrink: 0;
+}
+.categories-screen .tile .name.big { font-size: 32px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.countries-screen .tile .sub, .categories-screen .tile .sub { font-size: 22px; color: #a9b5d0; padding: 3px 0 0; }
+.countries-screen .tile .art { position: absolute; left: 20px; top: 24px; width: 88px; height: 60px; border-radius: 8px; overflow: hidden; }
+.countries-screen .tile .initials { font-size: 30px; }
+.categories-screen .tile .icon { position: absolute; left: 26px; top: 0; line-height: 132px; font-size: 54px; }
+.countries-screen .tile.focused, .categories-screen .tile.focused { background: #fff; box-shadow: none; transform: scale(1.04); }
+.countries-screen .tile.focused .art { box-shadow: 0 0 0 1px #c3cad9; }  /* a white flag keeps its edge */
+.countries-screen .tile.focused .name { color: #0b1020; }
+.countries-screen .tile.focused .sub, .categories-screen .tile.focused .sub { color: #46506a; }
+.mine { overflow: hidden; margin-left: -12px; padding-left: 12px; }
+.mine .track { padding: 6px 0 10px; }
+.mine .track .tile { width: calc(25% - 24px); margin: 0 12px; }  /* the grid's columns */
+.countries-screen .az-title { margin: 20px 0 -14px; }  /* nearer to its own cards than to the row above */
+.countries-screen .tile .badge, .categories-screen .tile .badge { top: auto; bottom: 8px; font-size: 16px; line-height: 20px; padding: 2px 8px; }  /* beside the count, clear of the name */
 .az { position: absolute; right: 50px; top: 190px; width: 44px; text-align: center; font-size: 20px; line-height: 27px; color: #5d6884; }
 .az .on { color: #0b1020; background: #ffc23d; border-radius: 8px; font-weight: 800; }
-.categories-screen .vgrid .tile { height: 150px; }
-.categories-screen .tile .name.big { font-size: 27px; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- search ---------- */
 .search .search-input { width: 700px; margin-right: 30px; }

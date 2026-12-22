@@ -207,7 +207,7 @@
         }
         push(new S.Player(ctx, list, i, onReturn));
       },
-      openList: function (type, id, country) { push(new S.ChannelList(ctx, type, id, country)); },
+      openList: function (type, id, country, from) { push(new S.ChannelList(ctx, type, id, country, from)); },
       openCountries: function (onPick, category) { push(new S.Countries(ctx, onPick, category)); },
       openCategories: function (country) { push(new S.Categories(ctx, country)); },
       goSection: function (name) { goSection(name); },

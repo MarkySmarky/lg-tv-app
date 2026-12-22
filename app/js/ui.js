@@ -98,15 +98,12 @@
     return t;
   }
 
-  var CATEGORY_GRADIENTS = [
-    ['#ff5f6d', '#c2185b'], ['#43e97b', '#1b8a5a'], ['#ffb347', '#e8710a'], ['#7f7fd5', '#4b3fa8'],
-    ['#00c6ff', '#0072ff'], ['#a8e063', '#4f8a10'], ['#f7797d', '#a33c8c'], ['#36d1dc', '#2a6fdb']
-  ];
-  function categoryTile(cat, store, i) {
+  function categoryTile(cat, store) {
     var t = el('div', 'tile category');
-    var g = CATEGORY_GRADIENTS[i % CATEGORY_GRADIENTS.length];
-    t.style.background = 'linear-gradient(135deg, ' + g[0] + ', ' + g[1] + ')';
-    t.appendChild(el('div', 'name big', App.Format.categoryIcon(cat.id) + ' ' + cat.name));
+    var name = el('div', 'name big');
+    name.appendChild(el('span', 'icon', App.Format.categoryIcon(cat.id)));
+    name.appendChild(document.createTextNode(' ' + cat.name));
+    t.appendChild(name);
     t.appendChild(el('div', 'sub', App.Format.channels(cat.count)));
     if (store.isPinned('category', cat.id)) t.appendChild(el('div', 'badge fav', '📌'));
     return t;

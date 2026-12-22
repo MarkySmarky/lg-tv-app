@@ -58,7 +58,7 @@
     this.found.appendChild(UI.el('h2', null, 'Countries & categories'));
     var track = UI.el('div', 'track');
     this.rowEls = row.map(function (r, i) {
-      var t = r.type === 'country' ? UI.countryTile(r.item, ctx.store) : UI.categoryTile(r.item, ctx.store, i);
+      var t = r.type === 'country' ? UI.countryTile(r.item, ctx.store) : UI.categoryTile(r.item, ctx.store);
       t.addEventListener('mouseenter', function () { self.focusRow(i); });
       t.addEventListener('click', function () { self.openRow(i); });
       return track.appendChild(t);

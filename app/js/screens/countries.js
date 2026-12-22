@@ -1,9 +1,10 @@
-// Countries: your country and pinned ones first, then every country A–Z as round flags.
-// CH+/CH- jump a letter at a time. Categories: coloured tiles, for one country or all.
+// Countries: your country and pinned ones first, then every country A–Z.
+// CH+/CH- jump a letter at a time. Categories: the same cards, for one country or all.
 (function (App) {
   'use strict';
   var UI = App.UI, Nav = App.Nav;
-  var GRID = { cols: 8, tileH: 190, rowGap: 24, colGap: 30, height: 560 };
+  var COLS = 4, GAP = 24;
+  function rowsHeight(rows, tileH) { return rows * (tileH + GAP) + 44; } // whole rows + the grid's own padding
   var LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
   // onPick(country): Settings choosing the person's country; OK picks instead of opening the list.
@@ -23,11 +24,11 @@
     this.el.appendChild(header);
     this.mineWrap = UI.el('div', 'mine');
     this.el.appendChild(this.mineWrap);
-    this.el.appendChild(UI.el('h2', 'az-title', 'A–Z'));
+    this.azTitle = this.el.appendChild(UI.el('h2', 'az-title', 'A–Z'));
     this.az = sections.az;
     this.names = this.az.map(function (c) { return c.name; });
     this.grid = new UI.VirtualGrid({
-      items: this.az, cols: GRID.cols, tileH: GRID.tileH, rowGap: GRID.rowGap, colGap: GRID.colGap, height: GRID.height,
+      items: this.az, cols: COLS, tileH: 108, rowGap: GAP, colGap: GAP, height: rowsHeight(6, 108),
       make: function (c) { return UI.countryTile(c, ctx.store); },
       ok: function (c) { self.open(c); },
       onFocus: function (i) { self.markLetter(i); }
@@ -49,9 +50,12 @@
     var self = this, ctx = this.ctx;
     this.mine = mine;
     this.mineWrap.innerHTML = '';
-    this.mineWrap.style.display = mine.length ? '' : 'none';
+    this.mineWrap.style.display = this.azTitle.style.display = mine.length ? '' : 'none';
+    this.grid.o.height = rowsHeight(mine.length ? 4 : 6, 108);
+    this.grid.el.style.height = this.grid.o.height + 'px';
+    if (!this.inMine) this.grid.setIndex(this.grid.index);   // still in view in the new height
     this.mineWrap.appendChild(UI.el('h2', null, 'Yours & pinned'));
-    var track = UI.el('div', 'track');
+    var track = this.track = UI.el('div', 'track');
     this.mineEls = mine.map(function (c, i) {
       var t = UI.countryTile(c, ctx.store);
       t.addEventListener('mouseenter', function () { self.focusMine(i); });
@@ -71,6 +75,7 @@
     if (this.mineEls[this.mi]) this.mineEls[this.mi].classList.remove('focused');
     this.mi = Math.max(0, i);
     this.mineEls[this.mi].classList.add('focused');
+    this.track.style.transform = 'translateX(' + -Math.max(0, this.mi - COLS + 1) * 100 / COLS + '%)';
     this.markLetter(-1);
   };
 
@@ -163,9 +168,9 @@
     this.count.textContent = this.items.length + ' categories';
     if (this.grid) this.el.removeChild(this.grid.el);
     this.grid = new UI.VirtualGrid({
-      items: this.items, cols: 5, tileH: 150, rowGap: 30, colGap: 30, height: 800,
+      items: this.items, cols: COLS, tileH: 132, rowGap: GAP, colGap: GAP, height: rowsHeight(5, 132),
       emptyText: 'No categories for this country.',
-      make: function (k, i) { return UI.categoryTile(k, store, i); },
+      make: function (k) { return UI.categoryTile(k, store); },
       ok: function (k) { self.open(k); },
       onFocus: function () { if (self.inPicker) { self.inPicker = false; self.picker.classList.remove('focused'); } }
     });
