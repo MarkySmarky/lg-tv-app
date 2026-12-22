@@ -476,11 +476,11 @@ html, body {
 @keyframes go-up { from { transform: translateY(-40px); } to { transform: none; } }
 @keyframes go-down { from { transform: translateY(40px); } to { transform: none; } }
 
-.stile { position: relative; display: flex; align-items: center; min-height: 72px; margin: 2px 0; padding: 6px 22px 6px 16px;
+.stile { position: relative; display: flex; align-items: center; min-height: 86px; margin: 2px 0; padding: 8px 22px 8px 16px;
   border-radius: 20px; color: #dfe6f5; transition: opacity 0.2s; }
-.stile.empty { min-height: 72px; }
+.stile.empty { min-height: 86px; }
 .stile.d1 { opacity: 0.9; } .stile.d2 { opacity: 0.7; } .stile.d3 { opacity: 0.5; } .stile.d4 { opacity: 0.3; }
-.stile .plate.splate { width: 88px; height: 50px; border-radius: 10px; flex-shrink: 0; margin-right: 20px; }
+.stile .plate.splate { width: 100px; height: 56px; border-radius: 10px; flex-shrink: 0; margin-right: 20px; }
 .stile .plate.splate .initials { font-size: 20px; }
 .stile .sbody { flex: 1; min-width: 0; position: relative; }
 .stile .shead { display: flex; align-items: center; font-size: 28px; font-weight: 700; white-space: nowrap; }
