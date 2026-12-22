@@ -7,20 +7,23 @@
   var LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
   // onPick(country): Settings choosing the person's country; OK picks instead of opening the list.
-  function Countries(ctx, onPick) {
+  // category: a category list choosing a country; only countries with channels in it.
+  function Countries(ctx, onPick, category) {
     this.ctx = ctx;
     this.onPick = onPick;
-    this.section = onPick ? 'settings' : 'countries';
+    this.category = category;
+    this.section = category ? null : onPick ? 'settings' : 'countries';
     this.el = UI.el('div', 'screen countries-screen');
     var header = UI.el('div', 'header');
-    header.appendChild(UI.el('h1', null, onPick ? 'Choose your country' : 'Countries'));
-    var d = ctx.catalog.data;
-    header.appendChild(UI.el('div', 'count', d.countries.length + ' countries · ' + App.Format.channels(d.channels.length)));
+    header.appendChild(UI.el('h1', null, category ? ctx.catalog.titleFor('category', category) + ' by country'
+      : onPick ? 'Choose your country' : 'Countries'));
+    var self = this, sections = ctx.catalog.countrySections(ctx.localCountry, category);
+    var total = (category ? ctx.catalog.listFor('category', category) : ctx.catalog.data.channels).length;
+    header.appendChild(UI.el('div', 'count', sections.az.length + ' countries · ' + App.Format.channels(total)));
     this.el.appendChild(header);
     this.mineWrap = UI.el('div', 'mine');
     this.el.appendChild(this.mineWrap);
     this.el.appendChild(UI.el('h2', 'az-title', 'A–Z'));
-    var self = this, sections = ctx.catalog.countrySections(ctx.localCountry);
     this.az = sections.az;
     this.names = this.az.map(function (c) { return c.name; });
     this.grid = new UI.VirtualGrid({
@@ -90,7 +93,7 @@
 
   Countries.prototype.onShow = function () {
     if (this.inMine) this.focusMine(this.mi); else this.grid.refocus();
-    UI.hints(this.onPick ? [['OK', 'Choose'], ['CH+/CH−', 'Jump letter'], ['Back', 'Settings']]
+    UI.hints(this.onPick ? [['OK', 'Choose'], ['CH+/CH−', 'Jump letter'], ['Back', this.category ? 'Back' : 'Settings']]
       : [['OK', 'Open'], ['CH+/CH−', 'Jump letter'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
   };
 
@@ -126,8 +129,9 @@
 
   // ----- Categories -----
   // A country picker above the grid (◀ ▶ or OK to change): your country, pinned ones, then A–Z,
-  // or every country. Only countries with categorized channels. Starts on the TV's country if listed.
-  function Categories(ctx) {
+  // or every country. Only countries with categorized channels. Starts on
+  // the given country (a country list's Categories button), else the TV's country if listed.
+  function Categories(ctx, country) {
     var self = this, cat = ctx.catalog;
     this.ctx = ctx;
     this.section = 'categories';
@@ -147,7 +151,7 @@
       // Countries whose channels have no categories would only show an empty grid: leave them out.
       if (!seen[c.code] && cat.categoriesIn(c.code).length) { seen[c.code] = true; self.options.push(c.code); }
     });
-    this.oi = Math.max(0, this.options.indexOf(ctx.localCountry));
+    this.oi = Math.max(0, this.options.indexOf(country || ctx.localCountry));
     this.inPicker = false;
     this.build();
   }

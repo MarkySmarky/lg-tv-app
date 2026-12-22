@@ -23,6 +23,8 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 - **Instant preview:** rest on a channel in a list and it starts playing, with sound, beside the list.
 - **Copes with unreliable streams:** it tries each channel's other sources, recovers from stalls without
   re-tuning, and says clearly when a channel is off-air, with *Next channel*, *Try again* and *Back*.
+- **Countries and categories together:** in a country's list, press **▲** then *Categories* to see just its News or
+  Kids; in a category's list, press **▲** then *Countries* to see just one country.
 - **Favorites and pins:** the Yellow button stars a channel, or pins a country or category to Home.
 - **Your own Home:** press Blue on a Home row to move it up or down or hide it. Settings → *Reset home
   rows* brings everything back.

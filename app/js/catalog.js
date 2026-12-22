@@ -82,6 +82,16 @@
       .map(function (c) { return { id: c.id, name: c.name, count: count[c.id] }; });
   };
 
+  // The other way round: countries that have channels in one category, counted for it (no category: all of them).
+  Catalog.prototype.countriesIn = function (category) {
+    if (!category) return this.data.countries;
+    var count = {}, chans = this.byCategory[category] || [];
+    for (var i = 0; i < chans.length; i++) count[chans[i].c] = (count[chans[i].c] || 0) + 1;
+    return this.data.countries
+      .filter(function (c) { return count[c.code]; })
+      .map(function (c) { return { code: c.code, name: c.name, flag: c.flag, count: count[c.code] }; });
+  };
+
   // Countries by channel count, with the TV's own country first.
   Catalog.prototype.countriesByPopularity = function (localCode) {
     var list = this.data.countries.slice().sort(function (a, b) { return b.count - a.count; });
@@ -104,15 +114,17 @@
   };
 
   // Countries screen: the TV's country and pinned countries first, then every country A–Z.
-  Catalog.prototype.countrySections = function (localCode) {
-    var self = this, mine = [], seen = {};
+  // category: optional, only countries with channels in it.
+  Catalog.prototype.countrySections = function (localCode, category) {
+    var list = this.countriesIn(category), byCode = {}, mine = [], seen = {};
+    list.forEach(function (c) { byCode[c.code] = c; });
     function add(code) {
-      var c = self.countryByCode[code];
+      var c = byCode[code];
       if (c && !seen[code]) { seen[code] = true; mine.push(c); }
     }
     if (localCode) add(localCode);
     this.store.pins().forEach(function (p) { if (p.type === 'country') add(p.id); });
-    var az = this.data.countries.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var az = list.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
     return { mine: mine, az: az };
   };
   function byName(list, q) {

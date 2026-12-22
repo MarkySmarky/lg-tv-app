@@ -338,6 +338,7 @@ html, body {
 
 /* ---------- guide lists ---------- */
 .list .header .count { font-size: 26px; color: #8f9bb5; margin-right: 30px; }
+.list .header .button { margin-right: 24px; }
 .guide-list { position: absolute; left: 180px; top: 160px; width: 720px; margin-top: 0; padding: 0 10px; }
 .guide-list .tile.grow {
   height: 100px; margin-left: 14px; display: flex; align-items: center;
