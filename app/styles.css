@@ -451,14 +451,10 @@ html, body {
 .scard .prog i { display: block; height: 100%; background: #ff3b4e; }
 
 .slist { height: 184px; padding-top: 16px; }
-.slist.go-left { animation: go-left 0.18s ease-out; }
-.slist.go-right { animation: go-right 0.18s ease-out; }
-@keyframes go-left { from { transform: translateX(-60px); } to { transform: none; } }
-@keyframes go-right { from { transform: translateX(60px); } to { transform: none; } }
 .stile { flex-shrink: 0; width: 192px; margin: 0 24px; }
 .stile .plate.splate { width: 192px; height: 108px; border-radius: 20px; }
 .stile .plate.has-logo { background: #d3d9e4; }
-.stile .plate .logo { max-width: 76%; max-height: 68%; }
+.player .stile .plate .logo { max-width: 76%; max-height: 68%; filter: none; }  /* these move */
 .stile .plate .initials { padding: 0 12px; font-size: 22px; line-height: 26px; text-align: center; }
 .stile .spinner { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-width: 4px; border-color: #9fb0d0; border-top-color: #ff3b4e; }
 /* the caption is wider than its card, so a long name fits */

@@ -685,3 +685,40 @@ test('Settings: choosing another country puts it first on Home and survives a re
   await expect(screenTitle(page)).toHaveText(GREETING);
   await expect(page.locator('.row.countries .tile .name').first()).toHaveText('France');
 });
+
+// A list long enough to scroll the channel bar; every channel has a logo.
+async function watchLongList(page, n, at) {
+  await page.route('https://logos.test/**', (r) => r.fulfill({ path: 'app/icon.png' }));
+  await page.evaluate(([count, start]) => {
+    const list = [];
+    for (let i = 0; i < count; i++) list.push({ id: 't' + i, n: 'Test ' + i, c: 'IL', k: [], l: 'https://logos.test/' + i + '.png', s: [{ u: 'https://s/t' + i + '-ok.m3u8', q: '' }] });
+    App.ctx.play(list, start, null, 'Test list');
+  }, [n, at]);
+  await expect(playerState(page)).toHaveClass(/playing/);
+}
+
+for (const [where, n, at, key, kept] of [
+  ['in the middle', 20, 10, 'ArrowRight', 8], ['at the start', 20, 0, 'ArrowRight', 8],
+  ['at the end', 20, 19, 'ArrowLeft', 8], ['in a list of one', 1, 0, 'ArrowRight', 9]]) {
+  test(`the channel bar keeps its logos while moving: ${where}`, async ({ page }) => {
+    await watchLongList(page, n, at);
+    await press(page, 'Enter');
+    const tiles = page.locator('.player .stile');
+    await expect(tiles).toHaveCount(9);
+    await tiles.evaluateAll((els) => els.forEach((el) => { el.kept = true; }));
+    await press(page, key);
+    const to = n === 1 ? at : key === 'ArrowRight' ? at + 1 : at - 1;
+    await expect(page.locator('.player .stile.focused .sname')).toHaveText('Test ' + to);
+    expect(await tiles.evaluateAll((els) => els.filter((el) => el.kept).length)).toBe(kept);
+    expect(await tiles.evaluateAll((els) => els.findIndex((el) => el.classList.contains('focused')))).toBe(4);   // the middle slot
+    await expect(page.locator('.player .stile .sname')).toHaveCount(1);     // the old focus lost its name
+    const empty = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((s) => to - 4 + s < 0 || to - 4 + s >= n);
+    expect(await tiles.evaluateAll((els) => els.map((el) => el.classList.contains('empty')))).toEqual(empty);
+  });
+}
+
+test('logos in the channel bar carry no filter (slow to draw on a TV)', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await press(page, 'Enter');
+  await expect(page.locator('.player .stile .logo').first()).toHaveCSS('filter', 'none');
+});

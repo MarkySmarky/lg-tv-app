@@ -137,7 +137,7 @@
   // channel's programmes (nothing when it has no guide). Left/Right look along it while the channel
   // keeps playing, OK switches, CH+/CH- switch at once. Back or a quiet moment hides it.
   Player.prototype.openStrip = function () {
-    this.strip = { el: UI.el('div', 'strip'), at: this.index };
+    this.strip = { el: UI.el('div', 'strip'), at: this.index, tiles: {} };   // tiles: list position -> element
     this.strip.el.appendChild(this.strip.cards = UI.el('div', 'scards'));
     this.strip.el.appendChild(this.strip.list = UI.el('div', 'slist'));
     this.strip.el.appendChild(this.strip.clock = UI.el('div', 'sclock'));
@@ -151,38 +151,46 @@
     st.at = Math.max(0, Math.min(n - 1, st.at + d)); // stops at the ends, like every other list
     this.drawStrip();
     this.drawCards();
-    if (d) {                                   // slide the row the way the focus went
-      st.list.className = 'slist';
-      void st.list.offsetWidth;
-      st.list.className = 'slist ' + (d > 0 ? 'go-right' : 'go-left');
+    if (d && st.list.animate) {                // slide the row the way the focus went
+      st.list.animate([{ transform: 'translateX(' + (d > 0 ? 60 : -60) + 'px)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
     }
     clearTimeout(this.stripTimer);
     this.stripTimer = setTimeout(function () { self.closeStrip(); }, STRIP_MS);
   };
 
   Player.prototype.drawStrip = function () {
-    var st = this.strip, n = this.list.length;
+    var st = this.strip;
     st.clock.textContent = App.Format.clock(new Date(), this.ctx.store.setting('h12'));
-    st.list.innerHTML = '';
-    // Nine slots, the focus always in the middle; slots past the list's ends stay empty.
-    for (var i = st.at - 4; i <= st.at + 4; i++) {
-      st.list.appendChild(i < 0 || i >= n ? UI.el('div', 'stile empty') : this.stripTile(i, i === st.at));
+    // Nine slots, the focus always in the middle; slots past the list's ends stay empty. Tiles still
+    // in view are kept: making them again reloads their logos, which froze the TV on every press.
+    var from = st.at - 4, to = st.at + 4, i;
+    for (i in st.tiles) if (i < from || i > to) { st.list.removeChild(st.tiles[i]); delete st.tiles[i]; }
+    for (i = to; i >= from; i--) {
+      if (!st.tiles[i]) st.tiles[i] = st.list.insertBefore(this.stripTile(i), st.tiles[i + 1] || null);
+      if (this.list[i]) this.updateTile(st.tiles[i], i);
     }
   };
 
-  Player.prototype.stripTile = function (i, focused) {
-    var ch = this.list[i], cur = i === this.index;
-    var t = UI.el('div', 'stile' + (focused ? ' focused' : '') + (cur ? ' current' : ''));
-    var plate = UI.plate(ch, 'splate', true);
-    if (cur && this.st.type === 'tuning') plate.appendChild(UI.spinner());
-    t.appendChild(plate);
-    var cap = UI.el('div', 'scap');
+  Player.prototype.stripTile = function (i) {
+    if (!this.list[i]) return UI.el('div', 'stile empty');
+    var t = UI.el('div', 'stile');
+    t.appendChild(UI.plate(this.list[i], 'splate', true));
+    t.appendChild(UI.el('div', 'scap'));
+    return t;
+  };
+
+  // Everything about a tile that changes while its logo stays: focus, playing, loading, caption.
+  Player.prototype.updateTile = function (t, i) {
+    var ch = this.list[i], cur = i === this.index, focused = i === this.strip.at;
+    var plate = t.firstChild, cap = t.lastChild, spin = plate.querySelector('.spinner'), tuning = cur && this.st.type === 'tuning';
+    t.className = 'stile' + (focused ? ' focused' : '') + (cur ? ' current' : '');
+    if (tuning && !spin) plate.appendChild(UI.spinner());
+    if (!tuning && spin) plate.removeChild(spin);
+    cap.innerHTML = '';
     if (cur) cap.appendChild(UI.el('i', 'dot'));  // the channel playing now
     if (ch.o) cap.appendChild(UI.el('span', 'snum', String(ch.o)));
     if (focused) cap.appendChild(UI.el('span', 'sname', ch.n));
     if (focused && this.ctx.store.isFav(ch.id)) cap.appendChild(UI.el('span', 'star', '★'));
-    t.appendChild(cap);
-    return t;
   };
 
   // The show on now in the middle, two before and two after it.
