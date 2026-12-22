@@ -4,6 +4,7 @@
   'use strict';
   var UI = App.UI;
   var STRIP_MS = 6000;
+  var ZAP_MS = 300; // CH+/CH- pressed again within this: skip along, tune where it stops
 
   function Player(ctx, list, index, onReturn) {
     var self = this;
@@ -32,6 +33,7 @@
 
   Player.prototype.start = function () {
     var self = this, tuner = this.ctx.tuner;
+    this.endZap();
     tuner.place(null);
     tuner.setMuted(false);
     tuner.tune(this.channel(), function (st) { self.onState(st); });
@@ -116,10 +118,24 @@
     if (n < 2) return;
     // The strip stays up while the next channel tunes in, instead of a full-screen loader.
     if (!this.strip) this.openStrip();
-    this.goTo((this.index + delta + n) % n);
+    var self = this, to = (this.index + delta + n) % n, skipping = !!this.zapTimer;
+    if (skipping) {                            // loading a stream stalls the TV: not for one skipped past
+      if (to === this.lastIndex) this.lastIndex = this.index;
+      this.index = to;
+      this.ctx.tuner.hush();
+      this.st = { type: 'tuning', channel: this.channel(), source: 1, total: 1 };
+      this.render();
+    } else this.goTo(to);
+    this.endZap();
+    this.zapTimer = setTimeout(function () {
+      self.zapTimer = null;
+      if (skipping) self.start();
+    }, ZAP_MS);
     this.strip.at = this.index;
     this.moveStrip(0);
   };
+
+  Player.prototype.endZap = function () { clearTimeout(this.zapTimer); this.zapTimer = null; };
 
   Player.prototype.goTo = function (i) {
     if (i === this.index) return;
@@ -130,7 +146,7 @@
 
   // App went to the background (Home button / input switch): stop streaming; resume on return.
   Player.prototype.onVisibility = function (hidden) {
-    if (hidden) this.ctx.tuner.stop(); else this.start();
+    if (hidden) { this.endZap(); this.ctx.tuner.stop(); } else this.start();
   };
 
   // A bar along the bottom: neighbouring channels' logos in list order, and above them the focused
@@ -287,6 +303,7 @@
   Player.prototype.destroy = function () {
     clearTimeout(this.stripTimer);
     clearTimeout(this.typeTimer);
+    this.endZap();
     if (this.onReturn) this.onReturn(this.index); // the guide list takes the stream back
     else this.ctx.tuner.stop();
   };

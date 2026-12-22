@@ -722,3 +722,56 @@ test('logos in the channel bar carry no filter (slow to draw on a TV)', async ({
   await press(page, 'Enter');
   await expect(page.locator('.player .stile .logo').first()).toHaveCSS('filter', 'none');
 });
+
+const quickly = (page, key, times) => page.evaluate(([code, n]) => {
+  for (let i = 0; i < n; i++) {
+    const e = new Event('keydown', { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'keyCode', { value: code });
+    document.dispatchEvent(e);
+  }
+}, [key, times]);
+const CH_UP = 33, CH_DOWN = 34;
+const url = (i) => 'https://s/t' + i + '-ok.m3u8';
+
+test('fast CH+ tunes the first and the last channel only', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await quickly(page, CH_UP, 5);
+  expect(await page.locator('.player .stile.current .spinner').count()).toBe(1);        // loading, already on the last one
+  await expect(page.locator('.player .stile.focused .sname')).toHaveText('Test 15');
+  await expect.poll(() => played(page)).toEqual([url(10), url(11), url(15)]);
+  await expect(playerState(page)).toHaveClass(/playing/);
+  await press(page, 'Escape', 'b');                         // Blue: the channel watched before, not a skipped one
+  await expect.poll(async () => (await played(page)).pop()).toBe(url(10));
+});
+
+test('CH+ then CH- at once: Blue still goes to the other channel', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await quickly(page, CH_UP, 1);
+  await quickly(page, CH_DOWN, 1);
+  await expect.poll(() => played(page)).toEqual([url(10), url(11), url(10)]);
+  await press(page, 'Escape', 'b');
+  await expect.poll(async () => (await played(page)).pop()).toBe(url(11));
+});
+
+test('Back during fast CH+: nothing starts playing afterwards', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await quickly(page, CH_UP, 4);
+  await page.evaluate(() => App.ctx.back());
+  await page.waitForTimeout(500);
+  expect(await played(page)).toEqual([url(10), url(11)]);
+  await expect(page.locator('.screen.home')).toBeVisible();
+});
+
+test('going to the background during fast CH+: nothing plays until the return', async ({ page }) => {
+  await watchLongList(page, 20, 10);
+  await quickly(page, CH_UP, 4);
+  const hide = (on) => page.evaluate((h) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: h });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, on);
+  await hide(true);
+  await page.waitForTimeout(500);
+  expect(await played(page)).toEqual([url(10), url(11)]);
+  await hide(false);
+  await expect.poll(() => played(page)).toEqual([url(10), url(11), url(14)]);
+});
