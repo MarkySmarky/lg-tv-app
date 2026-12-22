@@ -16,10 +16,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { brands as listBrands, readBrand, build as buildBrand } from './build.mjs';
 
 const REPO = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | remote <brand> --tv <ip> <key…>   [--json]';
+const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--package-only] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | remote <brand> --tv <ip> <key…>   [--json]';
 
 export function parseArgs(argv) {
-  const opts = { json: false, skipCatalog: false, tv: '', passphrase: '', apk: '', port: '', pairPort: '' };
+  const opts = { json: false, skipCatalog: false, tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -27,6 +27,7 @@ export function parseArgs(argv) {
     else if (a === '--skip-catalog') opts.skipCatalog = true;
     else if (a === '--tv') opts.tv = argv[++i] || '';
     else if (a === '--passphrase') opts.passphrase = argv[++i] || '';
+    else if (a === '--package-only') opts.packageOnly = true;
     else if (a === '--apk') opts.apk = argv[++i] || '';
     else if (a === '--port') opts.port = argv[++i] || '';
     else if (a === '--pair-port') opts.pairPort = argv[++i] || '';
@@ -76,7 +77,7 @@ export async function runVerb(argv, deps) {
     }
     if (!['doctor', 'install', 'remote'].includes(verb) || !brand) throw new Error(USAGE);
     const inst = await deps.loadInstaller(brand);
-    if (!opts.tv && brand !== 'lg') throw new Error(`--tv <ip> is required (find it with: npm run tv -- find)`);
+    if (!opts.tv && brand !== 'lg' && !opts.packageOnly) throw new Error(`--tv <ip> is required (find it with: npm run tv -- find)`);
     const ctx = {
       tv: opts.tv, distDir: join(REPO, 'dist', brand), stateDir: join(deps.stateRoot, brand),
       run: deps.run, net: deps.net, log: deps.log, opts,

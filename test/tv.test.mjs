@@ -114,3 +114,14 @@ test('parseArgs reads the Android flags, and they default to empty', () => {
   const b = parseArgs(['install', 'android', '--tv', '192.0.2.10']).opts;
   assert.deepEqual([b.apk, b.port, b.pairPort], ['', '', '']);
 });
+
+test('parseArgs reads --package-only', () => {
+  assert.equal(parseArgs(['install', 'android', '--package-only']).opts.packageOnly, true);
+  assert.equal(parseArgs(['install', 'android']).opts.packageOnly, false);
+});
+
+test('install --package-only needs no --tv', async () => {
+  const s = setup({ checks: [ok('x')] });
+  assert.equal(await runVerb(['install', 'fake', '--package-only', '--skip-catalog', '--json'], s.deps), 0);
+  assert.deepEqual(s.calls.map((c) => c[0]), ['build', 'install']);
+});

@@ -184,3 +184,11 @@ test('checks: --pair-port without the code → ask for it, before any install', 
 test('detect keeps the contract signature (ip, net)', () => {
   assert.equal(detect.length, 2);
 });
+
+test('checks: packageOnly stops after the container checks and the keystore, never probes the TV', async () => {
+  const w = world({ adb: false, opts: { packageOnly: true } });
+  w.ctx.tv = '';
+  const list = await checks(w.ctx);
+  assert.equal(failed(list), undefined, JSON.stringify(list));
+  assert.deepEqual(list.map((c) => c.id), ['container-tool', 'container-running', 'amd64', 'keystore']);
+});

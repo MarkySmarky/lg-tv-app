@@ -45,6 +45,11 @@ export async function checks(ctx) {
     : check('amd64', false, 'The container tool cannot run Intel (amd64) images; the Android build tools need that.',
       'colima stop && colima start --vm-type vz --vz-rosetta   (Docker Desktop: Settings → General → Use Rosetta)'))) return list;
 
+  if (!opts.packageOnly) await tvChecks();
+  else add(keystoreCheck());
+  return list;
+
+  async function tvChecks() {
   const info = await detect(tv, net);
   const adbOpen = info && adbPort(opts) === 5555 ? info.notes.adbPort : await net.tcpOpen(tv, adbPort(opts));
   if (!add(info || adbOpen || opts.pairPort
@@ -67,10 +72,14 @@ export async function checks(ctx) {
       `and read out the IP address and port, the pairing port and the code; then the agent runs: npm run tv -- install android --tv ${tv} ` +
       '--port <port> --pair-port <pairing port> --passphrase <code>', 'human'))) return list;
 
-  add(check('keystore', true, existsSync(join(ctx.stateDir, 'release.keystore'))
-    ? 'signing key found (updates keep the favorites)'
-    : 'a signing key will be created on the first install'));
-  return list;
+  add(keystoreCheck());
+  }
+
+  function keystoreCheck() {
+    return check('keystore', true, existsSync(join(ctx.stateDir, 'release.keystore'))
+      ? 'signing key found (updates keep the favorites)'
+      : 'a signing key will be created on the first install');
+  }
 }
 
 export async function install(ctx) {
