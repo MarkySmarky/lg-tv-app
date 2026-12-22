@@ -1,0 +1,33 @@
+{
+  "bssid": "00:00:00:00:00:00",
+  "build_version": "12",
+  "cast_build_revision": "1.56.000000",
+  "connected": true,
+  "ethernet_connected": false,
+  "has_update": false,
+  "hotspot_bssid": "00:00:00:00:00:00",
+  "ip_address": "192.0.2.10",
+  "locale": "en-US",
+  "mac_address": "00:00:00:00:00:00",
+  "name": "Living Room TV",
+  "noise_level": -90,
+  "opt_in": { "crash": false, "opencast": false, "stats": false },
+  "public_key": "",
+  "release_track": "stable-channel",
+  "setup_state": 60,
+  "signal_level": -50,
+  "ssdp_udn": "00000000-0000-0000-0000-000000000000",
+  "ssid": "",
+  "timezone": "UTC",
+  "uptime": 1000.0,
+  "version": 12,
+  "wpa_configured": true,
+  "wpa_state": 10,
+  "device_info": {
+    "manufacturer": "Google",
+    "model_name": "Chromecast",
+    "product_name": "boreal",
+    "cloud_device_id": "",
+    "ssdp_udn": "00000000-0000-0000-0000-000000000000"
+  }
+}

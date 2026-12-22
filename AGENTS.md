@@ -38,6 +38,19 @@ Brand notes:
   Right are swapped in those boxes. The signing certificate in `~/.livetv/samsung/` must be kept:
   Samsung only accepts updates signed by the same certificate.
 
+- **Android** (`platforms/android/`, experimental; Android TV, Google TV, Fire TV, Android car head units; not Android
+  Automotive or Android Auto): tools and `adb` run in a container (Docker/Colima, doctor gives the command). The person turns on
+  debugging: TV/Google TV Settings → Device Preferences → About → press OK on Build 7 times, then Developer options → Network
+  debugging; Fire TV Developer options → ADB debugging; head unit Settings → About → tap Build number 7 times, then Developer
+  options → Wireless/ADB debugging. With only Wireless debugging (no port 5555) they read out IP:port, pairing port and code:
+  `install android --tv <ip> --port <p> --pair-port <pp> --passphrase <code>`. The TV's "Allow debugging?" prompt makes the
+  install exit 2: the person chooses Allow (tick Always allow), then run again. `--apk latest` pushes the CI build (GitHub
+  release `latest`) without building; `--apk <file>` pushes your own. Keep `~/.livetv/android/release.keystore` and
+  `keystore.pwd`: with a new key the device refuses updates. One-time CI setup: `npm run tv -- install android --package-only`
+  (builds `~/.livetv/android/LiveTV.apk`, creates the key if missing), then
+  `base64 -i ~/.livetv/android/release.keystore | gh secret set ANDROID_KEYSTORE_B64` and
+  `gh secret set ANDROID_KEYSTORE_PWD < ~/.livetv/android/keystore.pwd`. Never cat or echo them.
+
 Never uninstall the app from a TV to "fix" an install: that deletes the person's favorites.
 
 ## Rules for changing the code
@@ -84,5 +97,5 @@ app, …). Out of scope: Roku (not a web platform) and TVs whose apps load from 
    add the model to `testedModels` and a row to the README's Supported TVs table, and list it here.
 8. Open a pull request with the TV model and OS version you tested on.
 
-Supported now: `platforms/lg/` (webOS 5+), `platforms/samsung/` (Tizen 4.0+). Desktop preview and
+Supported now: `platforms/lg/` (webOS 5+), `platforms/samsung/` (Tizen 4.0+). Experimental: `platforms/android/`. Desktop preview and
 tests: `platforms/browser/`.

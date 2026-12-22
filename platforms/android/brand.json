@@ -1,0 +1,8 @@
+{
+  "name": "Android TV",
+  "os": "Android TV / Google TV / Fire OS",
+  "minVersion": "7.0",
+  "testedModels": [],
+  "package": "apk",
+  "status": "experimental"
+}

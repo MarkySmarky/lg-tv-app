@@ -7,6 +7,7 @@
 // Exit codes: 0 done · 2 waiting on the person at the TV (a "human" check failed) · 1 anything else.
 // Each brand's work is in platforms/<brand>/installer.mjs; the contract is in platforms/README.md.
 import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import dgram from 'node:dgram';
 import net from 'node:net';
 import { homedir } from 'node:os';
@@ -15,10 +16,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { brands as listBrands, readBrand, build as buildBrand } from './build.mjs';
 
 const REPO = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--passphrase <code>] | remote <brand> --tv <ip> <key…>   [--json]';
+const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--package-only] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | remote <brand> --tv <ip> <key…>   [--json]';
 
 export function parseArgs(argv) {
-  const opts = { json: false, skipCatalog: false, tv: '', passphrase: '' };
+  const opts = { json: false, skipCatalog: false, tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -26,6 +27,10 @@ export function parseArgs(argv) {
     else if (a === '--skip-catalog') opts.skipCatalog = true;
     else if (a === '--tv') opts.tv = argv[++i] || '';
     else if (a === '--passphrase') opts.passphrase = argv[++i] || '';
+    else if (a === '--package-only') opts.packageOnly = true;
+    else if (a === '--apk') opts.apk = argv[++i] || '';
+    else if (a === '--port') opts.port = argv[++i] || '';
+    else if (a === '--pair-port') opts.pairPort = argv[++i] || '';
     else rest.push(a);
   }
   return { verb: rest[0] || '', brand: rest[1] || '', args: rest.slice(2), opts };
@@ -71,8 +76,9 @@ export async function runVerb(argv, deps) {
       return finish(0, { ok: true, tvs });
     }
     if (!['doctor', 'install', 'remote'].includes(verb) || !brand) throw new Error(USAGE);
+    if (opts.packageOnly && opts.apk) throw new Error('--package-only builds the APK; --apk installs one: use one of them');
     const inst = await deps.loadInstaller(brand);
-    if (!opts.tv && brand !== 'lg') throw new Error(`--tv <ip> is required (find it with: npm run tv -- find)`);
+    if (!opts.tv && brand !== 'lg' && !opts.packageOnly) throw new Error(`--tv <ip> is required (find it with: npm run tv -- find)`);
     const ctx = {
       tv: opts.tv, distDir: join(REPO, 'dist', brand), stateDir: join(deps.stateRoot, brand),
       run: deps.run, net: deps.net, log: deps.log, opts,
@@ -86,9 +92,11 @@ export async function runVerb(argv, deps) {
     if (!opts.json) printChecks(say, checks);
     const code = codeFor(checks);
     if (verb === 'doctor' || code !== 0) return finish(code, { ok: code === 0, brand, tv: opts.tv, checks });
-    if (!opts.skipCatalog) { say('Refreshing the channel list…'); await deps.refreshCatalog(); }
-    say('Building…');
-    ctx.distDir = deps.build(brand);
+    if (!opts.apk) { // --apk: a ready-made package, nothing to build
+      if (!opts.skipCatalog) { say('Refreshing the channel list…'); await deps.refreshCatalog(); }
+      say('Building…');
+      ctx.distDir = deps.build(brand);
+    }
     say('Installing…');
     await inst.install(ctx);
     say('Done: Live TV is on the TV.');
@@ -142,6 +150,12 @@ const realNet = {
     } catch (e) {
       return { status: 0, body: '', error: e.message };
     }
+  },
+  // Save a URL to a file (fetch follows redirects, e.g. GitHub release downloads); throws unless 200.
+  async download(url, file) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(120000) });
+    if (r.status !== 200) throw new Error(`Download failed (${r.status}): ${url}`);
+    writeFileSync(file, Buffer.from(await r.arrayBuffer()));
   },
   tcpOpen(ip, port, timeout = 1500) {
     return new Promise((done) => {
