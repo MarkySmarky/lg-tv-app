@@ -686,6 +686,15 @@ test('Blue edits Home rows: Up moves a row, and the order survives a restart', a
   await expect(page.locator('.row h2')).toHaveText(['Countries', 'Categories']);
 });
 
+test('the edit outline goes away even when the pointer moved to another row', async ({ page }) => {
+  await press(page, 'b');                                  // edit the Countries row
+  await expect(page.locator('.home .row.editing')).toHaveCount(1);
+  await page.locator('.home .row:not(.editing) .track > *').first().hover();
+  await expect(page.locator('.home .row.editing .focused')).toHaveCount(0);
+  await press(page, 'Enter');
+  await expect(page.locator('.home .row.editing')).toHaveCount(0);
+});
+
 test('Yellow hides a Home row while editing; Settings brings it back', async ({ page }) => {
   await press(page, 'ArrowUp', 'b', 'y');                  // hide Categories
   await expect(page.locator('.row h2')).toHaveText(['Countries']);
@@ -994,7 +1003,7 @@ test('the wheel moves through a long list, wherever the pointer rests', async ({
   await expect.poll(at).toBeLessThan(from + 12);
 });
 
-for (const [w, h] of [[1920, 720], [1280, 480], [1024, 600], [1920, 1080]]) {
+for (const [w, h] of [[1920, 720], [1280, 480], [1024, 600], [1024, 560], [1920, 1080]]) {
   test.describe(`a ${w}x${h} screen`, () => {
     test.use({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
     test('the whole app fits, centred', async ({ page }) => {
@@ -1010,6 +1019,10 @@ for (const [w, h] of [[1920, 720], [1280, 480], [1024, 600], [1920, 1080]]) {
       await expect(page.locator('.player .strip')).toBeVisible();
       await page.locator('.player .strip').evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)));   // it has slid in
       expect((await spot('.player .strip')).bottom).toBeGreaterThanOrEqual(-1);
+      const resizes = await page.evaluate(() => new Promise((done) => {   // the page width has settled
+        let n = 0; addEventListener('resize', () => n++); setTimeout(() => done(n), 500);
+      }));
+      expect(resizes).toBe(0);
     });
   });
 }

@@ -6,8 +6,9 @@
   function fitScreen() {
     var shape = window.innerWidth / window.innerHeight;
     var width = shape > 1.78 ? Math.round(1080 * shape) : 1920;
-    var meta = document.querySelector('meta[name=viewport]'), want = 'width=' + width + ', height=1080';
-    if (meta.content !== want) meta.content = want;
+    var meta = document.querySelector('meta[name=viewport]');
+    // The sizes read back are rounded, so the same screen can give a width a few pixels off: without the margin it never settles.
+    if (Math.abs(parseInt(meta.content.slice(6), 10) - width) > 4) meta.content = 'width=' + width + ', height=1080';
   }
   fitScreen();
   window.addEventListener('resize', fitScreen);  // Android hides its bars a moment after the start
