@@ -32,3 +32,17 @@ test('container script parses, never uninstalls, and the image is pinned', async
   assert.match(IMAGE, /@sha256:[0-9a-f]{64}$/);
   assert.equal(APP_ID, 'com.family.livetv');
 });
+
+test('container script refuses to make a new key when keystore.pwd is lost', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, writeFileSync, readdirSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { SCRIPT } = await import('./container.mjs');
+  const st = mkdtempSync(join(tmpdir(), 'livetv-ks-'));
+  writeFileSync(join(st, 'release.keystore'), 'old key');
+  const r = spawnSync('bash', [SCRIPT], { env: { PATH: process.env.PATH, STATE_DIR: st, VERSION_CODE: '1' }, encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /restore keystore\.pwd/);
+  assert.deepEqual(readdirSync(st), ['release.keystore']);
+});
