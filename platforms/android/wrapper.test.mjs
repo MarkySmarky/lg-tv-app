@@ -23,3 +23,12 @@ test('wrapper forwards every Android key code platform.js maps', () => {
   for (const c of codes) assert.ok(have.includes(c), `code ${c} not forwarded`);
   assert.equal(have.length, codes.length, 'wrapper forwards codes platform.js does not map');
 });
+
+test('container script parses, never uninstalls, and the image is pinned', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { IMAGE, SCRIPT, APP_ID } = await import('./container.mjs');
+  execFileSync('bash', ['-n', SCRIPT]);
+  assert.ok(!readFileSync(SCRIPT, 'utf8').includes('adb uninstall'));
+  assert.match(IMAGE, /@sha256:[0-9a-f]{64}$/);
+  assert.equal(APP_ID, 'com.family.livetv');
+});
