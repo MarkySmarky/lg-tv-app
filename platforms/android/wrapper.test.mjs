@@ -9,7 +9,9 @@ const platform = readFileSync(new URL('./platform.js', import.meta.url), 'utf8')
 test('wrapper configures the WebView and bridge', () => {
   for (const s of ['file:///android_asset/index.html', 'setMediaPlaybackRequiresUserGesture(false)',
     'setDomStorageEnabled(true)', 'setAllowFileAccessFromFileURLs(true)', 'setAllowUniversalAccessFromFileURLs(true)',
-    'MIXED_CONTENT_ALWAYS_ALLOW', 'addJavascriptInterface(', '"LiveTV"', 'package com.family.livetv;']) {
+    'MIXED_CONTENT_ALWAYS_ALLOW', 'addJavascriptInterface(',
+    // the app is drawn at 1920x1080; without these the WebView ignores its viewport and shows a corner
+    'setUseWideViewPort(true)', 'setLoadWithOverviewMode(true)', '"LiveTV"', 'package com.family.livetv;']) {
     assert.ok(java.includes(s), `missing ${s}`);
   }
 });

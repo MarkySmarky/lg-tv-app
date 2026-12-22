@@ -34,6 +34,10 @@ public class MainActivity extends Activity {
     WebSettings s = webView.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
+    // The app is drawn at 1920x1080 (its viewport meta); scale that to whatever screen this is.
+    s.setUseWideViewPort(true);
+    s.setLoadWithOverviewMode(true);
+    s.setSupportZoom(false);
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccessFromFileURLs(true);
     s.setAllowUniversalAccessFromFileURLs(true);
