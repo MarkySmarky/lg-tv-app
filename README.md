@@ -33,6 +33,9 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
   picks it, and Settings → *Your country* changes it. On Home, pinned
   countries come next, then those with the most channels; Settings → *Countries on Home* changes the
   order: most channels or A–Z, with yours and the pinned ones first or among the rest.
+- **Make it yours:** Settings covers watching (preview sound, channel bar, CH+ direction), what the app opens
+  on, Home's rows and background light, hiding channels that didn't play, watching history, and the clock,
+  motion and button hints.
 - **Search** across all channels.
 - **Always current, straight from the source:** the TV downloads the channel list from iptv-org's
   public API itself, in the background, about twice a day. This project hosts no channel list.

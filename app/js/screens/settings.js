@@ -100,7 +100,9 @@
 
       { id: 'clock', group: 'Display', name: 'Clock',
         value: function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
-        ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } }
+        ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } },
+      this.choiceItem('Display', 'motion', 'Motion', { on: 'On', off: 'Off' }, ctx.tick),
+      this.choiceItem('Display', 'hints', 'Button hints', { on: 'On', off: 'Off' }, ctx.tick)
     ]);
   };
 

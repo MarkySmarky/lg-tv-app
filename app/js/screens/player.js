@@ -172,7 +172,7 @@
     st.at = Math.max(0, Math.min(n - 1, st.at + d)); // stops at the ends, like every other list
     this.drawStrip();
     this.drawCards();
-    if (d && st.list.animate) {                // slide the row the way the focus went
+    if (d && st.list.animate && this.ctx.store.choice('motion') === 'on') {                // slide the row the way the focus went
       st.list.animate([{ transform: 'translateX(' + (d > 0 ? 60 : -60) + 'px)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     }
     clearTimeout(this.stripTimer);

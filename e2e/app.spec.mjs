@@ -829,7 +829,7 @@ test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
     ['Preview in channel lists', 'Channel bar stays for', 'CH+ goes to', 'Open the app on', 'Continue watching', 'Favorites', 'Categories', 'Countries', 'Israel', 'Countries on Home', 'Background light', 'Reset home rows', 'Your country', "Channels that didn't play", 'Get the channel list again', 'Forget off-air channels',
-      'Remember what I watch', 'Clear history', 'Clear favorites', 'Clock']);
+      'Remember what I watch', 'Clear history', 'Clear favorites', 'Clock', 'Motion', 'Button hints']);
   await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
   await toSetting(page, 'Clock');
   await press(page, 'Enter');
@@ -1060,6 +1060,33 @@ test('Settings: plain background light lasts', async ({ page }) => {
   await page.reload();
   await expect(page.locator('body')).toHaveClass(/sky-plain/);
   expect(await page.locator('.screen.home').evaluate((el) => getComputedStyle(el, '::before').display)).toBe('none');
+});
+
+test('Motion off: focus jumps, spinners still turn, and it lasts', async ({ page }) => {
+  await choose(page, 'Motion', 'Off');
+  const look = () => page.evaluate(() => {
+    const spin = document.getElementById('app').appendChild(App.UI.spinner());
+    const out = [getComputedStyle(document.querySelector('.home .tile.focused')).transitionDuration, getComputedStyle(spin).animationName];
+    spin.remove();
+    return out;
+  });
+  expect(await look()).toEqual(['0s', 'spin']);
+  await page.reload();
+  await expect(screenTitle(page)).toHaveText(GREETING);
+  expect(await look()).toEqual(['0s', 'spin']);
+});
+
+test('Button hints off hides the bar, on brings it back', async ({ page }) => {
+  await openSettings(page);
+  await toSetting(page, 'Button hints');
+  await press(page, 'Enter');
+  await expect(page.locator('#hints')).toBeHidden();
+  await press(page, 'Escape');
+  await expect(screenTitle(page)).toHaveText(GREETING);
+  await page.evaluate(() => App.ctx.tick());               // the clock's own update keeps the choice
+  await expect(page.locator('#hints')).toBeHidden();
+  await choose(page, 'Button hints', 'On');
+  await expect(page.locator('#hints')).toBeVisible();
 });
 
 test('moving a row skips rows that are not shown (no empty Favorites in between)', async ({ page }) => {
