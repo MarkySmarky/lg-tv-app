@@ -341,36 +341,39 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 #hints { padding-left: 200px; }
 
 /* ---------- guide lists ---------- */
-.list .header .count { font-size: 26px; color: #9b9b9b; margin-right: 30px; }
-.list .header .button { margin-right: 24px; }
-.guide-list { position: absolute; left: 180px; top: 160px; width: 720px; margin-top: 0; padding: 0 10px; }
+/* Two cards on the same lines: the rows, and the picture with its channel and guide under it. */
+.list .header { margin-left: -40px; }  /* the title starts where the cards do */
+.list .header .button { margin-right: 16px; font-size: 24px; padding: 11px 26px; }
+.guide::before, .search .found, .preview-info { background: #222429; }
+.guide::before { content: ''; position: absolute; left: 160px; top: 170px; width: 580px; height: 824px; border-radius: 24px; }
+.guide.bare::before, .guide.bare .preview, .guide.bare .preview-info { display: none; }
+.guide-list { position: absolute; left: 176px; top: 164px; width: 548px; margin-top: 0;
+  clip-path: inset(14px 0px 22px 0px); }  /* the grid's padding would show slivers of the rows above and below */
+.guide-list .empty { padding: 30px 0; }
+.guide.bare .guide-list { left: 160px; width: 1000px; }
 .guide-list .tile.grow {
-  height: 100px; margin-left: 14px; display: flex; align-items: center;
-  padding: 0 20px; background: transparent; border-radius: 16px; color: #d1d1d1; overflow: visible;
+  height: 92px; margin-left: 0; display: flex; align-items: center;
+  padding: 0 18px 0 0; background: transparent; border-radius: 14px; color: #d1d1d1;
 }
-.grow .num { font-size: 26px; width: 56px; color: #7b7b7b; flex-shrink: 0; }
-.grow .plate.lg { width: 116px; height: 66px; border-radius: 10px; margin-right: 22px; flex-shrink: 0; }
-.grow .plate.lg .initials { font-size: 26px; }
+.grow .num { font-size: 22px; width: 54px; text-align: center; color: #7b7b7b; flex-shrink: 0; }
+.grow .plate.lg { width: 100px; height: 58px; border-radius: 8px; margin-right: 20px; flex-shrink: 0; }
+.grow .plate.lg.has-logo { background: #9a9da3; }  /* a mid grey: white logos and dark ones both show */
+.grow .plate.lg .initials { font-size: 24px; }
 .grow .info { min-width: 0; flex: 1; }
-.grow .name { font-size: 29px; font-weight: 600; padding: 0; max-height: 72px; line-height: 1.2; }
-.grow .where { padding: 4px 0 0; }
+.grow .name { font-size: 27px; font-weight: 600; padding: 0; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
+.grow .where { font-size: 21px; padding: 3px 0 0; }
 .grow .badge { position: static; margin-left: 12px; flex-shrink: 0; }
 .grow.failed .plate { opacity: 0.45; }
-.guide-list .tile.grow.focused {
-  background: #fff; color: #111111; transform: scale(1.03);
-}
+.guide-list .tile.grow.focused { background: #fff; color: #111111; transform: none; box-shadow: none; }
 .grow.focused .num { color: #111111; font-weight: 700; }
-.grow.focused .name { font-weight: 800; }
 .grow.focused .where { color: #565656; }
 
-.preview {
-  position: absolute; left: 920px; top: 180px; width: 930px; height: 523px;
-  border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 2px #2a2b2e;
-}
+/* PREVIEW in list.js: the video shows through from behind the page, so its corners are covered, not clipped. */
+.preview { position: absolute; left: 770px; top: 170px; width: 1120px; height: 630px; overflow: hidden; }
+.preview::before, .preview::after { content: ''; position: absolute; z-index: 1; top: 0; width: 24px; height: 24px; }
+.preview::before { left: 0; background: radial-gradient(circle at 24px 24px, rgba(17, 18, 20, 0) 23.5px, #111214 24.5px); }
+.preview::after { right: 0; background: radial-gradient(circle at 0 24px, rgba(17, 18, 20, 0) 23.5px, #111214 24.5px); }
 .pstate { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.pstate .plate.bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: transparent; }
-.pstate .plate.bg .initials { font-size: 160px; color: #fff; }
-.pstate.tuning .plate.bg, .pstate.offair .plate.bg { opacity: 0.1; }
 .pstate.tuning, .pstate.offair, .pstate.idle { background: #0c0d0f; }
 .pstate.tuning, .pstate.idle { background: radial-gradient(600px 400px at 50% 45%, #1b1c1f, #08090a); }
 .pstate .plate.mini { width: 300px; height: 168px; border-radius: 16px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5); animation: hold 2.6s ease-in-out infinite; }
@@ -389,11 +392,28 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
   background: rgba(5, 7, 12, 0.85); border-radius: 30px; padding: 10px 22px 10px 14px; font-size: 22px;
 }
 .buffer-badge .spinner { width: 28px; height: 28px; border-width: 4px; margin-right: 12px; }
-.preview-info { position: absolute; left: 920px; top: 735px; width: 930px; }
-.preview-info .title { font-size: 48px; font-weight: 800; }
-.preview-info .sub { font-size: 26px; color: #afafaf; margin-top: 8px; display: flex; align-items: center; }
+.preview-info { position: absolute; left: 770px; top: 800px; width: 1120px; height: 194px; padding: 0 32px;
+  border-radius: 0 0 24px 24px; display: flex; flex-direction: column; justify-content: center; }
+.preview-info .title { font-size: 48px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview-info .sub { font-size: 26px; color: #afafaf; margin-top: 8px; display: flex; align-items: center; flex-shrink: 0; }
 .preview-info .sub .where { font-size: 26px; color: #afafaf; padding: 0 14px 0 0; }
 .preview-info .sub .where .mini-flag { width: 30px; height: 20px; }
+/* With a guide the channel shrinks to one line and the programme takes the room. */
+.preview-info.has-guide { justify-content: flex-start; padding-top: 16px; }
+.preview-info.has-guide .who { display: flex; align-items: center; }
+.preview-info.has-guide .title { font-size: 26px; font-weight: 600; line-height: 34px; color: var(--accent); margin-right: 18px; }
+.preview-info.has-guide .sub { font-size: 22px; margin-top: 0; }
+.preview-info.has-guide .sub .where { font-size: 22px; }
+.onnow { margin-top: 4px; }
+.onnow .show { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.onnow .now { display: flex; align-items: baseline; justify-content: space-between; }
+.onnow .now .show { font-size: 40px; font-weight: 700; line-height: 50px; }
+.onnow .times { flex-shrink: 0; margin-left: 30px; font-size: 26px; color: #cdcdcd; font-variant-numeric: tabular-nums; }
+.onnow .prog { display: block; height: 6px; margin: 8px 0 14px; border-radius: 3px; background: #33353a; }
+.onnow .prog i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.onnow .later { display: flex; }
+.onnow .next { display: flex; align-items: baseline; width: 50%; padding-right: 30px; font-size: 25px; line-height: 32px; color: #e5e5e5; }
+.onnow .next .at { flex-shrink: 0; margin-right: 14px; color: #9b9b9b; font-variant-numeric: tabular-nums; }
 
 /* ---------- channel list while watching ---------- */
 @keyframes slide-in { from { transform: translateX(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -432,7 +452,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 
 /* ---------- search ---------- */
 .search .search-input { width: 700px; margin-right: 30px; }
-.search .found { position: absolute; left: 200px; top: 170px; width: 700px; height: 230px; overflow: hidden; }
+.search .found { position: absolute; left: 160px; top: 170px; width: 580px; height: 270px; padding: 24px; border-radius: 24px; overflow: hidden; }
 .search .found h2 { font-size: 26px; font-weight: 600; color: #d1d1d1; margin: 0 0 6px; }
 .search .found .track { white-space: nowrap; padding: 16px 0 0 14px; }
 .search .found .tile { display: inline-block; vertical-align: top; margin-right: 22px; }
@@ -443,8 +463,10 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .search .found .tile.category { width: 230px; height: 110px; padding: 16px 18px; }
 .search .found .tile.category .name.big { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search .found .tile.category.focused { transform: scale(1.08); }
-.search .guide-list { top: 410px; }
-.search .found[style*="none"] ~ .guide .guide-list { top: 170px; }
+.search .guide::before { top: 470px; height: 524px; }
+.search .guide-list { top: 464px; }
+.search .found[style*="none"] ~ .guide::before { top: 170px; height: 824px; }
+.search .found[style*="none"] ~ .guide .guide-list { top: 164px; }
 .search:not(.in-list) .preview, .search:not(.in-list) .preview-info { visibility: hidden; }
 
 /* Channel bar over the picture: logos along the bottom, the focused channel's programmes above them.
@@ -502,6 +524,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 #clock.big { font-size: 104px; letter-spacing: -2px; }
 #clock.big small { letter-spacing: 0; }
 #clock.off { display: none; }
+#clock.cards ~ #hints { padding-left: 160px; }  /* lists: the hints start where the cards do */
 
 /* ---------- settings ---------- */
 .settings-list { position: relative; margin-top: 20px; width: 1300px; height: 720px; overflow: hidden; }
@@ -547,19 +570,6 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .row.channels .tile.card .where { display: inline-flex; vertical-align: middle; padding: 14px 0 0 10px; }
 .row.channels .tile.card .where span { display: none; }
 .row.channels .tile.card .where .mini-flag { margin-right: 0; }
-.preview-info .onnow { margin-top: 22px; padding: 18px 24px 20px; border-radius: 20px;
-  background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.12); }
-.preview-info .onnow .head { display: flex; justify-content: space-between; align-items: center;
-  font-size: 20px; letter-spacing: 2px; color: rgba(255, 255, 255, 0.55); }
-.preview-info .onnow .head b { color: #ff5a5a; }
-/* dir="auto" + text-align:start: each title takes the side its own language reads from */
-.preview-info .onnow .show { text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.preview-info .onnow > .show { font-size: 32px; font-weight: 700; margin-top: 8px; }
-.preview-info .onnow .prog { display: block; height: 6px; margin: 14px 0 12px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); }
-.preview-info .onnow .prog i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #ff3b4e, #ff8a3d); }
-.preview-info .onnow .next { display: flex; align-items: baseline; font-size: 22px; color: rgba(255, 255, 255, 0.6); }
-.preview-info .onnow .next b { flex: none; font-size: 18px; letter-spacing: 2px; margin-right: 16px; }
-.preview-info .onnow .next .show { flex: 1; min-width: 0; }
 
 /* Editing Home rows (Blue): only the row being moved changes (no dimming: it reads as haze on a TV). */
 .home .row.editing { border-color: #3d8bff; box-shadow: inset 0 0 0 2px #3d8bff; }
