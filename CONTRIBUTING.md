@@ -17,5 +17,5 @@ TV models, and translations.
 ## For maintainers: make the checks required
 
 On GitHub: **Settings → Rules → Rulesets → New branch ruleset**, target `main`, enable
-**Require status checks to pass**, and add the `test` check (from the `ci` workflow). Pull requests
-then can't be merged until it is green.
+**Require status checks to pass**, and add the `test`, `e2e` and `performance` checks (from the `ci` workflow). Pull requests
+then can't be merged until they are green.

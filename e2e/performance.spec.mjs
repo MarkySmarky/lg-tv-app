@@ -9,16 +9,16 @@ const RUNS = 5;                 // each timing is the median of these
 // Timings (ms, on GitHub's runner) are about twice the usual value, counts and size about 1.2 times.
 // Raise one only for a slowdown you accept, and say why in the pull request.
 const LIMITS = {
-  'launch to a usable Home (ms)': 1e9,
-  'open Countries (ms)': 1e9,
-  'open Categories (ms)': 1e9,
-  'open a long list (ms)': 1e9,
-  'key press to the next frame (ms)': 1e9,
-  'slow frames while holding Down (ms)': 1e9,
-  'layouts per key press': 1e9,
-  'page elements on Home': 1e9,
-  'page elements in a long list': 1e9,
-  'JS and CSS (KB)': 1e9,
+  'launch to a usable Home (ms)': 950,
+  'open Countries (ms)': 100,
+  'open Categories (ms)': 60,
+  'open a long list (ms)': 60,
+  'key press to the next frame (ms)': 40,
+  'slow frames while holding Down (ms)': 50,
+  'layouts per key press': 2.7,
+  'page elements on Home': 655,
+  'page elements in a long list': 755,
+  'JS and CSS (KB)': 230,
 };
 
 function check(name, value) {
@@ -99,6 +99,7 @@ test('opening screens', async ({ page }) => {
 });
 
 test('moving through a long list', async ({ page }) => {
+  test.setTimeout(60000);       // a slow app must reach its limits and say so, not time out
   await launch(page);
   await drawn(page, openLongList);
   await expect(page.locator('.screen:visible h1')).toHaveText('Israel');
@@ -114,13 +115,13 @@ test('moving through a long list', async ({ page }) => {
 
   const position = () => page.locator('.screen:visible .focused').innerText();
   const from = await position();
-  // The 95th percentile of 120 frames: the slowest ones, without a single hiccup of the machine.
+  // The 95th percentile of 60 frames: the slowest ones, without a single hiccup of the machine.
   check('slow frames while holding Down (ms)', await medianOf(() => page.evaluate(() => new Promise((done) => {
     const frames = []; let last = performance.now();
     requestAnimationFrame(function next() {
       const now = performance.now();
       frames.push(now - last); last = now;
-      if (frames.length === 120) return done(frames.sort((a, b) => a - b)[113]);
+      if (frames.length === 60) return done(frames.sort((a, b) => a - b)[56]);
       window.__down(true);
       requestAnimationFrame(next);
     });

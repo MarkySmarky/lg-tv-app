@@ -36,8 +36,13 @@ test('android-apk workflow packages with PACKAGE_ONLY and uploads to the latest 
 test('the merge gate runs every scenario and the performance checks on each pull request', () => {
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(ci, /^on:\s*\n\s+pull_request:\s*\n\s+push:/m);          // no path or branch filter
-  assert.match(ci, /^jobs:\s*\n\s+test:/m);                               // the check main requires, by name
-  for (const cmd of ['npm test', 'npm run e2e', 'npm run perf']) assert.match(ci, new RegExp(`^\\s+run: ${cmd}$`, 'm'));
+  const jobs = ci.split(/^  (?=[a-z0-9]+:$)/m);
+  for (const [name, cmd] of [['test', 'npm test'], ['e2e', 'npm run e2e'], ['performance', 'npm run perf']]) {  // main requires these names
+    const job = jobs.find((j) => j.startsWith(name + ':'));
+    assert.ok(job, `no ${name} job`);
+    assert.match(job, new RegExp(`run: ${cmd}$`, 'm'));
+    assert.doesNotMatch(job, /^    (if|needs):/m);                         // a skipped job counts as passed
+  }
   assert.doesNotMatch(ci, /continue-on-error|\|\| true/);
 });
 
