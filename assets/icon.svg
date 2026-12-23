@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffd05e"/><stop offset="1" stop-color="#f08a24"/></linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffcf85"/><stop offset="1" stop-color="#d9582f"/></linearGradient>
     <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/></linearGradient>
-    <linearGradient id="screen" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#2b3556"/><stop offset="1" stop-color="#0b0f1c"/></linearGradient>
-    <linearGradient id="play" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdb7a"/><stop offset="1" stop-color="#ffb02e"/></linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#34353a"/><stop offset="1" stop-color="#0c0d0f"/></linearGradient>
+    <linearGradient id="play" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0b0"/><stop offset="1" stop-color="#ff9a55"/></linearGradient>
   </defs>
   <rect width="400" height="400" rx="88" fill="url(#tile)"/>
   <rect x="3" y="3" width="394" height="394" rx="85" fill="none" stroke="url(#edge)" stroke-width="6"/>
   <rect x="54" y="72" width="292" height="208" rx="36" fill="url(#screen)"/>
-  <rect x="140" y="304" width="120" height="24" rx="12" fill="#0d1220"/>
+  <rect x="140" y="304" width="120" height="24" rx="12" fill="#17181b"/>
   <path d="M168 134Q168 116 184 125L247 161Q263 170 263 176T247 191L184 227Q168 236 168 218Z" fill="url(#play)"/>
 </svg>

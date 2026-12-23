@@ -133,6 +133,7 @@ test('the opening screen shows the name and a moving loader; the loader stops wh
   await page.route('**/iptv-org.github.io/**', async (r) => { await held; await r.abort(); });
   await page.goto('/');
   await expect(page.locator('#splash .splash-title')).toHaveText('Live TV');
+  await expect(page.locator('body')).toHaveClass(/^sky-\w+$/);   // lit like Home, by the time of day
   await expect(page.locator('#splash .splash-shine')).toBeVisible();   // the icon itself is the loader
   await expect(page.locator('#splash .splash-text')).toBeHidden();     // no status text while loading
   release();

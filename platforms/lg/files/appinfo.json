@@ -7,7 +7,7 @@
   "title": "Live TV",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
-  "bgColor": "#0d1220",
+  "bgColor": "#0c0d0f",
   "resolution": "1920x1080",
   "disableBackHistoryAPI": true,
   "requiredACG": []

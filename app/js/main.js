@@ -12,5 +12,6 @@
   }
   fitScreen();
   window.addEventListener('resize', fitScreen);  // Android hides its bars a moment after the start
+  document.body.className = 'sky-' + App.Format.dayPart(new Date());  // the loading screen's light; Home keeps its own up to date
   App.boot();
 })();
