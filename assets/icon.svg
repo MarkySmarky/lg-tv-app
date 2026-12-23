@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffcf85"/><stop offset="1" stop-color="#d9582f"/></linearGradient>
-    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/></linearGradient>
-    <linearGradient id="screen" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#34353a"/><stop offset="1" stop-color="#0c0d0f"/></linearGradient>
-    <linearGradient id="play" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0b0"/><stop offset="1" stop-color="#ff9a55"/></linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#3a3b40"/><stop offset="1" stop-color="#0c0d0f"/></linearGradient>
+    <radialGradient id="sun" cx="1" cy=".95" r=".95"><stop offset="0" stop-color="#f07a42" stop-opacity=".75"/><stop offset=".5" stop-color="#a8432a" stop-opacity=".28"/><stop offset="1" stop-color="#a8432a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3b0"/><stop offset="1" stop-color="#f2703c"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
   </defs>
   <rect width="400" height="400" rx="88" fill="url(#tile)"/>
-  <rect x="3" y="3" width="394" height="394" rx="85" fill="none" stroke="url(#edge)" stroke-width="6"/>
-  <rect x="54" y="72" width="292" height="208" rx="36" fill="url(#screen)"/>
-  <rect x="140" y="304" width="120" height="24" rx="12" fill="#17181b"/>
-  <path d="M168 134Q168 116 184 125L247 161Q263 170 263 176T247 191L184 227Q168 236 168 218Z" fill="url(#play)"/>
+  <rect width="400" height="400" rx="88" fill="url(#sun)"/>
+  <path d="M176 284H224L230 314H170Z" fill="url(#line)"/>
+  <rect x="136" y="310" width="128" height="16" rx="8" fill="url(#line)"/>
+  <rect x="54" y="82" width="292" height="198" rx="34" fill="#0b0c0e" fill-opacity=".55" stroke="url(#line)" stroke-width="16"/>
+  <path d="M169 137.5L244 181L169 224.5Z" fill="url(#line)" stroke="url(#line)" stroke-width="22" stroke-linejoin="round"/>
+  <rect x="2" y="2" width="396" height="396" rx="86" fill="none" stroke="url(#edge)" stroke-width="4"/>
 </svg>
