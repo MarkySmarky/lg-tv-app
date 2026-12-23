@@ -248,10 +248,12 @@
     if (this.panel) { this.panel.stopPreview(); this.el.removeChild(this.panel.el); }
     this.list = ctx.catalog.listFor(this.type, this.id, this.country);
     this.count.textContent = App.Format.channels(this.list.length);
+    var cat = ctx.catalog, hidden = !this.list.length && (cat.byCountry[this.id] || cat.byCategory[this.id]);
     this.panel = new GuidePanel(ctx, {
       items: this.list,
       showCountry: this.type !== 'country' && !this.country,
-      emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.' : 'No channels.',
+      emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.'
+        : hidden ? "Every channel here failed recently. Settings > Channels that didn't play shows them." : 'No channels.',
       onOk: function (i) { self.play(i); }
     });
     this.el.appendChild(this.panel.el);

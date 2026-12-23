@@ -81,6 +81,7 @@
           return (c ? c.name : 'Not set') + (store.country() ? '' : ' (from the TV)');
         },
         ok: function () { ctx.openCountries(function (c) { ctx.setCountry(c.code); ctx.back(); }); } },
+      this.choiceItem('Lists', 'offAir', "Channels that didn't play", { show: 'Shown', hide: 'Hidden' }),
       { id: 'refresh', group: 'Lists', name: 'Get the channel list again',
         value: function () { return self.busy ? 'Getting it…' : ''; },
         ok: function () {
@@ -92,6 +93,8 @@
       { id: 'forget', group: 'Lists', name: 'Forget off-air channels', value: none,
         ok: function () { store.clearOffAir(); UI.toast('Every channel will be tried again'); } },
 
+      this.choiceItem('History', 'history', 'Remember what I watch', { on: 'On', off: 'Off' }),
+      this.clearItem('clearHistory', 'Clear history', none, function () { store.clearHistory(); }, 'History cleared'),
       this.clearItem('clearFavorites', 'Clear favorites', function () { return store.favorites().length + ' saved'; },
         function () { store.clearFavorites(); }, 'Favorites cleared'),
 

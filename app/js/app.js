@@ -219,7 +219,7 @@
         // From Home rows / resume (no title): zap through the channel's own country, in its order.
         if (!title) {
           var ch = list[i];
-          list = ctx.catalog.listFor('country', ch.c);
+          list = ctx.catalog.listFor('country', ch.c, null, ch.id);
           i = Math.max(0, list.indexOf(ch));
         }
         push(new S.Player(ctx, list, i, onReturn));

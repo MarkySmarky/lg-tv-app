@@ -86,13 +86,16 @@
   };
   Store.prototype.pins = function () { return this.d.pins.slice(); };
 
+  // Settings can turn history off: nothing is added or shown, and what was there waits.
   Store.prototype.addRecent = function (id) {
+    if (this.choice('history') === 'off') return;
     var r = this.d.recent.filter(function (x) { return x !== id; });
     r.unshift(id);
     this.d.recent = r.slice(0, RECENT_MAX);
     this.saveSoon();
   };
-  Store.prototype.recent = function () { return this.d.recent.slice(); };
+  Store.prototype.recent = function () { return this.choice('history') === 'off' ? [] : this.d.recent.slice(); };
+  Store.prototype.clearHistory = function () { this.d.recent = []; this.save(); };
 
   Store.prototype.markFailed = function (id) { this.d.failed[id] = this.now(); this.saveSoon(); };
   Store.prototype.clearFailed = function (id) {

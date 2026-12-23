@@ -484,6 +484,33 @@ test('background light: follows the sun, or stays as chosen', () => {
   assert.equal(App.Format.sky('plain', noon), 'sky-plain');
 });
 
+test('hidden: failed channels leave country and category lists only', () => {
+  const store = new App.Store(memoryStorage()), cat = new App.Catalog(data, store);
+  const ids = (...args) => cat.listFor(...args).map((c) => c.id);
+  store.toggleFav('i24.il');
+  store.markFailed('i24.il');
+  same(ids('country', 'IL'), ['i24.il', 'kan.il']);
+  store.nextChoice('offAir');
+  same(ids('country', 'IL'), ['kan.il']);
+  same(ids('category', 'news', 'IL'), ['kan.il']);
+  assert.ok(!ids('category', 'news').includes('i24.il'));
+  same(ids('favorites'), ['i24.il']);
+  same(cat.search('i24').map((c) => c.id), ['i24.il']);
+  same(ids('country', 'IL', null, 'i24.il'), ['i24.il', 'kan.il']);
+});
+
+test('history off: nothing is recorded or shown, and turning it on brings the old list back', () => {
+  const s = new App.Store(memoryStorage());
+  s.addRecent('a');
+  s.nextChoice('history');
+  s.addRecent('b');
+  same(s.recent(), []);
+  s.nextChoice('history');
+  same(s.recent(), ['a']);
+  s.clearHistory();
+  same(s.recent(), []);
+});
+
 test('clock: 24-hour by default, 12-hour when chosen', () => {
   const d = new Date(2026, 11, 21, 21, 5);
   assert.equal(App.Format.clock(d), '21:05');

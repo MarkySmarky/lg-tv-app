@@ -828,7 +828,8 @@ test('Settings: grouped, and the focused line is always in view', async ({ page 
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
-    ['Preview in channel lists', 'Channel bar stays for', 'CH+ goes to', 'Open the app on', 'Continue watching', 'Favorites', 'Categories', 'Countries', 'Israel', 'Countries on Home', 'Background light', 'Reset home rows', 'Your country', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Clock']);
+    ['Preview in channel lists', 'Channel bar stays for', 'CH+ goes to', 'Open the app on', 'Continue watching', 'Favorites', 'Categories', 'Countries', 'Israel', 'Countries on Home', 'Background light', 'Reset home rows', 'Your country', "Channels that didn't play", 'Get the channel list again', 'Forget off-air channels',
+      'Remember what I watch', 'Clear history', 'Clear favorites', 'Clock']);
   await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
   await toSetting(page, 'Clock');
   await press(page, 'Enter');
@@ -954,6 +955,49 @@ test('The channel bar closes after the chosen time', async ({ page }) => {
   await page.waitForTimeout(2000);
   await expect(page.locator('.player .strip')).toHaveCount(1);
   await expect(page.locator('.player .strip')).toHaveCount(0, { timeout: 2000 });
+});
+
+const HIDE = "Channels that didn't play";
+
+test('A favorite that failed still opens itself when such channels are hidden', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.store.toggleFav('i24.il'); App.ctx.store.markFailed('i24.il'); });
+  await choose(page, HIDE, 'Hidden');
+  await press(page, 'ArrowUp', 'ArrowUp');                 // Favorites
+  await expect(focused(page)).toContainText('i24 News');
+  await press(page, 'Enter');
+  await watching(page, 'i24 News');
+});
+
+test('A list with every channel hidden says why', async ({ page }) => {
+  await page.evaluate(() => ['erste.de', 'geo.de'].forEach((id) => App.ctx.store.markFailed(id)));
+  await choose(page, HIDE, 'Hidden');
+  await page.evaluate(() => App.ctx.openList('country', 'DE'));
+  await expect(page.locator('.screen:visible .empty'))
+    .toHaveText("Every channel here failed recently. Settings > Channels that didn't play shows them.");
+});
+
+test('History off: Continue watching goes away and the app opens on Home', async ({ page }) => {
+  await press(page, 'Enter', 'Enter');
+  await watching(page, 'Kan 11');
+  await press(page, 'Escape', 'Escape', 'Escape');
+  await expect(page.locator('.home .row h2').first()).toHaveText('Continue watching');
+  await choose(page, 'Open the app on', 'Last channel');
+  await choose(page, 'Remember what I watch', 'Off');
+  await expect(page.locator('.home .row h2')).toHaveText(['Categories', 'Countries', 'Israel']);
+  await page.reload();
+  await expect(screenTitle(page)).toHaveText(GREETING);
+});
+
+test('Clear history asks for a second OK', async ({ page }) => {
+  await page.evaluate(() => App.ctx.store.addRecent('kan.il'));
+  await openSettings(page);
+  await toSetting(page, 'Clear history');
+  await press(page, 'Enter');
+  await expect(settingValue(page)).toHaveText('Press OK again to clear');
+  await press(page, 'Enter');
+  await expect(page.locator('#toast')).toHaveText('History cleared');
+  await press(page, 'Escape');
+  await expect(page.locator('.home .row h2')).toHaveText(['Categories', 'Countries', 'Israel']);
 });
 
 test('Settings: clearing favorites asks for a second OK', async ({ page }) => {
