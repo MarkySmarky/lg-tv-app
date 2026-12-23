@@ -145,7 +145,7 @@ test('going to the background stops and resumes', async ({ page }) => {
 test('favorite a channel with Yellow; it appears on Home and survives a restart', async ({ page }) => {
   await press(page, 'Enter', 'ArrowDown', 'y');
   await expect(page.locator('#toast')).toHaveText('Added i24 News to Favorites');
-  await expect(focused(page).locator('.badge.fav')).toHaveText('★');
+  await expect(focused(page).locator('.badge.fav svg')).toBeVisible();
   await press(page, 'Escape');
   await expect(page.locator('.row h2').first()).toHaveText('Favorites');
   await page.reload();
@@ -554,20 +554,20 @@ test('a channel going off-air while a header button is focused does not light it
   await press(page, 'Enter', 'ArrowDown', 'ArrowDown');    // Israel -> Gone TV
   await page.locator('.screen:visible .header .button').first().hover();
   await expect(page.locator('.screen:visible .grow .badge.off')).toBeVisible();
-  await expect(focused(page)).toHaveText(['🗂 Categories']);
+  await expect(focused(page)).toHaveText(['Categories']);
 });
 
 test('a country without categories has no Categories button', async ({ page }) => {
   await page.locator('.tile.country', { hasText: 'Brazil' }).click();
   await expect(screenTitle(page)).toHaveText('Brazil');
-  await expect(page.locator('.screen:visible .header .button')).toHaveText(['📌 Pin to Home']);
+  await expect(page.locator('.screen:visible .header .button')).toHaveText(['Pin to Home']);
 });
 
 const hintBar = (page) => page.locator('#hints');
 
 test('▶ from any row of a country opens its categories; from a narrowed list it goes back to them', async ({ page }) => {
   await press(page, 'ArrowRight', 'Enter', 'ArrowDown');   // France, second row
-  await expect(hintBar(page)).toContainText('▶Categories');
+  await expect(hintBar(page)).toContainText('Categories');
   await expect.poll(() => videoSrc(page), { timeout: 3000 }).toBeTruthy();   // previewing
   await press(page, 'ArrowRight');
   await expect(screenTitle(page)).toHaveText('Categories');
@@ -575,7 +575,7 @@ test('▶ from any row of a country opens its categories; from a narrowed list i
   await expect.poll(() => videoSrc(page)).toBeFalsy();
   await press(page, 'ArrowRight', 'Enter');
   await expect(screenTitle(page)).toHaveText('News · France');
-  await expect(hintBar(page)).toContainText('▶Categories');
+  await expect(hintBar(page)).toContainText('Categories');
   await press(page, 'ArrowDown', 'ArrowRight');
   await expect(screenTitle(page)).toHaveText('Categories');
   await press(page, 'Escape');
@@ -584,19 +584,19 @@ test('▶ from any row of a country opens its categories; from a narrowed list i
 
 test('▶ from any row of a category opens its countries; from a narrowed list it goes back to them', async ({ page }) => {
   await press(page, 'ArrowUp', 'ArrowRight', 'Enter', 'ArrowDown');   // News, second row
-  await expect(hintBar(page)).toContainText('▶Countries');
+  await expect(hintBar(page)).toContainText('Countries');
   await press(page, 'ArrowRight');
   await expect(screenTitle(page)).toHaveText('News by country');
   await press(page, 'Enter');
   await expect(screenTitle(page)).toHaveText('News · Israel');
-  await expect(hintBar(page)).toContainText('▶Countries');
+  await expect(hintBar(page)).toContainText('Countries');
   await press(page, 'ArrowRight');
   await expect(screenTitle(page)).toHaveText('News by country');
 });
 
 test('▶ does nothing in a list with nothing to narrow', async ({ page }) => {
   await page.evaluate(() => App.ctx.openList('country', 'BR'));
-  await expect(hintBar(page)).not.toContainText('▶');
+  await expect(hintBar(page)).not.toContainText(/Categories|Countries/);
   await press(page, 'ArrowRight');
   await expect(screenTitle(page)).toHaveText('Brazil');
 });
@@ -1227,3 +1227,10 @@ for (const [w, h] of [[1920, 720], [1280, 480], [1024, 600], [1024, 560], [1920,
     });
   });
 }
+
+test('a pinned category shows its pin inside the badge', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.togglePin('category', 'news'); App.ctx.openCategories('IL'); });
+  const badge = page.locator('.screen:visible .badge.fav');
+  const [b, i] = [await badge.boundingBox(), await badge.locator('svg').boundingBox()];
+  expect(i.x >= b.x && i.x + i.width <= b.x + b.width && i.y >= b.y && i.y + i.height <= b.y + b.height).toBe(true);
+});

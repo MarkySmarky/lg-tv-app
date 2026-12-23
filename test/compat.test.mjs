@@ -47,3 +47,20 @@ test('styles use only what the oldest TV engine has', () => {
   assert.deepEqual(css.match(tooNew), null);
   assert.ok('a { gap: 3px; width: min(1px, 2px); inset: 0; }'.match(tooNew).length === 3, 'the check itself works');
 });
+
+// A TV font without a symbol shows a square (webOS 5 lacks 8 of the emoji once used for categories): draw it with UI.icon.
+test('no symbol characters on screen: icons are drawn', () => {
+  const symbol = /[\u2190-\u21ff\u2300-\u2bff\ufe0f]|[\ud800-\udbff][\udc00-\udfff]/g;
+  const found = [];
+  for (const file of scripts(root)) {
+    parse(readFileSync(file, 'utf8'), { ecmaVersion: 2017, sourceType: 'script', onToken: (t) => {
+      if (typeof t.value === 'string' && symbol.test(t.value)) found.push(`${file.slice(root.length)}: ${t.value}`);
+      symbol.lastIndex = 0;
+    } });
+  }
+  for (const f of ['styles.css', 'index.html']) {
+    const text = readFileSync(new URL('../app/' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '');
+    (text.match(symbol) || []).forEach((c) => found.push(`${f}: ${c}`));
+  }
+  assert.deepEqual(found, []);
+});

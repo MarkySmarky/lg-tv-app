@@ -1,13 +1,6 @@
 // Small text helpers shared by the screens.
 (function (App) {
   'use strict';
-  var ICONS = {
-    news: '📰', sports: '⚽', kids: '🧸', movies: '🎬', music: '🎵', documentary: '🌿', animation: '🎨',
-    auto: '🚗', business: '💼', classic: '📼', comedy: '😂', cooking: '🍳', culture: '🎭', education: '🎓',
-    entertainment: '⭐', family: '👪', general: '📺', interactive: '🎮', legislative: '🏛', lifestyle: '🌸',
-    outdoor: '🏕', public: '📡', relax: '🧘', religious: '🕊', science: '🔬', series: '🎞', shop: '🛍',
-    travel: '✈️', weather: '⛅'
-  };
   function greeting(hour) {
     if (hour >= 5 && hour <= 11) return 'Good morning';
     if (hour >= 12 && hour <= 17) return 'Good afternoon';
@@ -30,7 +23,6 @@
     if (left > -0.5) return 'sunset';
     return h < 22 ? 'evening' : 'night';
   }
-  function categoryIcon(id) { return ICONS[id] || '📺'; }
   // "1 channel", "3 channels", "9,993 channels".
   function channels(n) { return n.toLocaleString('en') + (n === 1 ? ' channel' : ' channels'); }
 
@@ -60,6 +52,6 @@
     return h12 ? ((h + 11) % 12 + 1) + ':' + m + (h < 12 ? ' AM' : ' PM') : ('0' + h).slice(-2) + ':' + m;
   }
 
-  App.Format = { clock: clock, greeting: greeting, dayPart: dayPart, categoryIcon: categoryIcon, channels: channels,
+  App.Format = { clock: clock, greeting: greeting, dayPart: dayPart, channels: channels,
     offAir: offAir, offAirShort: offAirShort };
 })(window.App = window.App || {});

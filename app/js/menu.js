@@ -4,24 +4,13 @@
   'use strict';
   var UI = App.UI;
   var ITEMS = [
-    // Drawn as SVG paths (24×24): TV fonts lack most symbol glyphs and show squares.
-    ['home', 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', 'Home'],
-    ['search', 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM15.5 15.5L21 21', 'Search'],
-    ['favorites', 'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9z', 'Favorites'],
-    ['countries', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', 'Countries'],
-    ['categories', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'Categories'],
-    ['settings', 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', 'Settings']
+    ['home', 'Home'],
+    ['search', 'Search'],
+    ['favorites', 'Favorites'],
+    ['countries', 'Countries'],
+    ['categories', 'Categories'],
+    ['settings', 'Settings']
   ];
-  var SVG = 'http://www.w3.org/2000/svg';
-  function icon(d) {
-    var svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('class', 'icon');
-    var p = document.createElementNS(SVG, 'path');
-    p.setAttribute('d', d);
-    svg.appendChild(p);
-    return svg;
-  }
 
   function SideMenu(el, onSelect) {
     var self = this;
@@ -45,8 +34,8 @@
     el.appendChild(brand);
     ITEMS.forEach(function (it, i) {
       var mi = UI.el('div', 'mi');
-      mi.appendChild(icon(it[1]));
-      mi.appendChild(UI.el('span', 'label', it[2]));
+      mi.appendChild(UI.icon(it[0]));
+      mi.appendChild(UI.el('span', 'label', it[1]));
       mi.addEventListener('mouseenter', function () { if (!self.isOpen) self.open(self.section); self.focus(i); });
       mi.addEventListener('click', function () { self.select(i); });
       el.appendChild(mi);

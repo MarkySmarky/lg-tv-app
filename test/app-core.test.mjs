@@ -308,12 +308,6 @@ test('greeting by hour', () => {
   assert.equal(App.Format.greeting(3), 'Good evening');
 });
 
-test('category icons', () => {
-  assert.equal(App.Format.categoryIcon('news'), '📰');
-  assert.equal(App.Format.categoryIcon('kids'), '🧸');
-  assert.equal(App.Format.categoryIcon('nope'), '📺');
-});
-
 test('flag images use the flag service codes (UK is gb)', () => {
   const UIApp = loadApp(['format.js', 'ui.js']);
   assert.equal(UIApp.UI.flagUrl('UK'), 'https://flagcdn.com/w160/gb.png');

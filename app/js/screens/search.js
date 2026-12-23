@@ -121,7 +121,7 @@
       if (!this.resumed && !this.panel.previewing) this.panel.focusChanged();
     }
     this.resumed = false;
-    UI.hints([['OK', 'Open'], ['▼', 'Results'], ['', 'Favorite / Pin', 'yellow'], ['Back', 'Back']]);
+    UI.hints([['OK', 'Open'], ['down', 'Results'], ['', 'Favorite / Pin', 'yellow'], ['Back', 'Back']]);
   };
 
   Search.prototype.onHide = function () {

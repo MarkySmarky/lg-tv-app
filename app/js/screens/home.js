@@ -152,8 +152,8 @@
   Home.prototype.showEditing = function () {
     var on = this.editing && this.rows.pos ? this.rows.pos.r : -1;
     this.rows.rowEls.forEach(function (el, r) { el.classList.toggle('editing', r === on); });  // the pointer may have left the edited row
-    UI.hints(this.editing ? [['▲▼', 'Move'], ['', 'Hide', 'yellow'], ['OK', 'Done']]
-      : [['OK', 'Open'], ['◀', 'Menu'], ['', 'Favorite / Pin', 'yellow'], ['', 'Edit rows', 'blue'], ['Back', 'Exit']]);
+    UI.hints(this.editing ? [['updown', 'Move'], ['', 'Hide', 'yellow'], ['OK', 'Done']]
+      : [['OK', 'Open'], ['left', 'Menu'], ['', 'Favorite / Pin', 'yellow'], ['', 'Edit rows', 'blue'], ['Back', 'Exit']]);
   };
 
   // Edit mode (Blue): Up/Down move the focused row, Yellow hides it, OK/Back/Blue finish.
@@ -164,7 +164,7 @@
       store.setHomeOrder(App.Nav.moveKey(this.allKeys, row.key, a, shown));
     } else if (a === 'fav') {
       if (row.pin) this.ctx.togglePin(row.pin.type, row.pin.id);
-      else { store.hideRow(row.key); UI.toast('Hidden. Settings → Reset home rows brings it back'); }
+      else { store.hideRow(row.key); UI.toast('Hidden. Settings > Reset home rows brings it back'); }
       this.editing = false;
     } else if (a === 'ok' || a === 'back' || a === 'blue') {
       this.editing = false;

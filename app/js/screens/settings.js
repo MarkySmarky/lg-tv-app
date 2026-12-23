@@ -72,7 +72,7 @@
 
   Settings.prototype.onShow = function () {
     this.draw();
-    UI.hints([['OK', 'Change'], ['◀', 'Menu'], ['Back', 'Home']]);
+    UI.hints([['OK', 'Change'], ['left', 'Menu'], ['Back', 'Home']]);
   };
 
   Settings.prototype.onAction = function (a) {
