@@ -570,4 +570,5 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
 .still .spinner { animation: spin 0.8s linear infinite !important; }
 .still .loadbar i { animation: loadsweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite !important; }
+.still #splash:not(.waiting) .splash-wave { animation: wave 2.7s ease-out infinite !important; }
 .nohints #hints { display: none; }

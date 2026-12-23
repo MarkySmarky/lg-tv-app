@@ -499,6 +499,24 @@ test('hidden: failed channels leave country and category lists only', () => {
   same(ids('country', 'IL', null, 'i24.il'), ['i24.il', 'kan.il']);
 });
 
+test('hidden: a channel that only stopped answering comes back after half an hour, badge kept', () => {
+  let now = 1e12;
+  const store = new App.Store(memoryStorage(), () => now), cat = new App.Catalog(data, store);
+  const ids = () => cat.listFor('country', 'IL').map((c) => c.id);
+  store.nextChoice('offAir');
+  store.markFailed('i24.il', 'down');
+  store.markFailed('kan.il', 'gone');
+  same(ids(), []);
+  now += 31 * 60000;
+  same(ids(), ['i24.il']);
+  assert.equal(store.isFailed('i24.il'), true);
+});
+
+test('failures saved by an older version still count', () => {
+  const s = new App.Store(memoryStorage({ 'livetv.v1': JSON.stringify({ failed: { a: 1000 } }) }), () => 2000);
+  assert.equal(s.isFailed('a'), true);
+});
+
 test('history off: nothing is recorded or shown, and turning it on brings the old list back', () => {
   const s = new App.Store(memoryStorage());
   s.addRecent('a');

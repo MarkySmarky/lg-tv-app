@@ -164,7 +164,7 @@
     if (st.type === 'playing') store.clearFailed(ch.id);  // previews never count as watching
     if (st.type === 'offair') {
       this.previewing = null;
-      store.markFailed(ch.id);
+      store.markFailed(ch.id, st.reason);
       this.refreshRow(this.grid.index);                    // badge only: the order stays put
     }
   };

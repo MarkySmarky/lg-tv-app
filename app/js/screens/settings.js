@@ -118,7 +118,7 @@
       it.el = UI.el('div', 'setting');
       it.el.appendChild(UI.el('span', 'sname', it.name));
       it.val = it.el.appendChild(UI.el('span', 'sval'));
-      it.el.addEventListener('click', function () { self.focus(i); self.onAction('ok'); });
+      it.el.addEventListener('click', function () { if (i !== self.index) self.armed = null; self.focus(i); self.onAction('ok'); });
       self.inner.appendChild(it.el);
     });
     this.refresh();

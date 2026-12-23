@@ -97,13 +97,19 @@
   Store.prototype.recent = function () { return this.choice('history') === 'off' ? [] : this.d.recent.slice(); };
   Store.prototype.clearHistory = function () { this.d.recent = []; this.save(); };
 
-  Store.prototype.markFailed = function (id) { this.d.failed[id] = this.now(); this.saveSoon(); };
+  // why: geo | gone | down (from the tuner). Older versions saved only the time.
+  Store.prototype.markFailed = function (id, why) { this.d.failed[id] = { at: this.now(), why: why }; this.saveSoon(); };
   Store.prototype.clearFailed = function (id) {
     if (this.d.failed[id]) { delete this.d.failed[id]; this.saveSoon(); }
   };
   Store.prototype.isFailed = function (id) {
-    var t = this.d.failed[id];
-    return !!t && this.now() - t < FAILED_TTL;
+    var f = this.d.failed[id];
+    return !!f && this.now() - (f.at || f) < FAILED_TTL;
+  };
+  // Worth leaving out of a list: not answering may be the TV's own network, so that passes sooner.
+  Store.prototype.isGone = function (id) {
+    var f = this.d.failed[id];
+    return this.isFailed(id) && !(f.why === 'down' && this.now() - f.at > URL_TTL.transient);
   };
 
   // ----- which stream URL works, per channel -----

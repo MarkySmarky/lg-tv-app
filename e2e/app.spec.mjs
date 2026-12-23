@@ -1076,6 +1076,25 @@ test('Motion off: focus jumps, spinners still turn, and it lasts', async ({ page
   expect(await look()).toEqual(['0s', 'spin']);
 });
 
+test('Motion off: the loading screen still shows it is working', async ({ page }) => {
+  await choose(page, 'Motion', 'Off');
+  expect(await page.locator('.splash-wave').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('wave');
+});
+
+test('clicking another line calls off a clear', async ({ page }) => {
+  await openSettings(page);
+  const line = (name) => page.locator('.setting', { has: page.locator('.sname', { hasText: name }) });
+  await line('Clear favorites').click();
+  await expect(line('Clear favorites')).toContainText('Press OK again');
+  await line('Clock').click();
+  await expect(line('Clear favorites')).not.toContainText('Press OK again');
+});
+
+test('a channel that only stopped answering is marked as such', async ({ page }) => {
+  await press(page, 'Enter', 'ArrowDown', 'ArrowDown');    // Gone TV: dead, then hangs
+  await expect.poll(() => page.evaluate(() => (App.ctx.store.d.failed['gone.il'] || {}).why), { timeout: 5000 }).toBe('down');
+});
+
 test('Button hints off hides the bar, on brings it back', async ({ page }) => {
   await openSettings(page);
   await toSetting(page, 'Button hints');
@@ -1096,7 +1115,7 @@ test('moving a row skips rows that are not shown (no empty Favorites in between)
 
 test('hiding every Home row leaves one tile that brings them all back', async ({ page }) => {
   await press(page, 'b', 'y');                             // hide Countries
-  await expect(page.locator('#toast')).toContainText('Reset home rows');
+  await expect(page.locator('#toast')).toContainText('Settings > Home shows it again');
   await press(page, 'b', 'y');                             // hide Categories
   await press(page, 'b', 'y');                             // unpin Israel: nothing left
   await expect(focused(page)).toContainText('Show all rows');

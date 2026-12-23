@@ -50,7 +50,7 @@
       store.addRecent(ch.id);
       if (this.ctx.warm) this.ctx.warm([this.neighbour(1), this.neighbour(-1)]);  // CH+/CH- next
     } else if (st.type === 'offair') {
-      store.markFailed(ch.id);
+      store.markFailed(ch.id, st.reason);
     }
     this.renderHints();
   };

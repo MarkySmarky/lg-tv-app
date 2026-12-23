@@ -164,7 +164,7 @@
       store.setHomeOrder(App.Nav.moveKey(this.allKeys, row.key, a, shown));
     } else if (a === 'fav') {
       if (row.pin) this.ctx.togglePin(row.pin.type, row.pin.id);
-      else { store.hideRow(row.key); UI.toast('Hidden. Settings > Reset home rows brings it back'); }
+      else { store.hideRow(row.key); UI.toast('Hidden. Settings > Home shows it again'); }
       this.editing = false;
     } else if (a === 'ok' || a === 'back' || a === 'blue') {
       this.editing = false;

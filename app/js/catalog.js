@@ -53,7 +53,7 @@
   Catalog.prototype.shown = function (list, keepId) {
     var store = this.store;
     if (store.choice('offAir') === 'show') return list.slice();
-    return list.filter(function (ch) { return ch.id === keepId || !store.isFailed(ch.id); });
+    return list.filter(function (ch) { return ch.id === keepId || !store.isGone(ch.id); });
   };
 
   // country: optional, narrows a category list to one country.
