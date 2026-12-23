@@ -6,7 +6,9 @@
 :root { --move: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
   /* Charcoal fading to near black, like a screen that is off. Panels are clear, with a thin light edge. */
   --night: linear-gradient(155deg, #1b1c1f 0%, #111214 45%, #08090a 100%);
-  --pane: rgba(255, 255, 255, 0.07); --edge: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+  --pane: rgba(255, 255, 255, 0.07); --edge: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  /* The icon's sunset line: the app's name, and small marks like stars and progress. */
+  --brand: linear-gradient(90deg, #ffffff 0%, #ffe3b0 45%, #f58a55 100%); --accent: #ffb27a; }
 html, body {
   touch-action: none;  /* swipes are ours (app.js), not the browser's to pan with */
   min-width: 1920px; height: 1080px; overflow: hidden;
@@ -62,7 +64,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 @keyframes rise { from { opacity: 0; transform: translateY(40px) scale(0.9); } }
 .splash-title {
   position: relative; font-size: 96px; font-weight: 800; letter-spacing: -2px; line-height: 1.1;
-  background: linear-gradient(90deg, #ffffff 30%, rgb(var(--light)) 100%);
+  background: var(--brand);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   animation: rise 0.8s ease 0.15s both;
 }
@@ -93,7 +95,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .header { display: flex; align-items: center; height: 110px; }
 .header h1 { font-size: 54px; font-weight: 800; margin-right: 40px; letter-spacing: -1px; }
 .home .header h1 {
-  background: linear-gradient(90deg, #ffffff 0%, #ffe2a0 55%, #ffc23d 100%);
+  background: var(--brand);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 .updated { font-size: 24px; color: #8a8a8a; margin-left: auto; }
@@ -106,7 +108,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
   background: linear-gradient(160deg, #f6f6f6, #e4e4e4);
   display: flex; align-items: center; justify-content: center;
 }
-.plate .initials { font-size: 52px; font-weight: 800; color: #ffc23d; }
+.plate .initials { font-size: 52px; font-weight: 800; color: var(--accent); }
 .plate:not(.has-logo) { background: linear-gradient(160deg, #26272a, #151618); }  /* no logo: dark, gold initials */
 .plate.has-logo .initials { display: none; }
 .plate .logo {
@@ -141,7 +143,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
   position: absolute; top: 10px; right: 10px; font-size: 20px; font-weight: 800;
   padding: 3px 10px; border-radius: 8px;
 }
-.tile .badge.fav { background: #ffc23d; color: #1a1400; }
+.tile .badge.fav { background: var(--accent); color: #1a1400; }
 .tile .badge.off { top: auto; bottom: 10px; right: 10px; background: #8a2b2b; color: #fff; font-weight: 600; font-size: 18px; }
 .tile.failed .art { opacity: 0.45; }
 .tile.category, .tile.action { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; }
@@ -187,7 +189,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .player .state.tuning, .player .state.offair {
   background: radial-gradient(1000px 700px at 50% 42%, #1b1c1f, #060607);
 }
-.player .state.offair { background: radial-gradient(900px 600px at 50% 45%, #2a1520, #060607); }
+.player .state.offair { background: radial-gradient(900px 600px at 50% 45%, #2a1712, #060607); }
 .player .center {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
@@ -202,7 +204,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .player .msg { font-size: 44px; font-weight: 800; margin-top: 28px; }
 .player .note { font-size: 26px; color: #afafaf; margin-top: 12px; }
 .player .bar { width: 420px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); margin-top: 28px; }
-.player .bar i { display: block; height: 6px; border-radius: 3px; background: #ffc23d; }
+.player .bar i { display: block; height: 6px; border-radius: 3px; background: var(--accent); }
 .player .buttons { display: flex; margin-top: 46px; }
 .obtn {
   font-size: 30px; padding: 18px 38px; border-radius: 16px; background: #1f2023; color: #d1d1d1;
@@ -240,25 +242,21 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
   background: rgba(6, 6, 7, 0.55); padding: 110px 0 0 25px; overflow: hidden;
   transition: width 0.18s ease;
 }
-.menu.open { width: 420px; background: #17181b; box-shadow: 40px 0 80px rgba(0, 0, 0, 0.7); }
+/* Open, it is lit like the icon: charcoal, with the last sun in the bottom corner. Solid, so Home doesn't show through. */
+.menu.open { width: 420px; box-shadow: 40px 0 80px rgba(0, 0, 0, 0.7), inset -1px 0 0 rgba(255, 227, 176, 0.16);
+  background: radial-gradient(560px 720px at 420px 1080px, rgba(240, 122, 66, 0.42), rgba(168, 67, 42, 0.16) 55%, rgba(168, 67, 42, 0)), linear-gradient(165deg, #2a2b2f 0%, #141518 45%, #0c0d0f 100%); }
 .menu-brand { display: flex; align-items: center; margin: 0 0 50px 8px; }
-/* The loader's icon, at rest: one slow signal ring and a gentle breath. */
+/* The loader's icon, at rest: a gentle breath. */
 .menu-logo { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
 .menu-logo img { position: relative; width: 64px; height: 64px; border-radius: 16px; }
-.menu-wave {
-  position: absolute; left: -6px; top: -6px; width: 76px; height: 76px; border-radius: 50%;
-  border: 2px solid rgba(255, 194, 61, 0.6); opacity: 0;
-}
 /* Only while the menu is open: an endless animation keeps the TV drawing behind everything else. */
 .menu.open .menu-logo img { animation: breathe 4s ease-in-out infinite; }
-.menu.open .menu-wave { animation: menuwave 4s ease-out infinite; }
-@keyframes menuwave { 0% { transform: scale(0.85); opacity: 0.7; } 100% { transform: scale(1.35); opacity: 0; } }
 @keyframes breathe { 50% { transform: scale(1.06); } }
 .menu-words { margin-left: 24px; opacity: 0; transition: opacity 0.15s ease; white-space: nowrap; }
 .menu.open .menu-words { opacity: 1; }
 .menu-name {
   font-size: 38px; font-weight: 800; letter-spacing: -1px;
-  background: linear-gradient(90deg, #ffffff 0%, #ffe2a0 55%, #ffc23d 100%);
+  background: var(--brand);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 .menu-ver { font-size: 20px; color: #777777; margin-top: 2px; }
@@ -269,9 +267,10 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .mi .icon { width: 40px; height: 40px; margin: 0 2px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mi .label { margin-left: 22px; opacity: 0; transition: opacity 0.15s ease; }
 .mi.current { background: rgba(255, 255, 255, 0.13); color: #fff; }
-.menu.open .mi { width: 360px; }
+.menu.open .mi { width: 360px; color: #b9b4ae; }
+.menu.open .mi.current { color: #fff; }
 .menu.open .mi .label { opacity: 1; }
-.menu.open .mi.focused { background: #fff; color: #111111; font-weight: 800; }
+.menu.open .mi.focused { background: linear-gradient(90deg, #fff1dc 0%, #ffc394 100%); color: #111111; font-weight: 800; }
 /* Room for the strip on every screen. */
 .screen { padding-left: 200px; }
 .row { padding-left: 200px; }
@@ -310,7 +309,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .tile.card.focused .name { color: #fff; font-weight: 600; }
 .tile.card .badge.fav {
   top: 10px; right: 10px; width: 34px; height: 34px; padding: 0; border-radius: 17px;
-  background: rgba(14, 14, 14, 0.78); color: #ffc23d; font-size: 18px; line-height: 34px; text-align: center;
+  background: rgba(14, 14, 14, 0.78); color: var(--accent); font-size: 18px; line-height: 34px; text-align: center;
 }
 .tile.card .badge.off { top: 140px; bottom: auto; left: 10px; right: auto; font-size: 16px; padding: 4px 10px; background: rgba(14, 14, 14, 0.8); }
 .row.channels .tile.card ~ .tile.action { height: 180px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); }
@@ -428,7 +427,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .countries-screen .az-title { margin: 20px 0 -14px; }  /* nearer to its own cards than to the row above */
 .countries-screen .tile .badge, .categories-screen .tile .badge { top: auto; bottom: 8px; font-size: 16px; line-height: 20px; padding: 2px 8px; }  /* beside the count, clear of the name */
 .az { position: absolute; right: 50px; top: 190px; width: 44px; text-align: center; font-size: 20px; line-height: 27px; color: #686868; }
-.az .on { color: #111111; background: #ffc23d; border-radius: 8px; font-weight: 800; }
+.az .on { color: #111111; background: var(--accent); border-radius: 8px; font-weight: 800; }
 
 /* ---------- search ---------- */
 .search .search-input { width: 700px; margin-right: 30px; }
@@ -485,7 +484,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .stile .dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 6px; margin-right: 10px; background: #ff3b4e; }
 .stile .snum { font-weight: 700; font-variant-numeric: tabular-nums; }
 .stile .sname { margin-left: 12px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: #fff; }
-.stile .star { margin-left: 12px; color: #ffc23d; }
+.stile .star { margin-left: 12px; color: var(--accent); }
 /* the focused card is larger and pure white inside a white ring */
 .stile.focused { position: relative; z-index: 1; }
 .stile.focused .plate { transform: scale(1.12); box-shadow: 0 0 0 5px #0c0d0f, 0 0 0 9px #fff; }
@@ -506,7 +505,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 }
 .setting .sval { margin-left: auto; color: #9b9b9b; }
 .setting.focused { background: #fff; color: #111111; font-weight: 800; }
-.setting.focused .sval { color: #b07a00; }
+.setting.focused .sval { color: #b04a1e; }
 .about { margin-top: 40px; font-size: 24px; color: #777777; }
 .home .rows { top: 196px; height: 820px; }
 

@@ -34,7 +34,6 @@
     el.className = 'menu';
     var brand = UI.el('div', 'menu-brand');
     var logo = UI.el('div', 'menu-logo');
-    logo.appendChild(UI.el('i', 'menu-wave'));
     var img = UI.el('img');
     img.src = 'largeIcon.png';
     logo.appendChild(img);
