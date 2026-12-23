@@ -9,6 +9,12 @@
   var URL_TTL = { dead: 24 * HOUR, invalid: 24 * HOUR, forbidden: 7 * 24 * HOUR, transient: 30 * MIN, video: 30 * MIN };
   var MAX_URL_FAILS = 500;
   var RECENT_MAX = 12;
+  // Settings with several values. The first is the default.
+  var CHOICES = {
+    preview: ['sound', 'silent', 'off'], barSeconds: [6, 3, 10], chUp: ['next', 'previous'],
+    startOn: ['home', 'last', 'favorites'], light: ['sun', 'evening', 'plain'], offAir: ['show', 'hide'],
+    history: ['on', 'off'], motion: ['on', 'off'], hints: ['on', 'off']
+  };
 
   // defer(fn): runs fn a little later (default 2 s). Writing localStorage on the TV takes a frame
   // or more, so the frequent updates made while zapping are written together.
@@ -67,9 +73,10 @@
   Store.prototype.isPinned = function (type, id) { return pinIndex(this.d.pins, type, id) !== -1; };
   Store.prototype.togglePin = function (type, id) {
     var i = pinIndex(this.d.pins, type, id);
-    if (i === -1) this.d.pins.push({ type: type, id: id }); else this.d.pins.splice(i, 1);
-    this.save();
-    return i === -1;
+    if (i !== -1) { this.d.pins.splice(i, 1); this.save(); return false; }
+    this.d.pins.push({ type: type, id: id });
+    this.showRow('pin:' + type + ':' + id);  // asked for, so not hidden from an earlier time; saves too
+    return true;
   };
   // The person's own country, pinned for them. Once per country, so that unpinning it lasts.
   Store.prototype.autoPin = function (code) {
@@ -79,21 +86,30 @@
   };
   Store.prototype.pins = function () { return this.d.pins.slice(); };
 
+  // Settings can turn history off: nothing is added or shown, and what was there waits.
   Store.prototype.addRecent = function (id) {
+    if (this.choice('history') === 'off') return;
     var r = this.d.recent.filter(function (x) { return x !== id; });
     r.unshift(id);
     this.d.recent = r.slice(0, RECENT_MAX);
     this.saveSoon();
   };
-  Store.prototype.recent = function () { return this.d.recent.slice(); };
+  Store.prototype.recent = function () { return this.choice('history') === 'off' ? [] : this.d.recent.slice(); };
+  Store.prototype.clearHistory = function () { this.d.recent = []; this.save(); };
 
-  Store.prototype.markFailed = function (id) { this.d.failed[id] = this.now(); this.saveSoon(); };
+  // why: geo | gone | down (from the tuner). Older versions saved only the time.
+  Store.prototype.markFailed = function (id, why) { this.d.failed[id] = { at: this.now(), why: why }; this.saveSoon(); };
   Store.prototype.clearFailed = function (id) {
     if (this.d.failed[id]) { delete this.d.failed[id]; this.saveSoon(); }
   };
   Store.prototype.isFailed = function (id) {
-    var t = this.d.failed[id];
-    return !!t && this.now() - t < FAILED_TTL;
+    var f = this.d.failed[id];
+    return !!f && this.now() - (f.at || f) < FAILED_TTL;
+  };
+  // Worth leaving out of a list: not answering may be the TV's own network, so that passes sooner.
+  Store.prototype.isGone = function (id) {
+    var f = this.d.failed[id];
+    return this.isFailed(id) && !(f.why === 'down' && this.now() - f.at > URL_TTL.transient);
   };
 
   // ----- which stream URL works, per channel -----
@@ -125,17 +141,29 @@
     }
   };
 
-  // Settings page: resume (start on the last channel), h12 (12-hour clock), countriesAZ and
+  // On/off settings: h12 (12-hour clock), countriesAZ and
   // countriesMixed (order of Home's countries, see Catalog.homeCountries). All off by default.
   // Home rows: their order and which are hidden (written at once, like pins).
   Store.prototype.homeOrder = function () { return this.d.home.order.slice(); };
   Store.prototype.setHomeOrder = function (keys) { this.d.home.order = keys.slice(); this.save(); };
   Store.prototype.isHidden = function (key) { return this.d.home.hidden.indexOf(key) !== -1; };
   Store.prototype.hideRow = function (key) { if (!this.isHidden(key)) this.d.home.hidden.push(key); this.save(); };
+  Store.prototype.showRow = function (key) { this.d.home.hidden = this.d.home.hidden.filter(function (k) { return k !== key; }); this.save(); };
   Store.prototype.resetHome = function () { this.d.home = { order: [], hidden: [] }; this.save(); };
 
   Store.prototype.setting = function (k) { return !!this.d.settings[k]; };
   Store.prototype.setSetting = function (k, v) { this.d.settings[k] = !!v; this.save(); };
+  Store.prototype.choice = function (k) {
+    var v = this.d.settings[k];
+    if (k === 'startOn' && v === undefined && this.d.settings.resume) return 'last';  // the on/off switch it once was
+    return CHOICES[k].indexOf(v) === -1 ? CHOICES[k][0] : v;
+  };
+  Store.prototype.nextChoice = function (k) {
+    var all = CHOICES[k];
+    this.d.settings[k] = all[(all.indexOf(this.choice(k)) + 1) % all.length];
+    this.save();
+    return this.d.settings[k];
+  };
   // The country picked in Settings ('' = guess from the TV).
   Store.prototype.country = function () {
     var c = this.d.settings.country;

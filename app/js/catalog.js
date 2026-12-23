@@ -49,12 +49,19 @@
     return (this.sorted[key] = mine.concat(rest));
   };
 
+  // Settings can hide channels that recently failed. keepId: one to keep all the same (it's being opened).
+  Catalog.prototype.shown = function (list, keepId) {
+    var store = this.store;
+    if (store.choice('offAir') === 'show') return list.slice();
+    return list.filter(function (ch) { return ch.id === keepId || !store.isGone(ch.id); });
+  };
+
   // country: optional, narrows a category list to one country.
-  Catalog.prototype.listFor = function (type, id, country) {
-    if (type === 'country') return (this.byCountry[id] || []).slice(); // fixed lineup order, like any TV
+  Catalog.prototype.listFor = function (type, id, country, keepId) {
+    if (type === 'country') return this.shown(this.byCountry[id] || [], keepId); // fixed lineup order, like any TV
     if (type === 'category') {
-      if (!country) return this.failedLast(this.localFirst(id));
-      return this.failedLast((this.byCategory[id] || []).filter(function (ch) { return ch.c === country; }));
+      if (!country) return this.failedLast(this.shown(this.localFirst(id), keepId));
+      return this.failedLast(this.shown((this.byCategory[id] || []).filter(function (ch) { return ch.c === country; }), keepId));
     }
     if (type === 'favorites') return this.idsToChannels(this.store.favorites());
     if (type === 'recent') return this.idsToChannels(this.store.recent());

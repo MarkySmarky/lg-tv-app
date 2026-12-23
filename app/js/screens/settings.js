@@ -1,77 +1,148 @@
-// Settings: a short list. OK changes the focused line; Clear favorites wants a second OK.
+// Settings: one list in groups. OK steps the focused line to its next choice; clearing wants a second OK.
 (function (App) {
   'use strict';
   var UI = App.UI;
 
   function Settings(ctx) {
-    var store = ctx.store, self = this;
     this.ctx = ctx;
     this.section = 'settings';
     this.index = 0;
-    this.armed = false;
+    this.armed = null;   // the line waiting for its second OK
+    this.top = 0;
     this.el = UI.el('div', 'screen settings');
     var header = UI.el('div', 'header');
     header.appendChild(UI.el('h1', null, 'Settings'));
     this.el.appendChild(header);
-    // [name, value(), ok()]
-    this.items = [
-      ['Start on the last channel', function () { return store.setting('resume') ? 'On' : 'Off'; },
-        function () { store.setSetting('resume', !store.setting('resume')); }],
-      ['Clock', function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
-        function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); }],
-      ['Get the channel list again', function () { return self.busy ? 'Getting it…' : ''; },
-        function () {
-          if (self.busy) return;
-          self.busy = true;
-          ctx.refreshList().then(function () { UI.toast('Channel list updated'); }, function () { UI.toast('Could not get the list. Is the TV online?'); })
-            .then(function () { self.busy = false; self.draw(); });
-        }],
-      ['Forget off-air channels', function () { return ''; },
-        function () { store.clearOffAir(); UI.toast('Every channel will be tried again'); }],
-      ['Clear favorites', function () { return self.armed ? 'Press OK again to clear' : store.favorites().length + ' saved'; },
-        function () {
-          if (!self.armed) { self.armed = true; return; }
-          self.armed = false;
-          store.clearFavorites();
-          UI.toast('Favorites cleared');
-        }],
-      ['Reset home rows', function () { return ''; },
-        function () { store.resetHome(); UI.toast('Home rows reset'); }],
-      ['Your country', function () {
-        var c = ctx.catalog.countryByCode[ctx.localCountry];
-        return (c ? c.name : 'Not set') + (store.country() ? '' : ' (from the TV)');
-      }, function () { ctx.openCountries(function (c) { ctx.setCountry(c.code); ctx.back(); }); }],
-      ['Countries on Home', function () {
-        var az = store.setting('countriesAZ');
-        return store.setting('countriesMixed') ? (az ? 'A–Z' : 'Most channels') : 'Yours & pinned, then ' + (az ? 'A–Z' : 'most channels');
-      }, function () {  // OK steps through all four
-        var az = store.setting('countriesAZ');
-        if (az) store.setSetting('countriesMixed', !store.setting('countriesMixed'));
-        store.setSetting('countriesAZ', !az);
-      }]
-    ];
     this.list = UI.el('div', 'settings-list');
+    this.inner = UI.el('div', 'settings-inner');
+    this.list.appendChild(this.inner);
     this.el.appendChild(this.list);
     this.about = UI.el('div', 'about');
     this.el.appendChild(this.about);
+    this.items = [];
   }
 
-  Settings.prototype.draw = function () {
+  // labels: the text for each of the setting's values. after: optional, runs once it has changed.
+  Settings.prototype.choiceItem = function (group, key, name, labels, after) {
+    var store = this.ctx.store;
+    return { id: key, group: group, name: name,
+      value: function () { return labels[store.choice(key)]; },
+      ok: function () { store.nextChoice(key); if (after) after(); } };
+  };
+
+  // Deletes something: the first OK asks, the second does it.
+  Settings.prototype.clearItem = function (id, name, value, clear, done) {
     var self = this;
-    this.list.textContent = '';
+    return { id: id, group: 'History', name: name,
+      value: function () { return self.armed === id ? 'Press OK again to clear' : value(); },
+      ok: function () {
+        if (self.armed !== id) { self.armed = id; return; }
+        self.armed = null;
+        clear();
+        UI.toast(done);
+      } };
+  };
+
+  // [{ id, group, name, value(), ok() }], group by group.
+  Settings.prototype.makeItems = function () {
+    var ctx = this.ctx, store = ctx.store, self = this;
+    function none() { return ''; }
+    var rows = [['recent', 'Continue watching'], ['favorites', 'Favorites'], ['categories', 'Categories'], ['countries', 'Countries']]
+      .concat(store.pins().map(function (p) { return ['pin:' + p.type + ':' + p.id, ctx.catalog.titleFor(p.type, p.id)]; }))
+      .map(function (r) {
+        return { id: r[0], group: 'Home', name: r[1],
+          value: function () { return store.isHidden(r[0]) ? 'Hidden' : 'Shown'; },
+          ok: function () { if (store.isHidden(r[0])) store.showRow(r[0]); else store.hideRow(r[0]); } };
+      });
+    return [
+      this.choiceItem('Watching', 'preview', 'Preview in channel lists', { sound: 'With sound', silent: 'Silent', off: 'Off' }),
+      this.choiceItem('Watching', 'barSeconds', 'Channel bar stays for', { 6: '6 seconds', 3: '3 seconds', 10: '10 seconds' }),
+      this.choiceItem('Watching', 'chUp', 'CH+ goes to', { next: 'Next channel', previous: 'Previous channel' }),
+
+      this.choiceItem('Start', 'startOn', 'Open the app on', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
+    ].concat(rows, [
+      { id: 'countriesOnHome', group: 'Home', name: 'Countries on Home',
+        value: function () {
+          var az = store.setting('countriesAZ');
+          return store.setting('countriesMixed') ? (az ? 'A–Z' : 'Most channels') : 'Yours & pinned, then ' + (az ? 'A–Z' : 'most channels');
+        },
+        ok: function () {  // OK steps through all four
+          var az = store.setting('countriesAZ');
+          if (az) store.setSetting('countriesMixed', !store.setting('countriesMixed'));
+          store.setSetting('countriesAZ', !az);
+        } },
+      this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
+      { id: 'resetHome', group: 'Home', name: 'Reset home rows', value: none,
+        ok: function () { store.resetHome(); UI.toast('Home rows reset'); } },
+
+      { id: 'country', group: 'Lists', name: 'Your country',
+        value: function () {
+          var c = ctx.catalog.countryByCode[ctx.localCountry];
+          return (c ? c.name : 'Not set') + (store.country() ? '' : ' (from the TV)');
+        },
+        ok: function () { ctx.openCountries(function (c) { ctx.setCountry(c.code); ctx.back(); }); } },
+      this.choiceItem('Lists', 'offAir', "Channels that didn't play", { show: 'Shown', hide: 'Hidden' }),
+      { id: 'refresh', group: 'Lists', name: 'Get the channel list again',
+        value: function () { return self.busy ? 'Getting it…' : ''; },
+        ok: function () {
+          if (self.busy) return;
+          self.busy = true;
+          ctx.refreshList().then(function () { UI.toast('Channel list updated'); }, function () { UI.toast('Could not get the list. Is the TV online?'); })
+            .then(function () { self.busy = false; self.refresh(); });
+        } },
+      { id: 'forget', group: 'Lists', name: 'Forget off-air channels', value: none,
+        ok: function () { store.clearOffAir(); UI.toast('Every channel will be tried again'); } },
+
+      this.choiceItem('History', 'history', 'Remember what I watch', { on: 'On', off: 'Off' }),
+      this.clearItem('clearHistory', 'Clear history', none, function () { store.clearHistory(); }, 'History cleared'),
+      this.clearItem('clearFavorites', 'Clear favorites', function () { return store.favorites().length + ' saved'; },
+        function () { store.clearFavorites(); }, 'Favorites cleared'),
+
+      { id: 'clock', group: 'Display', name: 'Clock',
+        value: function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
+        ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } },
+      this.choiceItem('Display', 'motion', 'Motion', { on: 'On', off: 'Off' }, ctx.tick),
+      this.choiceItem('Display', 'hints', 'Button hints', { on: 'On', off: 'Off' }, ctx.tick)
+    ]);
+  };
+
+  // Make the lines, keeping the focus on the same one: choosing a country can add a line above it.
+  Settings.prototype.build = function () {
+    var self = this, was = this.items[this.index], group = '';
+    this.items = this.makeItems();
+    this.inner.textContent = '';
     this.items.forEach(function (it, i) {
-      var row = UI.el('div', 'setting' + (i === self.index ? ' focused' : ''));
-      row.appendChild(UI.el('span', 'sname', it[0]));
-      row.appendChild(UI.el('span', 'sval', it[1]()));
-      row.addEventListener('click', function () { self.index = i; self.onAction('ok'); });
-      self.list.appendChild(row);
+      if (was && it.id === was.id) self.index = i;
+      if (it.group !== group) it.title = self.inner.appendChild(UI.el('h2', null, it.group));
+      group = it.group;
+      it.el = UI.el('div', 'setting');
+      it.el.appendChild(UI.el('span', 'sname', it.name));
+      it.val = it.el.appendChild(UI.el('span', 'sval'));
+      it.el.addEventListener('click', function () { if (i !== self.index) self.armed = null; self.focus(i); self.onAction('ok'); });
+      self.inner.appendChild(it.el);
     });
+    this.refresh();
+    this.focus(Math.min(this.index, this.items.length - 1));
+  };
+
+  Settings.prototype.refresh = function () {
+    this.items.forEach(function (it) { it.val.textContent = it.value(); });
     this.about.textContent = 'Live TV v' + App.config.version + ' · channel list from ' +
       String(this.ctx.catalog.data.updated).slice(0, 10) + ' · channels by iptv-org';
   };
 
+  // Scrolls no more than needed; a group's first line brings its title along.
+  Settings.prototype.focus = function (i) {
+    var it = this.items[i], from = (it.title || it.el).offsetTop, to = it.el.offsetTop + it.el.offsetHeight;
+    this.items[this.index].el.classList.remove('focused');
+    this.index = i;
+    it.el.classList.add('focused');
+    this.top = Math.max(Math.min(this.top, from), to - this.list.clientHeight);
+    this.inner.style.transform = 'translateY(' + -this.top + 'px)';
+  };
+
   Settings.prototype.onShow = function () {
-    this.draw();
+    this.build();
     UI.hints([['OK', 'Change'], ['left', 'Menu'], ['Back', 'Home']]);
   };
 
@@ -79,11 +150,12 @@
     if (a === 'up' || a === 'down') {
       var i = this.index + (a === 'up' ? -1 : 1);
       if (i < 0 || i >= this.items.length) return a === 'down';
-      this.index = i; this.armed = false;
+      this.armed = null;
+      this.focus(i);
     } else if (a === 'ok') {
-      this.items[this.index][2]();
+      this.items[this.index].ok();
     } else return false;
-    this.draw();
+    this.refresh();
     return true;
   };
 

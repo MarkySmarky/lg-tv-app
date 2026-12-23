@@ -118,7 +118,7 @@
   // Everything the rows are made from, besides the channel list itself.
   Home.prototype.signature = function () {
     var d = this.ctx.store.d;
-    return JSON.stringify([d.favorites, d.pins, d.recent, d.failed, d.home, d.settings.countriesAZ, d.settings.countriesMixed, this.ctx.localCountry]);
+    return JSON.stringify([d.favorites, d.pins, d.recent, d.failed, d.home, d.settings, this.ctx.localCountry]);
   };
 
   // Every few seconds: the greeting and date.
@@ -164,7 +164,7 @@
       store.setHomeOrder(App.Nav.moveKey(this.allKeys, row.key, a, shown));
     } else if (a === 'fav') {
       if (row.pin) this.ctx.togglePin(row.pin.type, row.pin.id);
-      else { store.hideRow(row.key); UI.toast('Hidden. Settings > Reset home rows brings it back'); }
+      else { store.hideRow(row.key); UI.toast('Hidden. Settings > Home shows it again'); }
       this.editing = false;
     } else if (a === 'ok' || a === 'back' || a === 'blue') {
       this.editing = false;

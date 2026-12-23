@@ -125,12 +125,13 @@
   };
 
   GuidePanel.prototype.startPreview = function () {
-    var ch = this.current(), self = this, tuner = this.ctx.tuner;
+    var ch = this.current(), self = this, tuner = this.ctx.tuner, preview = this.ctx.store.choice('preview');
     if (!ch) return;
     clearTimeout(this.timer);
+    if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
     this.previewing = ch.id;
     tuner.place(PREVIEW);
-    tuner.setMuted(false);  // the preview plays with sound, like the channel itself
+    tuner.setMuted(preview === 'silent');
     tuner.tune(ch, function (st) { self.onState(ch, st); });
   };
 
@@ -163,7 +164,7 @@
     if (st.type === 'playing') store.clearFailed(ch.id);  // previews never count as watching
     if (st.type === 'offair') {
       this.previewing = null;
-      store.markFailed(ch.id);
+      store.markFailed(ch.id, st.reason);
       this.refreshRow(this.grid.index);                    // badge only: the order stays put
     }
   };
@@ -247,10 +248,12 @@
     if (this.panel) { this.panel.stopPreview(); this.el.removeChild(this.panel.el); }
     this.list = ctx.catalog.listFor(this.type, this.id, this.country);
     this.count.textContent = App.Format.channels(this.list.length);
+    var cat = ctx.catalog, hidden = !this.list.length && (cat.byCountry[this.id] || cat.byCategory[this.id]);
     this.panel = new GuidePanel(ctx, {
       items: this.list,
       showCountry: this.type !== 'country' && !this.country,
-      emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.' : 'No channels.',
+      emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.'
+        : hidden ? "Every channel here failed recently. Settings > Channels that didn't play shows them." : 'No channels.',
       onOk: function (i) { self.play(i); }
     });
     this.el.appendChild(this.panel.el);

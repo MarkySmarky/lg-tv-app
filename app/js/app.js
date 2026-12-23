@@ -23,13 +23,14 @@
     if (t) document.getElementById('clock').className = t.fullscreen ? 'off' : t.section === 'home' ? 'big' : '';
   }
 
-  // Every few seconds: the clock on every screen, and the hour's light (Home and the loading screen).
+  // Every few seconds: the clock on every screen, the light (Home and the loading screen), and Settings' motion and hints.
   function tick() {
     var now = new Date(), el = document.getElementById('clock');
     var time = App.Format.clock(now, ctx.store.setting('h12')).split(' ');   // "9:05 PM": the PM is small
     el.textContent = time[0];
     if (time[1]) el.appendChild(UI.el('small', null, ' ' + time[1]));
-    document.body.className = 'sky-' + App.Format.dayPart(now);
+    document.body.className = App.Format.sky(ctx.store.choice('light'), now) +
+      (ctx.store.choice('motion') === 'off' ? ' still' : '') + (ctx.store.choice('hints') === 'off' ? ' nohints' : '');
   }
 
   // Menu choice: back to Home, then open that section on top of it.
@@ -219,7 +220,7 @@
         // From Home rows / resume (no title): zap through the channel's own country, in its order.
         if (!title) {
           var ch = list[i];
-          list = ctx.catalog.listFor('country', ch.c);
+          list = ctx.catalog.listFor('country', ch.c, null, ch.id);
           i = Math.max(0, list.indexOf(ch));
         }
         push(new S.Player(ctx, list, i, onReturn));
@@ -303,7 +304,9 @@
       setTimeout(function () { splash.style.display = 'none'; }, 450);
       push(new S.Home(ctx));
       var last = ctx.catalog.listFor('recent');
-      if (ctx.store.setting('resume') && last.length) ctx.play(last, 0);
+      var open = ctx.store.choice('startOn');
+      if (open === 'last' && last.length) ctx.play(last, 0);
+      else if (open === 'favorites' && ctx.catalog.listFor('favorites').length) ctx.openList('favorites');
       setTimeout(maybeRefresh, App.config.refreshDelayMs);
     }).catch(function (err) {
       starting = false; failed = true;

@@ -3,7 +3,6 @@
 (function (App) {
   'use strict';
   var UI = App.UI;
-  var STRIP_MS = 6000;
   var CARDS_MS = 250; // the focus rests this long before its programme cards are drawn (slow on a TV)
   var ZAP_MS = 300; // CH+/CH- pressed again within this: skip along, tune where it stops
 
@@ -51,7 +50,7 @@
       store.addRecent(ch.id);
       if (this.ctx.warm) this.ctx.warm([this.neighbour(1), this.neighbour(-1)]);  // CH+/CH- next
     } else if (st.type === 'offair') {
-      store.markFailed(ch.id);
+      store.markFailed(ch.id, st.reason);
     }
     this.renderHints();
   };
@@ -136,6 +135,11 @@
     this.moveStrip(0);
   };
 
+  // CH+ goes on through the list, or back when Settings says so; CH- does the opposite.
+  Player.prototype.zapKey = function (a) {
+    this.zap((a === 'chup') === (this.ctx.store.choice('chUp') === 'next') ? 1 : -1);
+  };
+
   Player.prototype.endZap = function () { clearTimeout(this.zapTimer); this.zapTimer = null; };
 
   Player.prototype.goTo = function (i) {
@@ -168,11 +172,11 @@
     st.at = Math.max(0, Math.min(n - 1, st.at + d)); // stops at the ends, like every other list
     this.drawStrip();
     this.drawCards();
-    if (d && st.list.animate) {                // slide the row the way the focus went
+    if (d && st.list.animate && this.ctx.store.choice('motion') === 'on') {                // slide the row the way the focus went
       st.list.animate([{ transform: 'translateX(' + (d > 0 ? 60 : -60) + 'px)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     }
     clearTimeout(this.stripTimer);
-    this.stripTimer = setTimeout(function () { self.closeStrip(); }, STRIP_MS);
+    this.stripTimer = setTimeout(function () { self.closeStrip(); }, this.ctx.store.choice('barSeconds') * 1000);
   };
 
   Player.prototype.drawStrip = function () {
@@ -267,7 +271,7 @@
 
   Player.prototype.stripAction = function (a) {
     if (a === 'left' || a === 'right') { this.moveStrip(a === 'left' ? -1 : 1); return true; }
-    if (a === 'chup' || a === 'chdown') { this.zap(a === 'chup' ? 1 : -1); return true; }
+    if (a === 'chup' || a === 'chdown') { this.zapKey(a); return true; }
     if (a === 'up' || a === 'down') return true;
     var at = this.strip.at;
     this.closeStrip();
@@ -281,8 +285,7 @@
     var off = this.st.type === 'offair';
     if (/^digit/.test(a)) { this.typeDigit(a.slice(5)); return true; }
     if (a === 'blue') { if (this.lastIndex !== null) this.goTo(this.lastIndex); return true; }
-    if (a === 'chup') { this.zap(1); return true; }
-    if (a === 'chdown') { this.zap(-1); return true; }
+    if (a === 'chup' || a === 'chdown') { this.zapKey(a); return true; }
     if (a === 'up' || a === 'down') { this.openStrip(); return true; }
     if (off && (a === 'left' || a === 'right')) { this.focusButton(this.btn + (a === 'left' ? -1 : 1)); return true; }
     if (off && a === 'ok') { this.buttons[this.btn][1](); return true; }

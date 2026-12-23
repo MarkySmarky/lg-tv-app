@@ -446,6 +446,89 @@ test('settings default off, are remembered, and clearing touches only what it sa
   assert.equal(new App.Store(storage).setting('h12'), true);
 });
 
+test('choices: the first is the default, they step, wrap and are remembered', () => {
+  const storage = memoryStorage(), s = new App.Store(storage);
+  assert.equal(s.choice('preview'), 'sound');
+  assert.equal(s.nextChoice('preview'), 'silent');
+  assert.equal(new App.Store(storage).choice('preview'), 'silent');
+  s.nextChoice('preview');
+  assert.equal(s.nextChoice('preview'), 'sound');
+  assert.equal(s.nextChoice('barSeconds'), 3);
+});
+
+test('an unknown saved choice falls back to the default', () => {
+  const s = new App.Store(memoryStorage({ 'livetv.v1': JSON.stringify({ settings: { light: 'disco' } }) }));
+  assert.equal(s.choice('light'), 'sun');
+});
+
+test('"Start on the last channel" from an older version is kept, until changed', () => {
+  const storage = memoryStorage({ 'livetv.v1': JSON.stringify({ settings: { resume: true } }) });
+  const s = new App.Store(storage);
+  assert.equal(s.choice('startOn'), 'last');
+  s.nextChoice('startOn'); s.nextChoice('startOn');
+  assert.equal(new App.Store(storage).choice('startOn'), 'home');
+});
+
+test('pinning again shows a row that was hidden', () => {
+  const s = new App.Store(memoryStorage());
+  s.togglePin('country', 'FR');
+  s.hideRow('pin:country:FR');
+  s.togglePin('country', 'FR'); s.togglePin('country', 'FR');
+  assert.equal(s.isHidden('pin:country:FR'), false);
+});
+
+test('background light: follows the sun, or stays as chosen', () => {
+  const noon = new Date(2026, 5, 21, 12, 0);
+  assert.equal(App.Format.sky('sun', noon), 'sky-' + App.Format.dayPart(noon));
+  assert.equal(App.Format.sky('evening', noon), 'sky-evening');
+  assert.equal(App.Format.sky('plain', noon), 'sky-plain');
+});
+
+test('hidden: failed channels leave country and category lists only', () => {
+  const store = new App.Store(memoryStorage()), cat = new App.Catalog(data, store);
+  const ids = (...args) => cat.listFor(...args).map((c) => c.id);
+  store.toggleFav('i24.il');
+  store.markFailed('i24.il');
+  same(ids('country', 'IL'), ['i24.il', 'kan.il']);
+  store.nextChoice('offAir');
+  same(ids('country', 'IL'), ['kan.il']);
+  same(ids('category', 'news', 'IL'), ['kan.il']);
+  assert.ok(!ids('category', 'news').includes('i24.il'));
+  same(ids('favorites'), ['i24.il']);
+  same(cat.search('i24').map((c) => c.id), ['i24.il']);
+  same(ids('country', 'IL', null, 'i24.il'), ['i24.il', 'kan.il']);
+});
+
+test('hidden: a channel that only stopped answering comes back after half an hour, badge kept', () => {
+  let now = 1e12;
+  const store = new App.Store(memoryStorage(), () => now), cat = new App.Catalog(data, store);
+  const ids = () => cat.listFor('country', 'IL').map((c) => c.id);
+  store.nextChoice('offAir');
+  store.markFailed('i24.il', 'down');
+  store.markFailed('kan.il', 'gone');
+  same(ids(), []);
+  now += 31 * 60000;
+  same(ids(), ['i24.il']);
+  assert.equal(store.isFailed('i24.il'), true);
+});
+
+test('failures saved by an older version still count', () => {
+  const s = new App.Store(memoryStorage({ 'livetv.v1': JSON.stringify({ failed: { a: 1000 } }) }), () => 2000);
+  assert.equal(s.isFailed('a'), true);
+});
+
+test('history off: nothing is recorded or shown, and turning it on brings the old list back', () => {
+  const s = new App.Store(memoryStorage());
+  s.addRecent('a');
+  s.nextChoice('history');
+  s.addRecent('b');
+  same(s.recent(), []);
+  s.nextChoice('history');
+  same(s.recent(), ['a']);
+  s.clearHistory();
+  same(s.recent(), []);
+});
+
 test('clock: 24-hour by default, 12-hour when chosen', () => {
   const d = new Date(2026, 11, 21, 21, 5);
   assert.equal(App.Format.clock(d), '21:05');
