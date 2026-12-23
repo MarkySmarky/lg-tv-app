@@ -16,10 +16,20 @@
     if (screen.onShow) screen.onShow();
   }
 
-  // The strip shows on every screen but the player, highlighting the screen's own section.
+  // The strip and the clock show on every screen but the player, highlighting the screen's own section.
   function syncMenu() {
     var t = top();
     if (menu && t) menu.setSection(t.section || null, !t.fullscreen);
+    if (t) document.getElementById('clock').className = t.fullscreen ? 'off' : t.section === 'home' ? 'big' : '';
+  }
+
+  // Every few seconds: the clock on every screen, and the hour's light (Home and the loading screen).
+  function tick() {
+    var now = new Date(), el = document.getElementById('clock');
+    var time = App.Format.clock(now, ctx.store.setting('h12')).split(' ');   // "9:05 PM": the PM is small
+    el.textContent = time[0];
+    if (time[1]) el.appendChild(UI.el('small', null, ' ' + time[1]));
+    document.body.className = 'sky-' + App.Format.dayPart(now);
   }
 
   // Menu choice: back to Home, then open that section on top of it.
@@ -218,6 +228,7 @@
       openCountries: function (onPick, category) { push(new S.Countries(ctx, onPick, category)); },
       openCategories: function (country) { push(new S.Categories(ctx, country)); },
       goSection: function (name) { goSection(name); },
+      tick: tick,
       back: function () { if (stack.length > 1) pop(); },
       openSearch: function () { push(new S.Search(ctx)); },
       // Settings asked for a fresh list: build it and show it now.
@@ -233,6 +244,8 @@
     };
     ctx.localCountry = localCountry();
     App.Epg.h12 = store.setting('h12');
+    tick();
+    setInterval(tick, 10000);
     App.ctx = ctx; // handy for debugging with ares-inspect
     menu = new App.SideMenu(document.getElementById('menu'), goSection);
 
