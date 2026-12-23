@@ -496,7 +496,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .home .header h1 { font-size: 60px; line-height: 1; font-weight: 300; }
 .hero-date { font-size: 24px; color: rgba(255, 255, 255, 0.6); margin-top: 16px; }
 /* The same box as .header, so the time sits level with every screen's title; it ends where Home's cards end. */
-#clock { position: absolute; right: 60px; top: 50px; line-height: 110px; z-index: 1; font-size: 44px; font-weight: 300;
+#clock { position: absolute; right: 30px; top: 50px; line-height: 110px; z-index: 1; font-size: 44px; font-weight: 300;
   white-space: nowrap; font-variant-numeric: tabular-nums; color: #f3efea; }
 #clock small { font-size: 0.4em; color: #afafaf; }
 #clock.big { font-size: 104px; letter-spacing: -2px; }
