@@ -26,6 +26,15 @@ test('samsung build has config.xml and no LG manifest', () => {
   assert.ok(!existsSync(join(out, 'appinfo.json')));
 });
 
+// A new id installs a second app, with empty favorites.
+test('the app ids never change', () => {
+  const file = (p) => readFileSync(new URL('../platforms/' + p, import.meta.url), 'utf8');
+  assert.equal(JSON.parse(file('lg/files/appinfo.json')).id, 'com.family.livetv');
+  assert.match(file('samsung/files/config.xml'), /<tizen:application id="LiveTVapp1\.LiveTV" package="LiveTVapp1"/);
+  assert.match(file('samsung/container.mjs'), /APP_ID = 'LiveTVapp1\.LiveTV'/);
+  assert.match(file('android/container.mjs'), /APP_ID = 'com\.family\.livetv'/);
+});
+
 test('unknown or path-like brands are refused with the known list', () => {
   for (const bad of ['nope', '../app', '']) {
     // The list comes from the folders, so adding a brand never breaks this test.

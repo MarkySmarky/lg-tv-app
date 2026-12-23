@@ -6,6 +6,8 @@ adding it to this page, in the same pull request, where a reviewer sees it.
 
 The lists are what the app uses today. Some values are close to each other; pick an existing one.
 
+What was decided for good, and the test that guards each decision, is in [AGENTS.md](../AGENTS.md#decisions-that-stay).
+
 ## Colours
 
 Every colour is a variable in `app/themes.css`. Each theme sets the same variables, and changes nothing but colours: no picture,
