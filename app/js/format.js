@@ -13,16 +13,22 @@
     if (hour >= 12 && hour <= 17) return 'Good afternoon';
     return 'Good evening';
   }
-  // The Home sky follows the hour, in eight moods from the early bird to the night owl.
-  function dayPart(hour) {
-    if (hour === 4) return 'earlybird';
-    if (hour >= 5 && hour <= 6) return 'dawn';
-    if (hour >= 7 && hour <= 10) return 'morning';
-    if (hour >= 11 && hour <= 13) return 'midday';
-    if (hour >= 14 && hour <= 16) return 'afternoon';
-    if (hour >= 17 && hour <= 18) return 'sunset';
-    if (hour >= 19 && hour <= 21) return 'evening';
-    return 'night';
+  // The Home light follows the sun, in eight moods. Sunrise and sunset come from the date alone.
+  // shortcut: assumes about 35° latitude, and south only where summer time shows it; use a real location if TVs far from that look wrong.
+  function dayPart(d) {
+    var y = d.getFullYear(), jan = -new Date(y, 0, 1).getTimezoneOffset(), jul = -new Date(y, 6, 1).getTimezoneOffset();
+    var noon = 12 + (-d.getTimezoneOffset() - Math.min(jan, jul)) / 60;
+    var season = Math.cos(2 * Math.PI * ((d - new Date(y, 0, 1)) / 864e5 - 171) / 365) * (jan > jul ? -1 : 1);
+    var half = 6 + 1.2 * season, h = d.getHours() + d.getMinutes() / 60;
+    var up = h - (noon - half), left = noon + half - h;
+    if (up < -2) return 'night';
+    if (up < -0.75) return 'earlybird';
+    if (up < 0.75) return 'dawn';
+    if (h < noon - 1) return 'morning';
+    if (h < noon + 1.5) return 'midday';
+    if (left > 1.25) return 'afternoon';
+    if (left > -0.5) return 'sunset';
+    return h < 22 ? 'evening' : 'night';
   }
   function categoryIcon(id) { return ICONS[id] || '📺'; }
   // "1 channel", "3 channels", "9,993 channels".

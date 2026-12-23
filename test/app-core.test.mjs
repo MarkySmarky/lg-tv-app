@@ -258,11 +258,18 @@ test('searchAll finds countries, categories and channels', () => {
   same(cat.searchAll(' '), { countries: [], categories: [], channels: [] });
 });
 
-test('part of the day by hour', () => {
-  const at = (h) => App.Format.dayPart(h);
-  assert.deepEqual([4, 5, 6, 7, 10, 11, 13, 14, 16, 17, 18, 19, 21, 22, 0, 3].map(at),
-    ['earlybird', 'dawn', 'dawn', 'morning', 'morning', 'midday', 'midday', 'afternoon', 'afternoon',
-      'sunset', 'sunset', 'evening', 'evening', 'night', 'night', 'night']);
+test('part of the day follows the sun: early sunsets in winter, late ones in summer, either hemisphere', () => {
+  const was = process.env.TZ;
+  const at = (tz, month, times) => { process.env.TZ = tz;
+    return times.map((t) => App.Format.dayPart(new Date(2026, month - 1, 21, ...t.split(':').map(Number)))).join(' '); };
+  try {
+    assert.equal(at('Europe/Rome', 12, ['3:00', '5:30', '7:00', '9:00', '12:00', '14:30', '16:30', '18:00', '21:59', '22:00', '0:00']),
+      'night earlybird dawn morning midday afternoon sunset evening evening night night');
+    assert.equal(at('Europe/Rome', 6, ['4:30', '6:00', '9:00', '13:00', '16:30', '19:30', '21:00', '23:00']),
+      'earlybird dawn morning midday afternoon sunset evening night');
+    assert.equal(at('Australia/Sydney', 12, ['16:30', '19:30']), 'afternoon sunset');
+    assert.equal(at('Australia/Sydney', 6, ['16:30', '19:30']), 'sunset evening');
+  } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
 });
 
 test('greeting by hour', () => {
