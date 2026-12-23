@@ -10,16 +10,14 @@
     this.ctx = ctx;
     this.section = 'home';
     this.el = UI.el('div', 'screen home');
-    // The header: greeting, date and clock.
-    this.header = UI.el('div', 'header hero-top');
+    // The header: greeting and date.
+    this.header = UI.el('div', 'header');
     var hi = UI.el('div', 'hero-hi');
     this.title = UI.el('h1');
     hi.appendChild(this.title);
     this.date = UI.el('div', 'hero-date');
     hi.appendChild(this.date);
     this.header.appendChild(hi);
-    this.clock = UI.el('div', 'hero-clock');
-    this.header.appendChild(this.clock);
     this.el.appendChild(this.header);
     this.timer = null;
     this.rows = null;      // built by onShow
@@ -119,14 +117,11 @@
     return JSON.stringify([d.favorites, d.pins, d.recent, d.failed, d.home, this.ctx.localCountry]);
   };
 
-  // Every few seconds: the greeting, sky and clock.
+  // Every few seconds: the greeting and date.
   Home.prototype.tick = function () {
     var now = new Date();
     this.title.textContent = App.Format.greeting(now.getHours());
-    this.el.className = 'screen home sky-' + App.Format.dayPart(now);
-    this.date.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) +
-      ' · Channel list from ' + String(this.ctx.catalog.data.updated).slice(0, 10);
-    this.clock.textContent = App.Format.clock(now, this.ctx.store.setting('h12'));
+    this.date.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   };
 
   Home.prototype.onHide = function () { clearInterval(this.timer); this.timer = null; this.editing = false; };

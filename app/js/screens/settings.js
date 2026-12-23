@@ -18,7 +18,7 @@
       ['Start on the last channel', function () { return store.setting('resume') ? 'On' : 'Off'; },
         function () { store.setSetting('resume', !store.setting('resume')); }],
       ['Clock', function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
-        function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); }],
+        function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); }],
       ['Get the channel list again', function () { return self.busy ? 'Getting it…' : ''; },
         function () {
           if (self.busy) return;

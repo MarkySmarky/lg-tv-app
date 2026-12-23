@@ -772,8 +772,29 @@ test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
   await press(page, 'ArrowDown', 'Enter');
   await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('12-hour');
+  await expect(page.locator('#clock')).toHaveText(/^\d{1,2}:\d{2} (AM|PM)$/, { timeout: 1000 });   // at once, on Settings too
   await press(page, 'Escape');
-  await expect(page.locator('.screen:visible .hero-clock')).toHaveText(/^\d{1,2}:\d{2} (AM|PM)$/);
+  await expect(page.locator('#clock')).toHaveText(/^\d{1,2}:\d{2} (AM|PM)$/);
+});
+
+test('the clock is on every screen, level with the title, and gone in full screen', async ({ page }) => {
+  const clock = page.locator('#clock');
+  const middle = async (l) => { const b = await l.boundingBox(); return b.y + b.height / 2; };
+  await expect(clock).toHaveText(/^\d\d:\d\d$/);
+  const hi = page.locator('.hero-hi'), card = await page.locator('.home .row').first().boundingBox(), hiBox = await hi.boundingBox();
+  expect(Math.abs(await middle(clock) - await middle(hi))).toBeLessThan(2);
+  const box = await clock.boundingBox();
+  expect(Math.abs(box.x + box.width - (card.x + card.width))).toBeLessThan(2);   // ends where the cards end
+  expect((await page.locator('.home .rows').boundingBox()).y - (hiBox.y + hiBox.height)).toBeGreaterThan(30);   // the date keeps off the cards
+  for (const s of ['search', 'favorites', 'countries', 'categories', 'settings']) {
+    await page.evaluate((name) => window.App.ctx.goSection(name), s);
+    await expect(clock).toBeVisible();
+    expect(Math.abs(await middle(clock) - await middle(screenTitle(page)))).toBeLessThan(2);
+  }
+  await page.evaluate(() => window.App.ctx.goSection('home'));
+  await press(page, 'Enter', 'Enter');
+  await watching(page, 'Kan 11');
+  await expect(clock).toBeHidden();
 });
 
 test('Settings: start on the last channel', async ({ page }) => {
