@@ -90,6 +90,20 @@ test('favorites and pins toggle and persist', () => {
   same(new App.Store(storage).favorites(), ['b']);
 });
 
+test('the TV\'s country is pinned once: an unpin lasts, a new country is pinned too', () => {
+  const storage = memoryStorage();
+  new App.Store(storage).autoPin('IL');
+  let s = new App.Store(storage);
+  same(s.pins(), [{ type: 'country', id: 'IL' }]);
+  s.togglePin('country', 'IL');                            // the person unpins it
+  s = new App.Store(storage);
+  s.autoPin('IL');
+  same(s.pins(), []);
+  s.togglePin('country', 'DE');                            // already pinned by hand: stays pinned
+  s.autoPin('DE');
+  same(s.pins(), [{ type: 'country', id: 'DE' }]);
+});
+
 test('recent is most-recent-first, de-duplicated and capped', () => {
   const s = new App.Store(memoryStorage());
   for (let i = 0; i < 15; i++) s.addRecent('c' + i);

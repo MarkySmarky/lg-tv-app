@@ -118,6 +118,10 @@
   }
   function localCountry() { return ctx.store.country() || tvCountry(); }
 
+  function pinLocalCountry() {
+    if (ctx.catalog.countryByCode[ctx.localCountry]) ctx.store.autoPin(ctx.localCountry);
+  }
+
   function setCatalog(data) {
     ctx.catalog = new App.Catalog(data, ctx.store);
     ctx.catalog.local = ctx.localCountry;
@@ -198,6 +202,7 @@
       setCountry: function (code) {
         ctx.store.setCountry(code === ctx.tvCountry ? '' : code);
         ctx.localCountry = ctx.catalog.local = localCountry();
+        pinLocalCountry();
       },
       // onReturn(index): called when the player closes, so a guide list can keep the stream going.
       play: function (list, i, onReturn, title) {
@@ -279,6 +284,7 @@
       starting = false;
       newestDate = data.updated;
       setCatalog(data);
+      pinLocalCountry();
       var splash = document.getElementById('splash');
       splash.className = 'out';                      // fade away, then leave the page for good
       setTimeout(function () { splash.style.display = 'none'; }, 450);

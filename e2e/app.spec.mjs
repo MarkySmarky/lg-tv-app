@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 
 test('home shows browse rows and no Favorites/Recent rows on first launch', async ({ page }) => {
   const rows = page.locator('.row h2');
-  await expect(rows).toHaveText(['Categories', 'Countries']);
+  await expect(rows).toHaveText(['Categories', 'Countries', 'Israel']);
   await expect(focused(page)).toContainText('Israel');
   await expect(page.locator('#hints')).toContainText('Favorite / Pin');
 });
@@ -112,7 +112,7 @@ test('off-air screen waits for a button', async ({ page }) => {
 });
 
 test('buffering badge appears on a stall and then reconnects', async ({ page }) => {
-  await press(page, 'ArrowDown', 'ArrowRight', 'Enter', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); // Stall TV
+  await press(page, 'ArrowRight', 'Enter', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); // Stall TV
   await expect(page.locator('.player .state.buffering')).toContainText('Buffering…');
   await expect(page.locator('.player .state.buffering')).toContainText('Reconnecting…', { timeout: 3000 });
 });
@@ -153,6 +153,15 @@ test('favorite a channel with Yellow; it appears on Home and survives a restart'
   await expect(page.locator('.row.channels').nth(0)).toContainText('i24 News');
 });
 
+test("the TV's country is pinned to Home on the first start; unpinned, it stays away", async ({ page }) => {
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Israel']);
+  await expect(page.locator('.row').last()).toContainText('Kan 11');
+  await press(page, 'y');                                  // on Israel, in Countries
+  await expect(page.locator('#toast')).toHaveText('Unpinned Israel');
+  await page.reload();
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
+});
+
 test('pin a country from its page; Home gets a row for it', async ({ page }) => {
   await press(page, 'ArrowRight', 'Enter');                // France
   await expect(screenTitle(page)).toHaveText('France');
@@ -161,14 +170,14 @@ test('pin a country from its page; Home gets a row for it', async ({ page }) => 
   await press(page, 'Enter');
   await expect(page.locator('.button.focused')).toContainText('Unpin from Home');
   await press(page, 'Escape');
-  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'France']);
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Israel', 'France']);
   await expect(page.locator('.row').last()).toContainText('France 24');
 });
 
 test('pin a category straight from Home with Yellow', async ({ page }) => {
   await press(page, 'ArrowUp', 'y');                       // Categories -> Kids
   await expect(page.locator('#toast')).toHaveText('Pinned Kids to Home');
-  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Kids']);
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Israel', 'Kids']);
 });
 
 const toSearch = async (page) => {
@@ -221,6 +230,7 @@ test('Back on Home asks first, second Back exits', async ({ page }) => {
 });
 
 test('Magic Remote pointer: hover focuses, click opens', async ({ page }) => {
+  await press(page, 'ArrowUp');                            // Categories in view
   const cat = page.locator('.tile.category', { hasText: 'News' });
   await cat.hover();
   await expect(cat).toHaveClass(/focused/);
@@ -309,7 +319,7 @@ test("a category list shows each channel's country; a country list doesn't", asy
 });
 
 test('preview starts only after focus rests (a quarter second)', async ({ page }) => {
-  await press(page, 'ArrowDown', 'ArrowRight', 'Enter', 'ArrowDown', 'ArrowDown', 'ArrowDown');
+  await press(page, 'ArrowRight', 'Enter', 'ArrowDown', 'ArrowDown', 'ArrowDown');
   expect(await page.evaluate(() => window.__played)).toEqual([]);
   // While waiting, the same small card the tuning loader uses: no full-box logo that then shrinks.
   await expect(page.locator('.preview .pstate.idle .plate.mini')).toHaveCount(1);
@@ -330,7 +340,7 @@ test('preview never adds to Continue watching', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__played.length), { timeout: 3000 }).toBe(1);
   await page.waitForTimeout(300);
   await press(page, 'Escape');
-  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Israel']);
 });
 
 test('a dead preview marks the channel without reordering', async ({ page }) => {
@@ -739,9 +749,9 @@ test('Continue watching is the first row on Home, in wide logo cards', async ({ 
   await press(page, 'Escape', 'Escape', 'Escape');
   await expect(page.locator('.row h2').first()).toHaveText('Continue watching');
   await expect(page.locator('.row').first()).toContainText('Kan 11');
-  await expect(page.locator('.row.channels .tile.card')).toHaveCount(1);
-  await expect(page.locator('.tile.card .initials')).toHaveText('Kan 11');   // no logo: the name, not "K1"
-  await press(page, 'ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');  // Israel -> i24 too
+  await expect(page.locator('.row').first().locator('.tile.card')).toHaveCount(1);
+  await expect(page.locator('.row').first().locator('.initials')).toHaveText('Kan 11');   // no logo: the name, not "K1"
+  await press(page, 'Enter', 'ArrowDown', 'Enter');  // Israel -> i24 too
   await watching(page, 'i24 News');
   await press(page, 'Escape', 'Escape', 'Escape');
   await press(page, 'ArrowUp', 'ArrowUp', 'ArrowRight');   // two cards fit: the row must not slide
@@ -795,16 +805,16 @@ test('Blue edits Home rows: Up moves a row, and the order survives a restart', a
   await press(page, 'b');                                  // edit the Countries row
   await expect(page.locator('#hints')).toContainText('Move');
   await press(page, 'ArrowUp', 'Enter');
-  await expect(page.locator('.row h2')).toHaveText(['Countries', 'Categories']);
+  await expect(page.locator('.row h2')).toHaveText(['Countries', 'Categories', 'Israel']);
   await expect(focused(page)).toContainText('Israel');
   await page.reload();
-  await expect(page.locator('.row h2')).toHaveText(['Countries', 'Categories']);
+  await expect(page.locator('.row h2')).toHaveText(['Countries', 'Categories', 'Israel']);
 });
 
 test('the edit outline goes away even when the pointer moved to another row', async ({ page }) => {
   await press(page, 'b');                                  // edit the Countries row
   await expect(page.locator('.home .row.editing')).toHaveCount(1);
-  await page.locator('.home .row:not(.editing) .track > *').first().hover();
+  await page.locator('.home .row').last().locator('.track > *').first().hover();
   await expect(page.locator('.home .row.editing .focused')).toHaveCount(0);
   await press(page, 'Enter');
   await expect(page.locator('.home .row.editing')).toHaveCount(0);
@@ -812,23 +822,24 @@ test('the edit outline goes away even when the pointer moved to another row', as
 
 test('Yellow hides a Home row while editing; Settings brings it back', async ({ page }) => {
   await press(page, 'ArrowUp', 'b', 'y');                  // hide Categories
-  await expect(page.locator('.row h2')).toHaveText(['Countries']);
+  await expect(page.locator('.row h2')).toHaveText(['Countries', 'Israel']);
   await openSettings(page);
   await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
   await expect(page.locator('#toast')).toHaveText('Home rows reset');
   await press(page, 'Escape');
-  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Israel']);
 });
 
 test('moving a row skips rows that are not shown (no empty Favorites in between)', async ({ page }) => {
   await press(page, 'b', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'Enter'); // Countries up (top), then down
-  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
+  await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Israel']);
 });
 
 test('hiding every Home row leaves one tile that brings them all back', async ({ page }) => {
   await press(page, 'b', 'y');                             // hide Countries
   await expect(page.locator('#toast')).toContainText('Reset home rows');
-  await press(page, 'b', 'y');                             // hide Categories: nothing left
+  await press(page, 'b', 'y');                             // hide Categories
+  await press(page, 'b', 'y');                             // unpin Israel: nothing left
   await expect(focused(page)).toContainText('Show all rows');
   await press(page, 'Enter');
   await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries']);
@@ -986,7 +997,7 @@ test('Home follows a hidden row and a country changed on another screen', async 
   await page.evaluate(() => App.ctx.openCountries());
   await page.evaluate(() => { App.ctx.store.hideRow('categories'); App.ctx.setCountry('DE'); });
   await press(page, 'Escape');
-  await expect(page.locator('.home .row h2')).toHaveText(['Countries']);
+  await expect(page.locator('.home .row h2')).toHaveText(['Countries', 'Israel', 'Germany']);
   await expect(page.locator('.home .tile.country .name').first()).toHaveText('Germany');
 });
 
