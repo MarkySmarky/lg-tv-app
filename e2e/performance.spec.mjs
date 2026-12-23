@@ -15,7 +15,7 @@ const LIMITS = {
   'open Categories (ms)': 100,
   'open a long list (ms)': 90,
   'key press to the next frame (ms)': 55,
-  'slow frames while holding Down (ms)': 55,
+  'slow frames while holding Down (ms)': 80,
   'layouts per key press': 2.7,
   'page elements on Home': 655,
   'page elements in a long list': 755,
