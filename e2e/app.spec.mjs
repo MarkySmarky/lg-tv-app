@@ -811,7 +811,7 @@ async function choose(page, name, value) {
 
 test('Settings: grouped, and the focused line is always in view', async ({ page }) => {
   await openSettings(page);
-  await expect(page.locator('.settings-list h2')).toHaveText(['Start', 'Home', 'Lists', 'History', 'Display']);
+  await expect(page.locator('.settings-list h2')).toHaveText(['Watching', 'Start', 'Home', 'Lists', 'History', 'Display']);
   const inView = (sel) => page.locator('.settings-list').evaluate((box, s) => {
     const b = box.getBoundingClientRect(), r = box.querySelector(s).getBoundingClientRect();
     return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
@@ -828,7 +828,7 @@ test('Settings: grouped, and the focused line is always in view', async ({ page 
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
-    ['Open the app on', 'Countries on Home', 'Reset home rows', 'Your country', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Clock']);
+    ['Preview in channel lists', 'Channel bar stays for', 'CH+ goes to', 'Open the app on', 'Countries on Home', 'Reset home rows', 'Your country', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Clock']);
   await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
   await toSetting(page, 'Clock');
   await press(page, 'Enter');
@@ -903,6 +903,57 @@ test('Settings: open on Favorites, or on Home when there are none', async ({ pag
   await expect(screenTitle(page)).toHaveText('Favorites');
   await press(page, 'Escape');
   await expect(screenTitle(page)).toHaveText(GREETING);
+});
+
+const muted = (page) => page.evaluate(() => document.getElementById('video').muted);
+
+test('Silent preview: the list is muted, full screen is not', async ({ page }) => {
+  await choose(page, 'Preview in channel lists', 'Silent');
+  await press(page, 'Enter');                              // Israel: Kan 11 previews
+  await expect.poll(() => played(page)).toEqual(['https://s/kan-ok.m3u8']);
+  expect(await muted(page)).toBe(true);
+  await press(page, 'Enter');
+  await watching(page, 'Kan 11');
+  expect(await muted(page)).toBe(false);
+  await press(page, 'Escape');
+  await expect(screenTitle(page)).toHaveText('Israel');
+  expect(await muted(page)).toBe(true);
+});
+
+test('Preview off: nothing plays until OK, and Back stops the sound', async ({ page }) => {
+  await choose(page, 'Preview in channel lists', 'Off');
+  await press(page, 'Enter');
+  await page.waitForTimeout(600);
+  expect(await played(page)).toEqual([]);
+  await press(page, 'Enter');
+  await watching(page, 'Kan 11');
+  await press(page, 'Escape');
+  await expect(screenTitle(page)).toHaveText('Israel');
+  await expect.poll(() => page.evaluate(() => App.ctx.tuner.state.type)).toBe('idle');
+  await expect(page.locator('.screen:visible .pstate.idle')).toBeVisible();
+});
+
+test('CH+ can go to the previous channel; in a list it still pages down', async ({ page }) => {
+  await choose(page, 'CH+ goes to', 'Previous channel');
+  await press(page, 'Enter', 'PageUp');                    // the last of Israel's three
+  await expect(focused(page)).toContainText('Gone TV');
+  await press(page, 'ArrowUp', 'Enter');
+  await watching(page, 'i24 News');
+  await press(page, 'PageUp');
+  await watching(page, 'Kan 11');
+  await page.waitForTimeout(400);                          // a second press sooner would only skip along
+  await press(page, 'PageDown');
+  await watching(page, 'i24 News');
+});
+
+test('The channel bar closes after the chosen time', async ({ page }) => {
+  await choose(page, 'Channel bar stays for', '3 seconds');
+  await press(page, 'Enter', 'Enter');
+  await watching(page, 'Kan 11');
+  await press(page, 'Enter');
+  await page.waitForTimeout(2000);
+  await expect(page.locator('.player .strip')).toHaveCount(1);
+  await expect(page.locator('.player .strip')).toHaveCount(0, { timeout: 2000 });
 });
 
 test('Settings: clearing favorites asks for a second OK', async ({ page }) => {

@@ -125,12 +125,13 @@
   };
 
   GuidePanel.prototype.startPreview = function () {
-    var ch = this.current(), self = this, tuner = this.ctx.tuner;
+    var ch = this.current(), self = this, tuner = this.ctx.tuner, preview = this.ctx.store.choice('preview');
     if (!ch) return;
     clearTimeout(this.timer);
+    if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
     this.previewing = ch.id;
     tuner.place(PREVIEW);
-    tuner.setMuted(false);  // the preview plays with sound, like the channel itself
+    tuner.setMuted(preview === 'silent');
     tuner.tune(ch, function (st) { self.onState(ch, st); });
   };
 

@@ -48,6 +48,10 @@
     var ctx = this.ctx, store = ctx.store, self = this;
     function none() { return ''; }
     return [
+      this.choiceItem('Watching', 'preview', 'Preview in channel lists', { sound: 'With sound', silent: 'Silent', off: 'Off' }),
+      this.choiceItem('Watching', 'barSeconds', 'Channel bar stays for', { 6: '6 seconds', 3: '3 seconds', 10: '10 seconds' }),
+      this.choiceItem('Watching', 'chUp', 'CH+ goes to', { next: 'Next channel', previous: 'Previous channel' }),
+
       this.choiceItem('Start', 'startOn', 'Open the app on', { home: 'Home', last: 'Last channel', favorites: 'Favorites' }),
 
       { id: 'countriesOnHome', group: 'Home', name: 'Countries on Home',
