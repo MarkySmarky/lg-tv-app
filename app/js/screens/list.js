@@ -25,7 +25,7 @@
     var country = ctx.catalog.countryByCode[ch.c];
     if (showCountry && country) info.appendChild(UI.where(country));
     t.appendChild(info);
-    if (ctx.store.isFav(ch.id)) t.appendChild(UI.el('div', 'badge fav', '★'));
+    if (ctx.store.isFav(ch.id)) t.appendChild(UI.favBadge('favorites'));
     if (ctx.store.isFailed(ch.id)) {
       t.classList.add('failed');
       t.appendChild(UI.el('div', 'badge off', 'May be off-air'));
@@ -225,14 +225,14 @@
     } else if (type === 'country' && ctx.catalog.categoriesIn(id).length) {
       this.narrowName = 'Categories';
       this.narrow = function () { self.panel.stopPreview(); ctx.openCategories(id); };
-      button('🗂 Categories', this.narrow);
+      UI.label(button('', this.narrow), 'categories', 'Categories');
     } else if (type === 'category' && ctx.catalog.countriesIn(id).length) {
       this.narrowName = 'Countries';
       this.narrow = function () {
         self.panel.stopPreview();
         ctx.openCountries(function (c) { ctx.openList('category', id, c.code, 'Countries'); }, id);
       };
-      button('🌍 Countries', this.narrow);
+      UI.label(button('', this.narrow), 'countries', 'Countries');
     }
     this.pinBtn = null;
     if (type === 'country' || type === 'category') this.pinBtn = button('', function () { self.togglePin(); });
@@ -268,7 +268,7 @@
 
   ChannelList.prototype.renderPin = function () {
     if (!this.pinBtn) return;
-    this.pinBtn.textContent = this.ctx.store.isPinned(this.type, this.id) ? '📌 Unpin from Home' : '📌 Pin to Home';
+    UI.label(this.pinBtn, 'pin', this.ctx.store.isPinned(this.type, this.id) ? 'Unpin from Home' : 'Pin to Home');
   };
 
   ChannelList.prototype.focusHeader = function (i) {
@@ -302,7 +302,7 @@
     }
     this.resumed = false;
     if (this.inHeader) this.focusHeader(this.bi);
-    UI.hints([['OK', 'Full screen'], ['◀', 'Menu']].concat(this.narrow ? [['▶', this.narrowName]] : [],
+    UI.hints([['OK', 'Full screen'], ['left', 'Menu']].concat(this.narrow ? [['right', this.narrowName]] : [],
       [['CH+/CH−', 'Page'], ['', 'Favorite', 'yellow'], ['Back', 'Back']]));
   };
 

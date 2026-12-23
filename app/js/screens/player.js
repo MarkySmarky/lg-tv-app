@@ -208,7 +208,7 @@
     if (cur) cap.appendChild(UI.el('i', 'dot'));  // the channel playing now
     if (ch.o) cap.appendChild(UI.el('span', 'snum', String(ch.o)));
     if (focused) cap.appendChild(UI.el('span', 'sname', ch.n));
-    if (focused && this.ctx.store.isFav(ch.id)) cap.appendChild(UI.el('span', 'star', '★'));
+    if (focused && this.ctx.store.isFav(ch.id)) cap.appendChild(UI.el('span', 'star')).appendChild(UI.icon('favorites'));
   };
 
   // The show on now in the middle, two before and two after it.

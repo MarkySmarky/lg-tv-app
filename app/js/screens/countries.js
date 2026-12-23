@@ -99,7 +99,7 @@
   Countries.prototype.onShow = function () {
     if (this.inMine) this.focusMine(this.mi); else this.grid.refocus();
     UI.hints(this.onPick ? [['OK', 'Choose'], ['CH+/CH−', 'Jump letter'], ['Back', this.category ? 'Back' : 'Settings']]
-      : [['OK', 'Open'], ['CH+/CH−', 'Jump letter'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
+      : [['OK', 'Open'], ['CH+/CH−', 'Jump letter'], ['', 'Pin to Home', 'yellow'], ['left', 'Menu']]);
   };
 
   Countries.prototype.togglePin = function () {
@@ -163,7 +163,9 @@
 
   Categories.prototype.build = function () {
     var ctx = this.ctx, store = ctx.store, country = this.options[this.oi], self = this;
-    this.picker.textContent = '🌍 ' + (country ? ctx.catalog.titleFor('country', country) : 'All countries') + '  ◀ ▶';
+    UI.label(this.picker, 'countries', (country ? ctx.catalog.titleFor('country', country) : 'All countries') + '  ');
+    this.picker.appendChild(UI.icon('left'));
+    this.picker.appendChild(UI.icon('right'));
     this.items = ctx.catalog.categoriesIn(country);
     this.count.textContent = this.items.length + ' categories';
     if (this.grid) this.el.removeChild(this.grid.el);
@@ -200,7 +202,7 @@
 
   Categories.prototype.onShow = function () {
     if (this.inPicker) this.focusPicker(); else this.grid.refocus();
-    UI.hints([['OK', 'Open'], ['▲', 'Country'], ['', 'Pin to Home', 'yellow'], ['◀', 'Menu']]);
+    UI.hints([['OK', 'Open'], ['up', 'Country'], ['', 'Pin to Home', 'yellow'], ['left', 'Menu']]);
   };
 
   Categories.prototype.onAction = function (a) {

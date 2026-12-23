@@ -9,6 +9,71 @@
     return e;
   }
 
+  // Every icon, drawn as SVG lines (24×24): TV fonts lack many symbols and emoji and show squares.
+  var SVG = 'http://www.w3.org/2000/svg';
+  var ICONS = {
+    home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    search: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM15.5 15.5L21 21',
+    favorites: 'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9z',
+    countries: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+    categories: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    settings: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',
+    pin: 'M8 3h8l-1.5 7 3.5 3v2H6v-2l3.5-3zM12 15v6',
+    left: 'M15 5l-7 7 7 7',
+    right: 'M9 5l7 7-7 7',
+    up: 'M5 15l7-7 7 7',
+    down: 'M5 9l7 7 7-7',
+    updown: 'M6 9l6-6 6 6M6 15l6 6 6-6',
+    // Channel categories, by iptv-org id.
+    animation: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 12v.5M9.5 7.8v.5M14.5 7.8v.5',
+    auto: 'M3 16v-4l2-1 2-5h10l2 5 2 1v4zM5 11h14M6 16v3M18 16v3M7 13.5h1M16 13.5h1',
+    business: 'M3 8h18v12H3zM8 8V4h8v4M3 13h18',
+    classic: 'M2 6h20v12H2zM8 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM16 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM8 14.5h8',
+    comedy: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8.5 9v.5M15.5 9v.5M7.5 13.5h9c0 5-9 5-9 0z',
+    cooking: 'M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2 12h3M19 12h3M9 4v3M15 4v3',
+    culture: 'M5 4h14v7c0 5-3 9-7 9s-7-4-7-9zM8.5 9H10M14 9h1.5M9 14c2 1.6 4 1.6 6 0',
+    documentary: 'M5 19C4 10 9 4 20 4c0 11-6 16-15 15zM5 19c3-5 6-8 10-10',
+    education: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6',
+    entertainment: 'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z',
+    family: 'M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM2 20c0-8 12-8 12 0M17 8a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM17 16c3 0 5 1.5 5 4',
+    general: 'M3 7h18v12H3zM8 3l4 4 4-4M8 22h8',
+    interactive: 'M7 7h10a5 5 0 0 1 5 5v2a3.5 3.5 0 0 1-6.5 1.8L15 15H9l-.5.8A3.5 3.5 0 0 1 2 14v-2a5 5 0 0 1 5-5zM7 9.5v3M5.5 11h3M16 10v.5M18 12v.5',
+    kids: 'M12 6a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM5.6 10.2A3 3 0 1 1 9 6.7M15 6.7a3 3 0 1 1 3.4 3.5M9.5 12v.5M14.5 12v.5M10 16c1.3 1 2.7 1 4 0',
+    legislative: 'M3 9l9-6 9 6zM5 9v11M10 9v11M14 9v11M19 9v11M3 20h18',
+    lifestyle: 'M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM9.5 10.5a3.5 3.5 0 1 1 5 0M13.5 9.5a3.5 3.5 0 1 1 0 5M14.5 13.5a3.5 3.5 0 1 1-5 0M10.5 14.5a3.5 3.5 0 1 1 0-5',
+    movies: 'M4 10h16v10H4zM4 10l-.6-3.4 15.4-3 .6 3.4zM9 5.5l2 3M14 4.5l2 3',
+    music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0zM20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0z',
+    news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7 9h7M7 12.5h7M7 16h4',
+    outdoor: 'M12 4L2 20h20zM12 12l-4 8M12 12l4 8',
+    public: 'M12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM12 12v9M7.8 14.2a6 6 0 0 1 0-8.4M16.2 5.8a6 6 0 0 1 0 8.4M4.9 17a10 10 0 0 1 0-14M19.1 3a10 10 0 0 1 0 14',
+    relax: 'M12 3a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM12 8v6M5 15l7-5 7 5M4 20c5 0 8-2 8-6 0 4 3 6 8 6',
+    religious: 'M9 11h6v10H9zM12 11V9M12 2c3 3.5 2.5 6 0 7-2.5-1-3-3.5 0-7zM5 21h14',
+    science: 'M9 3h6M10 3v6L4.5 19a1.4 1.4 0 0 0 1.2 2h12.6a1.4 1.4 0 0 0 1.2-2L14 9V3M7.5 15h9',
+    series: 'M3 5h18v14H3zM7 5v14M17 5v14M3 9.7h4M3 14.3h4M17 9.7h4M17 14.3h4',
+    shop: 'M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4',
+    sports: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8.5l3.5 2.5-1.3 4H9.8l-1.3-4zM12 3v5.5M3.5 9.5l5 1.5M20.5 9.5l-5 1.5M6.5 19l3.3-4M17.5 19l-3.3-4',
+    travel: 'M12 2c1.2 0 2 1.5 2 3v4l8 5v2l-8-2.5V18l2.5 2v1.5L12 20.5l-4.5 1V20l2.5-2v-4.5L2 16v-2l8-5V5c0-1.5.8-3 2-3z',
+    weather: 'M7 20a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.3 3.3 0 0 1 17.5 20zM12.5 6.3a4 4 0 0 1 7 4M15.8 2v1M21.2 4.8l-.8.8M23 10h-1'
+  };
+  function icon(name) {
+    var svg = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'icon');
+    p.setAttribute('d', ICONS[name] || ICONS.general);
+    svg.appendChild(p);
+    return svg;
+  }
+
+  // An icon and its label, in place of what e held.
+  function label(e, name, text) {
+    e.textContent = '';
+    e.appendChild(icon(name));
+    e.appendChild(document.createTextNode(' ' + text));
+    return e;
+  }
+
+  function favBadge(name) { var b = el('div', 'badge fav'); b.appendChild(icon(name)); return b; }
+
   // Punctuation and symbols (ASCII, Latin-1, general punctuation); letters of every script stay.
   // Not /[^\p{L}\p{N} ]/u: that is ES2018, and Samsung's 2018 TV engine throws on it.
   var PUNCTUATION = /[!-\/:-@\[-`{-~¡-¿×÷‐-⁞]/g;
@@ -72,7 +137,7 @@
     t.appendChild(art);
     t.appendChild(el('div', 'name', ch.n));
     if (opts && opts.showCountry && opts.country) t.appendChild(where(opts.country));
-    if (store.isFav(ch.id)) t.appendChild(el('div', 'badge fav', '★'));
+    if (store.isFav(ch.id)) t.appendChild(favBadge('favorites'));
     if (store.isFailed(ch.id)) {
       t.classList.add('failed');
       t.appendChild(el('div', 'badge off', 'May be off-air'));
@@ -94,18 +159,15 @@
     t.appendChild(art);
     t.appendChild(el('div', 'name', country.name));
     t.appendChild(el('div', 'sub', App.Format.channels(country.count)));
-    if (store.isPinned('country', country.code)) t.appendChild(el('div', 'badge fav', '📌'));
+    if (store.isPinned('country', country.code)) t.appendChild(favBadge('pin'));
     return t;
   }
 
   function categoryTile(cat, store) {
     var t = el('div', 'tile category');
-    var name = el('div', 'name big');
-    name.appendChild(el('span', 'icon', App.Format.categoryIcon(cat.id)));
-    name.appendChild(document.createTextNode(' ' + cat.name));
-    t.appendChild(name);
+    t.appendChild(label(el('div', 'name big'), cat.id, cat.name));
     t.appendChild(el('div', 'sub', App.Format.channels(cat.count)));
-    if (store.isPinned('category', cat.id)) t.appendChild(el('div', 'badge fav', '📌'));
+    if (store.isPinned('category', cat.id)) t.appendChild(favBadge('pin'));
     return t;
   }
 
@@ -302,20 +364,21 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
   }
 
-  // hints: [[keyLabel, text, cls?]]
+  // hints: [[keyLabel or icon name, text, cls?]]
   function hints(list) {
     var bar = document.getElementById('hints');
     bar.innerHTML = '';
     list.forEach(function (h) {
       var item = el('span', 'hint');
-      item.appendChild(el('span', 'key ' + (h[2] || ''), h[0]));
+      var key = item.appendChild(el('span', 'key ' + (h[2] || ''), ICONS[h[0]] ? null : h[0]));
+      if (ICONS[h[0]]) key.appendChild(icon(h[0]));
       item.appendChild(document.createTextNode(h[1]));
       bar.appendChild(item);
     });
   }
 
   App.UI = {
-    el: el, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
+    el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
     actionTile: actionTile, plate: plate, where: where, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
   };
 })(window.App = window.App || {});
