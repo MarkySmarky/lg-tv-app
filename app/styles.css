@@ -529,7 +529,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .sky-night { --light: 232, 178, 122; --deep: 112, 74, 48; --sun: 100% 104%; }
 
 /* Home sections are cards: the title sits inside the panel with its row. */
-.home .row { padding: 18px 0 6px 28px; margin: 0 60px 18px 200px; border-radius: 28px;
+.home .row { padding: 18px 0 6px 39px; margin: 0 30px 18px 160px; border-radius: 28px; overflow: hidden;
   background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.12); border-top-color: rgba(var(--light), 0.75); }
 .home .row h2 { font-size: 20px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
   color: rgba(255, 255, 255, 0.55); margin: 0 0 16px; }

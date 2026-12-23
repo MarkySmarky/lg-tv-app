@@ -167,8 +167,8 @@
     // Horizontal: keep the focused tile in view with a little left context.
     // (offsetLeft is measured from .rows, so take away where the track itself starts.)
     // Never scroll a row whose tiles all fit, and never past its last tile.
-    var track = this.tracks[pos.r], room = this.el.clientWidth - track.offsetLeft - 90;
-    var x = Math.max(0, Math.min(tile.offsetLeft - track.offsetLeft - 140, track.scrollWidth - room));
+    var track = this.tracks[pos.r];
+    var x = Math.max(0, Math.min(tile.offsetLeft - track.offsetLeft - 140, track.scrollWidth - track.clientWidth));
     track.style.transform = 'translateX(' + -x + 'px)';
     // Vertical: bring the focused row to the top, but not past the end: then stop at the first row
     // that keeps the last one in view, so no row is ever half cut at the top.

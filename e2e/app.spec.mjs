@@ -316,6 +316,22 @@ test('rows never slide under the side menu', async ({ page }) => {
   expect(hint.x).toBeGreaterThanOrEqual(180);
 });
 
+test('a long Home row stays inside its card, on both sides', async ({ page }) => {
+  const outside = await page.locator('.row.countries').evaluate((row) => {
+    const track = row.querySelector('.track'), card = row.getBoundingClientRect();
+    for (let i = 0; i < 20; i++) track.appendChild(track.firstChild.cloneNode(true));
+    track.style.transition = 'none';
+    track.style.transform = 'translateX(-400px)';
+    const art = track.lastChild.querySelector('.art').getBoundingClientRect(), hits = [];
+    const y = art.top + art.height / 2;
+    for (let x = 0; x < 1920; x += 5) {
+      if ((x < card.left || x > card.right) && document.elementFromPoint(x, y).closest('.tile')) hits.push(x);
+    }
+    return hits;
+  });
+  expect(outside).toEqual([]);
+});
+
 const rowNames = (page) => page.locator('.screen:visible .grow .name');
 // Guide rows are absolutely positioned (and re-added when refreshed): read them top to bottom.
 const onScreen = (page, sel) => page.locator(sel).evaluateAll((els) =>
