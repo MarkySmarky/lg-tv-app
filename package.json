@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"test/**/*.test.mjs\" \"platforms/**/*.test.mjs\"",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=e2e",
+    "perf": "playwright test --project=perf --workers=1",
     "build": "node scripts/build.mjs",
     "catalog": "node scripts/build-catalog.mjs",
     "serve": "node scripts/build.mjs browser && node scripts/serve.mjs 8080 dist/browser",

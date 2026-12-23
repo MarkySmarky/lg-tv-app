@@ -7,7 +7,7 @@ TV models, and translations.
   It is written for coding agents but works the same for people. The contract each brand folder must
   pass is in [platforms/README.md](platforms/README.md), and the big picture is in
   [docs/architecture.md](docs/architecture.md).
-- **Before a pull request:** `npm test && npm run e2e`. GitHub runs the same checks on every pull
+- **Before a pull request:** `npm test && npm run e2e && npm run perf`. GitHub runs the same checks on every pull
   request, plus a build of every brand.
 - **Tested on a real TV:** say which model and OS version in the pull request. Automatic tests
   imitate TVs, but only a real TV proves it.

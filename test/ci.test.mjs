@@ -1,4 +1,4 @@
-// Source checks on the workflow that publishes the Android APK (it can only really run on GitHub).
+// Source checks on the workflows (they can only really run on GitHub): the merge gate and the Android APK.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -31,4 +31,23 @@ test('android-apk workflow packages with PACKAGE_ONLY and uploads to the latest 
   assert.match(t, /gh release upload latest LiveTV\.apk --clobber/);
   assert.match(t, /gh release create latest --prerelease/);
   assert.match(t, /permissions:\s*\n\s+contents: write/);
+});
+
+test('the merge gate runs every scenario and the performance checks on each pull request', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(ci, /^on:\s*\n\s+pull_request:\s*\n\s+push:/m);          // no path or branch filter
+  assert.match(ci, /^jobs:\s*\n\s+test:/m);                               // the check main requires, by name
+  for (const cmd of ['npm test', 'npm run e2e', 'npm run perf']) assert.match(ci, new RegExp(`^\\s+run: ${cmd}$`, 'm'));
+  assert.doesNotMatch(ci, /continue-on-error|\|\| true/);
+});
+
+test('a leftover test.only fails CI instead of skipping the other scenarios', async () => {
+  const before = process.env.CI;
+  process.env.CI = 'true';
+  try {
+    const { default: config } = await import('../playwright.config.mjs?in-ci');
+    assert.equal(config.forbidOnly, true);
+  } finally {
+    if (before === undefined) delete process.env.CI; else process.env.CI = before;
+  }
 });

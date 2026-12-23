@@ -174,6 +174,7 @@ The quickest way needs no computer: see [Install on Android](#install-on-android
 npm install
 npm test            # unit, contract, installer and docs tests (and an ES2017 check of the app)
 npm run e2e         # Playwright: drives the app in Chromium, using the keyboard as the remote
+npm run perf        # speed and size limits, on a slowed-down Chromium
 npm run serve       # preview at http://localhost:8080 (use a 1920x1080 window)
 npm run build -- <brand>   # dist/<brand>/: the app packaged for one TV brand
 npm run catalog     # build app/data/catalog.json from iptv-org (not committed) and print what was filtered out and why

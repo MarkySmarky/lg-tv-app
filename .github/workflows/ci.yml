@@ -1,7 +1,8 @@
 name: ci
 
 # Every pull request and every push to main: unit + contract tests, a build of every TV brand,
-# and the Playwright tests that drive the app with the keyboard as the remote.
+# the Playwright tests that drive the app with the keyboard as the remote, and the speed checks.
+# `main` requires the `test` job, so any failing step here blocks the merge.
 on:
   pull_request:
   push:
@@ -30,6 +31,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: End-to-end (Playwright)
         run: npm run e2e
+      - name: Performance
+        run: npm run perf
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
