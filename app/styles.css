@@ -500,7 +500,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 /* ---------- settings ---------- */
 .settings-list { margin-top: 30px; width: 1300px; }
 .setting {
-  display: flex; align-items: center; height: 96px; padding: 0 40px; margin-bottom: 14px;
+  display: flex; align-items: center; height: 84px; padding: 0 40px; margin-bottom: 10px;
   border-radius: 20px; background: var(--pane); box-shadow: var(--edge); font-size: 34px;
 }
 .setting .sval { margin-left: auto; color: #9b9b9b; }

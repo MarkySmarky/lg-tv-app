@@ -30,7 +30,9 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 - **Your own Home:** press Blue on a Home row to move it up or down or hide it. Settings → *Reset home
   rows* brings everything back.
 - **Your country first:** your country leads Countries and each category; the TV's language setting
-  picks it, and Settings → *Your country* changes it.
+  picks it, and Settings → *Your country* changes it. On Home, pinned
+  countries come next, then those with the most channels; Settings → *Countries on Home* changes the
+  order: most channels or A–Z, with yours and the pinned ones first or among the rest.
 - **Search** across all channels.
 - **Always current, straight from the source:** the TV downloads the channel list from iptv-org's
   public API itself, in the background, about twice a day. This project hosts no channel list.

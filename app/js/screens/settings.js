@@ -40,7 +40,15 @@
       ['Your country', function () {
         var c = ctx.catalog.countryByCode[ctx.localCountry];
         return (c ? c.name : 'Not set') + (store.country() ? '' : ' (from the TV)');
-      }, function () { ctx.openCountries(function (c) { ctx.setCountry(c.code); ctx.back(); }); }]
+      }, function () { ctx.openCountries(function (c) { ctx.setCountry(c.code); ctx.back(); }); }],
+      ['Countries on Home', function () {
+        var az = store.setting('countriesAZ');
+        return store.setting('countriesMixed') ? (az ? 'A–Z' : 'Most channels') : 'Yours & pinned, then ' + (az ? 'A–Z' : 'most channels');
+      }, function () {  // OK steps through all four
+        var az = store.setting('countriesAZ');
+        if (az) store.setSetting('countriesMixed', !store.setting('countriesMixed'));
+        store.setSetting('countriesAZ', !az);
+      }]
     ];
     this.list = UI.el('div', 'settings-list');
     this.el.appendChild(this.list);
