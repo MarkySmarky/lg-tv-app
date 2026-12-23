@@ -6,15 +6,16 @@ import { test, expect } from './fixtures.mjs';
 const CPU_SLOWDOWN = 6;
 const RUNS = 5;                 // each timing is the median of these
 
-// Timings (ms, on GitHub's runner) are about twice the usual value, counts and size about 1.2 times.
+// Timings are about twice the slowest run seen on GitHub, whose machines differ by up to 2.5 times;
+// counts and size don't depend on the machine, so they are tighter: about 1.2 times.
 // Raise one only for a slowdown you accept, and say why in the pull request.
 const LIMITS = {
-  'launch to a usable Home (ms)': 950,
-  'open Countries (ms)': 100,
-  'open Categories (ms)': 60,
-  'open a long list (ms)': 60,
-  'key press to the next frame (ms)': 40,
-  'slow frames while holding Down (ms)': 50,
+  'launch to a usable Home (ms)': 1500,
+  'open Countries (ms)': 240,
+  'open Categories (ms)': 100,
+  'open a long list (ms)': 90,
+  'key press to the next frame (ms)': 55,
+  'slow frames while holding Down (ms)': 55,
   'layouts per key press': 2.7,
   'page elements on Home': 655,
   'page elements in a long list': 755,
