@@ -743,6 +743,17 @@ test('typing a cable number jumps to that channel', async ({ page }) => {
   await watching(page, 'Kan 11');
 });
 
+test('typing the number of a hidden channel says which setting hides it', async ({ page }) => {
+  await page.evaluate(() => App.ctx.store.markFailed('kan.il'));
+  await choose(page, HIDE, 'Hidden');
+  await press(page, 'Enter', 'Enter');
+  await watching(page, 'i24 News');
+  await press(page, '1', '1');
+  await expect(page.locator('#toast')).toHaveText("Channel 11 failed recently. Settings > Channels that didn't play shows it.");
+  await press(page, '9', '9');
+  await expect(page.locator('#toast')).toHaveText('No channel 99 in this list');
+});
+
 test('CH+/CH- in full screen: the strip stays up with a loader on the channel, no full-screen loader', async ({ page }) => {
   await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
   await expect(playerState(page)).toHaveClass(/playing/);
@@ -823,6 +834,25 @@ test('Settings: grouped, and the focused line is always in view', async ({ page 
   for (let i = 1; i < lines; i++) await press(page, 'ArrowUp');
   await expect(page.locator('.setting').first()).toHaveClass(/focused/);
   await expect.poll(() => inView('h2')).toBe(true);
+});
+
+test('Settings: scrolling never cuts a line at the top of the list', async ({ page }) => {
+  await openSettings(page);
+  await page.addStyleTag({ content: '.settings-inner { transition: none !important; }' });
+  const cut = () => page.locator('.settings-list').evaluate((box) => {
+    const top = box.getBoundingClientRect().top;
+    return [...box.querySelectorAll('h2, .setting')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.top < top - 1 && r.bottom > top + 1;
+    }).map((el) => el.textContent);
+  });
+  const lines = await page.locator('.setting').count();
+  for (const key of ['ArrowDown', 'ArrowUp']) {
+    for (let i = 1; i < lines; i++) {
+      await press(page, key);
+      expect(await cut()).toEqual([]);
+    }
+  }
 });
 
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
@@ -986,6 +1016,16 @@ test('History off: Continue watching goes away and the app opens on Home', async
   await expect(page.locator('.home .row h2')).toHaveText(['Categories', 'Countries', 'Israel']);
   await page.reload();
   await expect(screenTitle(page)).toHaveText(GREETING);
+});
+
+test('Settings: with history off, Continue watching says so and OK leaves it alone', async ({ page }) => {
+  await choose(page, 'Remember what I watch', 'Off');
+  await openSettings(page);
+  await toSetting(page, 'Continue watching');
+  await expect(settingValue(page)).toHaveText('History is off');
+  await press(page, 'Enter');
+  await expect(page.locator('#toast')).toHaveText('Turn on "Remember what I watch" to see this row');
+  expect(await page.evaluate(() => App.ctx.store.isHidden('recent'))).toBe(false);
 });
 
 test('Clear history asks for a second OK', async ({ page }) => {
