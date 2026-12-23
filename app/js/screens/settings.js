@@ -45,7 +45,7 @@
 
   // [{ id, group, name, value(), ok() }], group by group.
   Settings.prototype.makeItems = function () {
-    var ctx = this.ctx, store = ctx.store, self = this;
+    var ctx = this.ctx, store = ctx.store, self = this, theme = App.Theme.find(store.choice('theme')), black = theme.id === 'black';
     function none() { return ''; }
     function noHistory(row) { return row === 'recent' && store.choice('history') === 'off'; }
     var rows = [['favorites', 'Favorites'], ['recent', 'Recent'], ['browse', 'Browse']]
@@ -65,7 +65,9 @@
 
       this.choiceItem('Start', 'startOn', 'Open the app on', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
     ].concat(rows, [
-      this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
+      black ? { id: 'light', group: 'Home', name: 'Background light', value: function () { return 'Off in Black'; },
+        ok: function () { UI.toast('The Black theme has no background light'); } }
+        : this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
       { id: 'resetHome', group: 'Home', name: 'Reset home rows', value: none,
         ok: function () { store.resetHome(); UI.toast('Home rows reset'); } },
 
@@ -92,6 +94,7 @@
       this.clearItem('clearFavorites', 'Clear favorites', function () { return store.favorites().length + ' saved'; },
         function () { store.clearFavorites(); }, 'Favorites cleared'),
 
+      { id: 'theme', group: 'Display', name: 'Theme', value: function () { return theme.name; }, ok: function () { ctx.openThemes(); } },
       { id: 'clock', group: 'Display', name: 'Clock',
         value: function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
         ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } },

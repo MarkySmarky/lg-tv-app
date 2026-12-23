@@ -27,7 +27,7 @@ committed to the repo. Video always comes straight from the stations' servers.
 ```mermaid
 flowchart TB
   subgraph screens["Screens (app/js/screens)"]
-    home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"]
+    home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"] --- settings["settings + themes"]
   end
   subgraph core["Shared core (app/js), identical on every TV, ES2017"]
     nav["nav + keys"] --- store["store"] --- catalog["catalog"] --- tuner["tuner + probe"] --- ui["ui + menu"]
@@ -40,6 +40,9 @@ flowchart TB
   contract --> browser["platforms/browser<br/>(desktop, tests)"]
   contract -.-> next["platforms/your-tv"]
 ```
+
+Every colour is a variable in `app/themes.css`, one block per theme. `theme.js` puts the chosen theme's class on `<html>`
+before the first paint; nothing else in the app knows which theme is on, except Settings.
 
 The shared app never mentions a TV brand (a test checks this). Remote keys, exiting the app and "the
 app came back to the front" are the brand's job, through `App.Platform`.

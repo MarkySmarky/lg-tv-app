@@ -232,6 +232,7 @@
       tick: tick,
       back: function () { if (stack.length > 1) pop(); },
       openSearch: function () { push(new S.Search(ctx)); },
+      openThemes: function () { push(new S.Themes(ctx)); },
       // Settings asked for a fresh list: build it and show it now.
       refreshList: function () { return buildFromIptv().then(function (r) { waiting = r.json; applyWaiting(); }); },
       toggleFav: function (ch) {

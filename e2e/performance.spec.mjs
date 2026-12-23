@@ -16,14 +16,15 @@ const LIMITS = {
   'open a long list (ms)': 90,
   'key press to the next frame (ms)': 55,
   'slow frames while holding Down (ms)': 80,
+  'switch theme (ms)': 80,
   'layouts per key press': 2.7,
   'page elements on Home': 180,
   'page elements in a long list': 755,
   'JS and CSS (KB)': 230,
 };
 
-function check(name, value) {
-  const line = `${name}: ${Math.round(value * 10) / 10}, limit ${LIMITS[name]}`;
+function check(name, value, where = '') {
+  const line = `${name}${where && ' in ' + where}: ${Math.round(value * 10) / 10}, limit ${LIMITS[name]}`;
   console.log(line);
   expect.soft(value, line).toBeLessThanOrEqual(LIMITS[name]);
 }
@@ -128,6 +129,26 @@ test('moving through a long list', async ({ page }) => {
     });
   }))));
   expect(await position()).not.toBe(from);        // it really moved
+});
+
+// Themes only change colours, so each must be as fast as the first: the same limit for all.
+test('themes', async ({ page }) => {
+  test.setTimeout(60000);
+  await launch(page);
+  const themes = await page.evaluate(() => App.Theme.all.map((t) => t.id));
+  await drawn(page, () => App.ctx.openThemes());
+  let next = 0;
+  check('switch theme (ms)', await medianOf(async () => {
+    await page.evaluate((id) => { window.__next = id; }, themes[next = (next + 1) % themes.length]);
+    return drawn(page, () => App.Theme.apply(window.__next));
+  }));
+  await drawn(page, () => App.ctx.back());
+  await drawn(page, openLongList);
+  for (const id of themes) {
+    await page.evaluate((t) => App.Theme.apply(t), id);
+    await drawn(page, () => {});
+    check('key press to the next frame (ms)', await medianOf(() => drawn(page, () => window.__down(false))), id);
+  }
 });
 
 test('app size', () => {

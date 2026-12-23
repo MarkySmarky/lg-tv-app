@@ -896,7 +896,7 @@ test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
     ['Preview in channel lists', 'Channel bar stays for', 'CH+ goes to', 'Open the app on', 'Favorites', 'Recent', 'Browse', 'Background light', 'Reset home rows', 'Your country', "Channels that didn't play", 'Get the channel list again', 'Forget off-air channels',
-      'Remember what I watch', 'Clear history', 'Clear favorites', 'Clock', 'Motion', 'Button hints']);
+      'Remember what I watch', 'Clear history', 'Clear favorites', 'Theme', 'Clock', 'Motion', 'Button hints']);
   await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
   await toSetting(page, 'Clock');
   await press(page, 'Enter');

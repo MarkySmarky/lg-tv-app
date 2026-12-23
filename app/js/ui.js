@@ -23,6 +23,7 @@
     right: 'M9 5l7 7-7 7',
     up: 'M5 15l7-7 7 7',
     down: 'M5 9l7 7 7-7',
+    check: 'M5 12.5l4.5 4.5L19 7.5',
     updown: 'M6 9l6-6 6 6M6 15l6 6 6-6',
     leftright: 'M9 6l-6 6 6 6M15 6l6 6-6 6',
     // Channel categories, by iptv-org id.

@@ -59,6 +59,8 @@ Never uninstall the app from a TV to "fix" an install: that deletes the person's
 
 - App code (`app/`, `platforms/*/platform.js`) runs on old TV browsers: **ES2017 only**, classic
   `<script>` files (no modules, no bundler), no inline scripts. `npm test` checks all of this.
+- Colours live **only** in `app/themes.css` (tested): use its variables in `styles.css`. A new variable goes in every
+  theme, a theme changes nothing but colours (no blur, filter, picture or animation), and text must stay readable in all six.
 - TV-brand code lives **only** in `platforms/<brand>/`. `app/` never mentions a brand (tested).
 - **Never change an existing app id** (LG `com.family.livetv`; Samsung `LiveTVapp1.LiveTV`): a new
   id installs a second app with empty favorites.
