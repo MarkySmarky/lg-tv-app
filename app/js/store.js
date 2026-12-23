@@ -71,6 +71,12 @@
     this.save();
     return i === -1;
   };
+  // The person's own country, pinned for them. Once per country, so that unpinning it lasts.
+  Store.prototype.autoPin = function (code) {
+    if (this.d.settings.autoPinned === code) return;
+    this.d.settings.autoPinned = code;
+    if (this.isPinned('country', code)) this.save(); else this.togglePin('country', code);
+  };
   Store.prototype.pins = function () { return this.d.pins.slice(); };
 
   Store.prototype.addRecent = function (id) {

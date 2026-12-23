@@ -157,7 +157,7 @@ The quickest way needs no computer: see [Install on Android](#install-on-android
 | **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories, Settings). |
 | **▶ Right** in a channel list | In a country, its categories; in a category, its countries. |
 | **OK** on a previewed channel | Full screen, without re-tuning. |
-| **Yellow** | Favorite a channel, or pin a country or category to Home. |
+| **Yellow** | Favorite a channel, or pin a country or category to Home. Your own country is pinned for you the first time; **Yellow** on its card in the Countries row unpins it, and it stays unpinned. |
 | **Blue** on Home | Edit the focused row: **▲/▼** move it, **Yellow** hides it (a pinned row is unpinned), **OK** or **Back** finishes. Settings → *Reset home rows* brings hidden rows back. |
 | **CH+ / CH-** while watching | Next or previous channel. |
 | **Arrows** or **OK** while watching | Show the channel bar: logos along the bottom, with what's on now and next where there's a guide. **◀/▶** pick, **OK** plays. |
