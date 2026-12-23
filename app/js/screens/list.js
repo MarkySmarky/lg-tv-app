@@ -12,9 +12,9 @@
   }
 
   // ----- Guide panel: numbered channel rows + a live preview of the focused one -----
-  var PREVIEW = { left: 920, top: 180, width: 930, height: 523 }; // screen px, the video's spot
-  var LIST = { cols: 1, tileH: 100, rowGap: 8, colGap: 50, height: 760 };
-  var PAGE = 7; // rows per CH+/CH- page
+  var PREVIEW = { left: 770, top: 170, width: 1120, height: 630 }; // screen px, the video's spot (.preview in styles.css)
+  var LIST = { cols: 1, tileH: 92, rowGap: 8, colGap: 0, height: 844 };
+  var PAGE = 8; // rows per CH+/CH- page
 
   function guideRow(ctx, ch, i, showCountry) {
     var t = UI.el('div', 'tile grow');
@@ -56,7 +56,7 @@
     this.el.appendChild(this.box);
     this.info = UI.el('div', 'preview-info');
     this.el.appendChild(this.info);
-    if (!this.items.length) this.box.style.visibility = 'hidden';
+    if (!this.items.length) this.el.classList.add('bare');  // no cards around nothing
   }
 
   GuidePanel.prototype.current = function () { return this.items[this.grid.index]; };
@@ -92,35 +92,40 @@
   GuidePanel.prototype.showInfo = function (ch) {
     var cat = this.ctx.catalog, info = this.info, country = cat.countryByCode[ch.c];
     var category = ch.k.length && cat.categoryById[ch.k[0]] ? cat.categoryById[ch.k[0]].name : '';
+    var guided = !!App.Epg.ids[ch.id], who = UI.el('div', 'who');
     info.innerHTML = '';
-    info.appendChild(UI.el('div', 'title', ch.n));
+    info.classList.toggle('has-guide', guided);             // known before the guide loads, so nothing jumps
+    who.appendChild(UI.el('div', 'title', ch.n));
     var sub = UI.el('div', 'sub');
     if (country) sub.appendChild(UI.where(country));
     sub.appendChild(UI.el('span', null, category ? (country ? '· ' : '') + category : ''));
-    info.appendChild(sub);
-    if (!App.Epg.ids[ch.id]) return;
+    who.appendChild(sub);
+    info.appendChild(who);
     var turn = this.infoTurn = (this.infoTurn || 0) + 1, self = this;
+    if (!guided) return;
+    function show(p) {
+      var s = UI.el('div', 'show', p.title);
+      s.setAttribute('dir', 'auto');                         // Hebrew and Arabic titles read right to left
+      return s;
+    }
     App.Epg.lookup(ch.id, function (r) {
-      if (!r || self.infoTurn !== turn) return;            // the panel was redrawn while the guide loaded
-      var card = UI.el('div', 'onnow'), head = UI.el('div', 'head'), bar = UI.el('i', 'prog'), fill = UI.el('i');
-      head.appendChild(UI.el('b', null, 'NOW'));
-      head.appendChild(UI.el('span', 'times', App.Epg.clock(r.now.since) + ' – ' + App.Epg.clock(r.now.till)));
-      card.appendChild(head);
-      var show = UI.el('div', 'show', r.now.title);
-      show.setAttribute('dir', 'auto');                      // a Hebrew or Arabic title aligns right
-      card.appendChild(show);
+      if (self.infoTurn !== turn) return;                    // the panel was redrawn while the guide loaded
+      if (!r) { info.classList.remove('has-guide'); return; }
+      var box = UI.el('div', 'onnow'), now = UI.el('div', 'now'), bar = UI.el('i', 'prog'), fill = UI.el('i'), later = UI.el('div', 'later');
+      now.appendChild(show(r.now));
+      now.appendChild(UI.el('div', 'times', App.Epg.clock(r.now.since) + ' – ' + App.Epg.clock(r.now.till)));
+      box.appendChild(now);
       fill.style.width = Math.round(100 * r.progress) + '%';
       bar.appendChild(fill);
-      card.appendChild(bar);
-      if (r.next) {
+      box.appendChild(bar);
+      r.list.slice(r.at + 1, r.at + 3).forEach(function (p) {
         var next = UI.el('div', 'next');
-        next.appendChild(UI.el('b', null, 'NEXT ' + App.Epg.clock(r.next.since)));
-        var nshow = UI.el('span', 'show', r.next.title);
-        nshow.setAttribute('dir', 'auto');
-        next.appendChild(nshow);
-        card.appendChild(next);
-      }
-      info.appendChild(card);
+        next.appendChild(UI.el('div', 'at', App.Epg.clock(p.since)));
+        next.appendChild(show(p));
+        later.appendChild(next);
+      });
+      box.appendChild(later);
+      info.appendChild(box);
     });
   };
 
@@ -173,7 +178,6 @@
     var p = this.pstate, ch = st.channel;
     p.innerHTML = '';
     p.className = 'pstate ' + st.type;
-    if (st.type === 'offair') p.appendChild(UI.plate(ch, 'bg'));
     var mid = UI.el('div', 'mid');
     // Idle shows the tuning card already, so the logo doesn't jump from full-box to card.
     if (st.type === 'idle') mid.appendChild(UI.plate(ch, 'mini lit', true));

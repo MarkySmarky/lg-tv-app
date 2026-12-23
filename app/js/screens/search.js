@@ -40,7 +40,7 @@
       .concat(r.categories.map(function (k) { return { type: 'category', id: k.id, item: k }; })));
     if (this.panel) { this.panel.destroy(); this.el.removeChild(this.panel.el); }
     this.panel = new App.Screens.GuidePanel(ctx, {
-      items: this.results, showCountry: true, height: 600,
+      items: this.results, showCountry: true, height: this.row.length ? 544 : undefined,  // shorter under the matches row
       emptyText: q && !this.row.length ? 'Nothing matches “' + q + '”.' : '',
       onOk: function (i) { self.play(i); }
     });

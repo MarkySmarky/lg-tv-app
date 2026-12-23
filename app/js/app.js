@@ -20,7 +20,7 @@
   function syncMenu() {
     var t = top();
     if (menu && t) menu.setSection(t.section || null, !t.fullscreen);
-    if (t) document.getElementById('clock').className = t.fullscreen ? 'off' : t.section === 'home' ? 'big' : '';
+    if (t) document.getElementById('clock').className = t.fullscreen ? 'off' : t.section === 'home' ? 'big' : t.panel ? 'cards' : '';
   }
 
   // Every few seconds: the clock on every screen, the light (Home and the loading screen), and Settings' motion and hints.

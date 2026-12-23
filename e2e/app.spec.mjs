@@ -352,7 +352,6 @@ test('preview starts only after focus rests (a quarter second)', async ({ page }
   expect(await page.evaluate(() => window.__played)).toEqual([]);
   // While waiting, the same small card the tuning loader uses: no full-box logo that then shrinks.
   await expect(page.locator('.preview .pstate.idle .plate.mini')).toHaveCount(1);
-  await expect(page.locator('.preview .pstate .plate.bg')).toHaveCount(0);
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__played)).toEqual(['https://s/f24-stall.m3u8']);
   await expect(page.locator('.preview-info .title')).toHaveText('Stall TV');
@@ -723,6 +722,8 @@ test('the list preview shows what is on now', async ({ page }) => {
   await page.route('https://web.freetv.tv/**', (r) => r.fulfill({ json: [
     { title: 'חדשות הערב', since: new Date(t - 600000).toISOString(), till: new Date(t + 600000).toISOString() },
     { title: 'Next Show', since: new Date(t + 600000).toISOString(), till: new Date(t + 3600000).toISOString() },
+    { title: 'Later Show', since: new Date(t + 3600000).toISOString(), till: new Date(t + 7200000).toISOString() },
+    { title: 'Too Late Show', since: new Date(t + 7200000).toISOString(), till: new Date(t + 9000000).toISOString() },
   ] }));
   await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
   await press(page, 'Enter');                               // Israel list, Kan 11 focused
@@ -733,7 +734,71 @@ test('the list preview shows what is on now', async ({ page }) => {
   await expect(show).toHaveAttribute('dir', 'auto');         // Hebrew and Arabic titles read right to left
   await expect(page.locator('.preview-info .onnow .times')).toHaveText(/^\d\d:\d\d – \d\d:\d\d$/);
   await expect(page.locator('.preview-info .onnow .prog i')).toHaveCount(1);
-  await expect(page.locator('.preview-info .onnow .next')).toContainText('Next Show');
+  await expect(page.locator('.preview-info .onnow .next .show')).toHaveText(['Next Show', 'Later Show']);
+  const guide = await edges(page, '.preview-info .onnow'), card = await edges(page, '.preview-info');
+  expect(guide.bottom).toBeLessThan(card.bottom);           // the programmes fit in the card
+});
+
+const edges = (page, sel) => page.locator(sel).first().evaluate((e) => {
+  const r = e.getBoundingClientRect();
+  return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+});
+// The card behind the rows is drawn by .guide::before: its box, from its own style.
+const listCard = (page) => page.locator('.screen:visible .guide').evaluate((g) => {
+  const s = getComputedStyle(g, '::before'), n = (k) => parseFloat(s[k]);
+  return { left: n('left'), right: n('left') + n('width'), top: n('top'), bottom: n('top') + n('height') };
+});
+
+test('the list and the picture are two cards on the same lines, under the title and the clock', async ({ page }) => {
+  await press(page, 'Enter');                               // Israel: Kan 11 previews
+  await expect.poll(() => videoSrc(page), { timeout: 3000 }).toBeTruthy();
+  const list = await listCard(page), picture = await edges(page, '.screen:visible .preview'), info = await edges(page, '.preview-info');
+  expect(await edges(page, '#video')).toEqual(picture);     // the video is behind the page: it must sit in its card
+  expect(Math.abs((picture.right - picture.left) / (picture.bottom - picture.top) - 16 / 9)).toBeLessThan(0.01);
+  expect(list.top).toBe(picture.top);
+  expect(list.bottom).toBe(info.bottom);
+  expect([info.left, info.right, info.top]).toEqual([picture.left, picture.right, picture.bottom]);
+  expect((await edges(page, '.screen:visible h1')).left).toBe(list.left);
+  expect((await edges(page, '#hints .hint')).left).toBe(list.left);
+  expect((await edges(page, '#clock')).right).toBe(picture.right);
+});
+
+test('the focused row stays in line with the others, and a long name stays on one line', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.catalog.listFor('country', 'IL')[1].n = 'A Channel With A Remarkably Long Name Indeed'; });
+  await press(page, 'Enter');
+  await expect(page.locator('.screen:visible .grow')).toHaveCount(3);
+  await page.waitForTimeout(250);                           // any focus movement is over
+  const lefts = (part) => page.locator('.screen:visible .grow ' + part).evaluateAll((els) => new Set(els.map((e) => e.getBoundingClientRect().left)).size);
+  expect(await lefts('.num')).toBe(1);
+  expect(await lefts('.plate')).toBe(1);
+  const heights = await page.locator('.screen:visible .grow .name').evaluateAll((els) => els.map((e) => e.offsetHeight));
+  expect(new Set(heights).size).toBe(1);
+});
+
+test('without a guide, or when it fails to load, the card shows the channel alone', async ({ page }) => {
+  await page.route('https://web.freetv.tv/**', (r) => r.fulfill({ status: 500, body: '' }));
+  await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
+  await press(page, 'Enter');                               // Kan 11: its guide fails
+  await expect(page.locator('.preview-info')).not.toHaveClass(/has-guide/);
+  await expect(page.locator('.preview-info .title')).toHaveText('Kan 11');
+  await press(page, 'ArrowDown');                           // i24 News: no guide at all
+  await expect(page.locator('.preview-info .title')).toHaveText('i24 News');
+  await expect(page.locator('.preview-info')).not.toHaveClass(/has-guide/);
+  await expect(page.locator('.preview-info .onnow')).toHaveCount(0);
+});
+
+test('Search: matches and results are cards in the list column, ending with the picture card', async ({ page }) => {
+  await page.evaluate(() => App.ctx.goSection('search'));
+  await page.locator('.search-input').fill('fr');           // France, and France 24
+  await expect(page.locator('.screen:visible .found .tile')).not.toHaveCount(0);
+  await press(page, 'ArrowDown', 'ArrowDown');
+  await expect(page.locator('.screen.search .preview')).toBeVisible();
+  const found = await edges(page, '.search .found'), list = await listCard(page), picture = await edges(page, '.search .preview');
+  expect([found.top, found.left, found.right]).toEqual([picture.top, list.left, list.right]);
+  expect(list.top).toBeGreaterThan(found.bottom);
+  expect(list.bottom).toBe((await edges(page, '.search .preview-info')).bottom);
+  const rows = await page.locator('.screen:visible .grow').first().boundingBox();
+  expect(rows.y).toBeGreaterThan(list.top);
 });
 
 test('typing a cable number jumps to that channel', async ({ page }) => {
