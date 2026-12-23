@@ -42,7 +42,8 @@ flowchart TB
 ```
 
 Every colour is a variable in `app/themes.css`, one block per theme. `theme.js` puts the chosen theme's class on `<html>`
-before the first paint; nothing else in the app knows which theme is on, except Settings.
+before the first paint; nothing else in the app knows which theme is on, except Settings. The rules for anything on screen are in
+[design-system.md](design-system.md).
 
 The shared app never mentions a TV brand (a test checks this). Remote keys, exiting the app and "the
 app came back to the front" are the brand's job, through `App.Platform`.

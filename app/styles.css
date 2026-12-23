@@ -91,7 +91,6 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .header { display: flex; align-items: center; height: 110px; padding-right: 230px; white-space: nowrap; }  /* the right end is the clock's */
 .header > h1 { overflow: hidden; text-overflow: ellipsis; }
 .header h1 { font-size: 54px; font-weight: 800; margin-right: 40px; letter-spacing: -1px; }
-.updated { font-size: 24px; color: var(--t7); margin-left: auto; }
 
 /* ---------- logo plates ----------
    Blurred shadows and filters are slow to draw on the TV (2026-12-19: removing them from the
@@ -138,7 +137,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 }
 .tile .badge.fav { background: var(--accent); color: var(--on-accent); }
 .tile .badge.off { top: auto; bottom: 10px; right: 10px; background: var(--failed); color: var(--on-failed); font-weight: 600; font-size: 18px; }
-.tile.failed .art { opacity: 0.45; }
+.tile.failed .art { opacity: 0.55; }
 .tile.category, .tile.action { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; }
 .tile.category { background: var(--pane); box-shadow: var(--edge); }
 .tile.category .sub { color: var(--t4); padding-left: 0; }
@@ -147,6 +146,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .tile.category.focused .name { color: var(--on-focus); }
 .tile.category.focused .sub { color: var(--on-focus-2); }
 .tile.action { background: var(--pane); }
+.tile.action .sub { color: var(--text); }  /* right on Home's light */
 
 /* ---------- home rows ---------- */
 .rows { position: absolute; left: 0; top: 160px; width: 100%; height: 860px; overflow: hidden; }
@@ -174,6 +174,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
   border: 4px solid rgba(var(--ink), 0.18); background: var(--pane); color: var(--text); outline: none;
 }
 .search-input.focused { border-color: var(--focus); }
+.search-input::-webkit-input-placeholder { color: var(--t8); }  /* the name Chromium 56 knows */
 
 /* ---------- player ---------- */
 .player { padding: 0; color: var(--text); }  /* its own, and .pstate's: Daylight keeps both dark (themes.css) */
@@ -195,8 +196,6 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .player .plate.big.grey { opacity: 0.55; filter: grayscale(1); width: 360px; height: 202px; }
 .player .msg { font-size: 44px; font-weight: 800; margin-top: 28px; }
 .player .note { font-size: 26px; color: var(--t5); margin-top: 12px; }
-.player .bar { width: 420px; height: 6px; border-radius: 3px; background: rgba(var(--ink), 0.15); margin-top: 28px; }
-.player .bar i { display: block; height: 6px; border-radius: 3px; background: var(--accent); }
 .player .buttons { display: flex; margin-top: 46px; }
 .obtn {
   font-size: 30px; padding: 18px 38px; border-radius: 16px; background: var(--button); color: var(--t2);
@@ -321,7 +320,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .tile.round .art, .search .found .tile.country .art { width: 104px; height: 104px; margin: 0 auto; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px rgba(var(--ink), 0.1); }
 .tile.round .art { display: flex; align-items: center; justify-content: center; background: rgba(var(--ink), 0.08); transition: transform var(--move); }
 .tile.round .art .icon { width: 46px; height: 46px; stroke-width: 1.6; color: var(--t1); }
-.tile.round .initials { font-size: 36px; }
+.tile.round .initials { font-size: 36px; color: var(--t1); }  /* like the icons beside it */
 .tile.round .name, .search .found .tile.country .name { font-size: 21px; padding: 12px 0 0; font-weight: 500; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile.round.focused { box-shadow: none; transform: none; }
 .tile.round.focused .art { transform: scale(1.08); box-shadow: 0 0 0 6px var(--focus); }
@@ -355,7 +354,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .grow .name { font-size: 27px; font-weight: 600; padding: 0; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
 .grow .where { font-size: 21px; padding: 3px 0 0; }
 .grow .badge { position: static; margin-left: 12px; flex-shrink: 0; }
-.grow.failed .plate { opacity: 0.45; }
+.grow.failed .plate.has-logo { opacity: 0.45; }  /* letters would fade out of sight */
 .guide-list .tile.grow.focused { background: var(--focus); color: var(--on-focus); transform: none; box-shadow: none; }
 .grow.focused .num { color: var(--on-focus); font-weight: 700; }
 .grow.focused .where { color: var(--on-focus-2); }
@@ -562,16 +561,17 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 /* The room catches the hour's light: the top edge of each panel. */
 .home > * { position: relative; }
 .home > .rows { position: absolute; }
-.sky-earlybird { --light: 214, 178, 170; --deep: 120, 84, 84; --sun: 0% 80%; }
-.sky-dawn { --light: 255, 190, 150; --deep: 168, 88, 72; --sun: 0% 44%; }
-.sky-morning { --light: 255, 212, 160; --deep: 206, 134, 84; --sun: 16% -6%; }
-.sky-midday { --light: 255, 226, 184; --deep: 204, 146, 96; --sun: 52% -16%; }
-.sky-afternoon { --light: 255, 206, 136; --deep: 204, 128, 60; --sun: 86% -6%; }
-.sky-sunset { --light: 255, 158, 92; --deep: 196, 76, 46; --sun: 102% 36%; }
-.sky-evening { --light: 244, 170, 124; --deep: 146, 72, 66; --sun: 100% 84%; }
-.sky-plain { --light: 200, 200, 200; --deep: 0, 0, 0; --sun: 50% 50%; }
+/* Where the sun is; each hour's colours are in themes.css. */
+.sky-earlybird { --sun: 0% 80%; }
+.sky-dawn { --sun: 0% 44%; }
+.sky-morning { --sun: 16% -6%; }
+.sky-midday { --sun: 52% -16%; }
+.sky-afternoon { --sun: 86% -6%; }
+.sky-sunset { --sun: 102% 36%; }
+.sky-evening { --sun: 100% 84%; }
+.sky-plain { --sun: 50% 50%; }
 .sky-plain .home::before, .sky-plain #splash::before { display: none; }
-.sky-night { --light: 232, 178, 122; --deep: 112, 74, 48; --sun: 100% 104%; }
+.sky-night { --sun: 100% 104%; }
 
 /* Home sections are cards: the title sits inside the panel with its row. */
 .home .row { padding: 14px 0 4px 39px; margin: 0 30px 16px 160px; border-radius: 28px; overflow: hidden;

@@ -1,7 +1,8 @@
 // Themes: one block of colours each in app/themes.css, and no colour anywhere else.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { colourLiterals, declarations, problems, runtimeNames, shipped } from './design-rules.mjs';
 import { loadApp, memoryStorage } from './load-browser.mjs';
 
 const read = (p) => readFileSync(new URL('../app/' + p, import.meta.url), 'utf8');
@@ -41,15 +42,42 @@ test('every variable the styles use is set, and every one set is used', () => {
   const styles = bare(read('styles.css')), all = styles + css;
   const used = new Set([...all.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
   const set = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
-  assert.deepEqual([...used].filter((v) => !set.has(v)), [], 'used but never set');
-  assert.deepEqual([...set].filter((v) => !used.has(v)), [], 'set but never used');
+  const atRunTime = runtimeNames();   // set by a script, so the styles may use it without setting it, or not use it yet
+  assert.deepEqual([...used].filter((v) => !set.has(v) && !atRunTime.includes(v)), [], 'used but never set');
+  assert.deepEqual([...set].filter((v) => !used.has(v) && !atRunTime.includes(v)), [], 'set but never used');
+});
+
+test('every hour of the day has its light in themes.css and its place in styles.css', () => {
+  const skies = (text) => [...new Set(declarations(text).filter((d) => /^\.sky-\w+$/.test(d.where)).map((d) => d.where + ' ' + d.prop))].sort();
+  const names = ['afternoon', 'dawn', 'earlybird', 'evening', 'midday', 'morning', 'night', 'plain', 'sunset'];
+  assert.deepEqual(skies(css), names.flatMap((n) => [`.sky-${n} --deep`, `.sky-${n} --light`]));
+  assert.deepEqual(skies(read('styles.css')), names.map((n) => `.sky-${n} --sun`));
+});
+
+test('the colour check catches every way to write a colour, and nothing else', () => {
+  const caught = (file, text) => colourLiterals(file, text).map((f) => f.value);
+  assert.deepEqual(caught('a.css', 'a { color: #fff; background: rgba(0, 0, 0, 0.5); border-color: rgba(var(--ink), 0.1); }'), ['#fff', 'rgba(0, 0, 0, 0.5)']);
+  for (const value of ['red', 'RebeccaPurple', 'white', 'Canvas', 'hwb(0 0% 0%)', 'lab(50% 40 59)', 'lch(50% 70 40)', 'oklab(0.6 0.1 0.1)',
+    'oklch(60% 0.1 40)', 'color(display-p3 1 0 0)', 'hsl(10, 20%, 30%)', 'rgb(1 2 3)']) {
+    assert.deepEqual(caught('a.css', `a { border: 1px solid ${value}; }`), [value], value);
+  }
+  assert.deepEqual(caught('a.css', 'a { --light: 214, 178, 170; --deep: 1 2 3; --sun: 0% 80%; --x: tan; }'), ['214, 178, 170', '1 2 3', 'tan']);
+  assert.deepEqual(caught('a.css', 'a { color: rgba(var(--r), 20, 30, 1); }').length, 1);
+  assert.deepEqual(caught('a.css', `a { background: url("data:image/svg+xml,%3Csvg fill='navy' stroke='%23123456'/%3E"); }`), ['%23123456', 'navy']);
+  assert.deepEqual(caught('a.css', `/* red #fff */ .red, #tan { color: currentColor; background: transparent; fill: none; color: var(--red);
+    animation: snow 1s; font-family: "Black", linen; content: "gold"; background: linear-gradient(90deg, transparent, var(--text)); }`), []);
+  assert.deepEqual(caught('a.html', '<style>a { color: red }</style><p style="border: 1px solid teal"><font color="navy">Red, white and blue &#8230;</p>').sort(), ['navy', 'red', 'teal']);
+  assert.deepEqual(caught('a.js', `x({ fill: 'red' }); y = '#123456'; z = "background:pink"; keys = { 403: 'red', 406: 'blue' }; t = 'Off in Black';`), ['#123456', 'red', 'pink']);
+  assert.deepEqual(colourLiterals('a.json', '{\n "bgColor": "#0c0d0f", "splash": { "backgroundColor": "black" }, "title": "Red" }').map((f) => [f.line, f.where, f.value]),
+    [[2, 'bgColor', '#0c0d0f'], [2, 'backgroundColor', 'black']]);
+  assert.deepEqual(caught('a.xml', '<a android:background="teal" id="http://x.y/z"/><color name="bg">#FF102030</color>').sort(), ['#FF102030', 'teal']);
 });
 
 test('colours are written only in themes.css', () => {
-  const colour = /#[0-9a-f]{3,8}\b|%23[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\((?!var\()[^)]*\)|:\s*(?:white|black)\b/gi;
-  assert.deepEqual('a { color: #fff; background: rgba(0, 0, 0, 0.5); border-color: rgba(var(--ink), 0.1); }'.match(colour), ['#fff', 'rgba(0, 0, 0, 0.5)']);
-  const files = ['styles.css', 'index.html', ...readdirSync(new URL('../app/js/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f)];
-  for (const f of files) assert.deepEqual((f.endsWith('.css') ? bare(read(f)) : read(f)).match(colour), null, f);
+  const files = shipped('css', 'html', 'js', 'json', 'xml').filter((f) => f !== 'app/themes.css');
+  const lines = problems(files.flatMap((f) => colourLiterals(f, readFileSync(new URL('../' + f, import.meta.url), 'utf8'))), 'Colour exceptions',
+    'is a colour outside app/themes.css. Use one of its variables, as in color: var(--t1) or rgba(var(--ink), 0.1); if none fits, add one to every theme there');
+  assert.ok(!lines.length, '\n' + lines.join('\n') + '\n');
 });
 
 test('the oldest TV engine understands themes.css', () => {
