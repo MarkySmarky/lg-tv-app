@@ -48,8 +48,7 @@
     var ctx = this.ctx, store = ctx.store, self = this;
     function none() { return ''; }
     function noHistory(row) { return row === 'recent' && store.choice('history') === 'off'; }
-    var rows = [['recent', 'Continue watching'], ['favorites', 'Favorites'], ['categories', 'Categories'], ['countries', 'Countries']]
-      .concat(store.pins().map(function (p) { return ['pin:' + p.type + ':' + p.id, ctx.catalog.titleFor(p.type, p.id)]; }))
+    var rows = [['favorites', 'Favorites'], ['recent', 'Recent'], ['browse', 'Browse']]
       .map(function (r) {
         return { id: r[0], group: 'Home', name: r[1],
           value: function () { return noHistory(r[0]) ? 'History is off' : store.isHidden(r[0]) ? 'Hidden' : 'Shown'; },
@@ -66,16 +65,6 @@
 
       this.choiceItem('Start', 'startOn', 'Open the app on', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
     ].concat(rows, [
-      { id: 'countriesOnHome', group: 'Home', name: 'Countries on Home',
-        value: function () {
-          var az = store.setting('countriesAZ');
-          return store.setting('countriesMixed') ? (az ? 'A–Z' : 'Most channels') : 'Yours & pinned, then ' + (az ? 'A–Z' : 'most channels');
-        },
-        ok: function () {  // OK steps through all four
-          var az = store.setting('countriesAZ');
-          if (az) store.setSetting('countriesMixed', !store.setting('countriesMixed'));
-          store.setSetting('countriesAZ', !az);
-        } },
       this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
       { id: 'resetHome', group: 'Home', name: 'Reset home rows', value: none,
         ok: function () { store.resetHome(); UI.toast('Home rows reset'); } },
@@ -111,7 +100,7 @@
     ]);
   };
 
-  // Make the lines, keeping the focus on the same one: choosing a country can add a line above it.
+  // Make the lines, keeping the focus on the same one.
   Settings.prototype.build = function () {
     var self = this, was = this.items[this.index], group = '';
     this.items = this.makeItems();

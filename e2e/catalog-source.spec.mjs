@@ -35,8 +35,8 @@ test('with no list in the package, the TV builds one from iptv-org', async ({ pa
   await iptvOrg(page);
   await page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' }));
   await page.goto('/');
-  await expect(page.locator('.row h2').first()).toHaveText('Categories', { timeout: 10000 });
-  await expect(page.locator('.screen:visible')).toContainText('Israel');
+  await expect(page.locator('.row h2').first()).toHaveText('Israel', { timeout: 10000 });
+  await expect(page.locator('.screen:visible')).toContainText('Fresh TV');
   expect((await cached(page)).channels.map((c) => c.n)).toEqual(['Fresh TV']);
 });
 
@@ -63,14 +63,14 @@ test('the remembered list is used on the next launch, without asking iptv-org ag
 
 test('a refreshed list waits until the app is out of sight, so the screen never jumps', async ({ page }) => {
   await iptvOrg(page);
-  await page.goto('/');                                   // packaged list: Israel, France, …
+  await page.goto('/');                                   // packaged list: Kan 11, i24 News, …
   await expect.poll(async () => !!(await cached(page)), { timeout: 10000 }).toBe(true);
   await page.waitForTimeout(200);
-  await expect(page.locator('.screen:visible')).toContainText('France');   // still the list on screen
+  await expect(page.locator('.screen:visible')).toContainText('Kan 11');   // still the list on screen
   await setHidden(page, true);
   await setHidden(page, false);
-  await expect(page.locator('.screen:visible')).not.toContainText('France'); // fresh list: Israel only
-  await expect(page.locator('.screen:visible')).toContainText('Israel');
+  await expect(page.locator('.screen:visible')).not.toContainText('Kan 11'); // fresh list: one channel
+  await expect(page.locator('.screen:visible')).toContainText('Fresh TV');
 });
 
 test('a list an earlier version left in localStorage is removed (it crowded out favorites)', async ({ page }) => {

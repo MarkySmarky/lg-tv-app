@@ -302,10 +302,11 @@
       var splash = document.getElementById('splash');
       splash.className = 'out';                      // fade away, then leave the page for good
       setTimeout(function () { splash.style.display = 'none'; }, 450);
-      push(new S.Home(ctx));
+      var home = new S.Home(ctx);
+      push(home);
       var last = ctx.catalog.listFor('recent');
       var open = ctx.store.choice('startOn');
-      if (open === 'last' && last.length) ctx.play(last, 0);
+      if (open === 'last' && last.length) home.play(last, 0);
       else if (open === 'favorites' && ctx.catalog.listFor('favorites').length) ctx.openList('favorites');
       setTimeout(maybeRefresh, App.config.refreshDelayMs);
     }).catch(function (err) {

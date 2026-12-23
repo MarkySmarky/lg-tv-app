@@ -204,40 +204,6 @@ test('favorites list skips ids that vanished from the catalog', () => {
   same(cat.listFor('favorites').map((c) => c.id), ['kan.il']);
 });
 
-test('countries sorted by size with the local country first', () => {
-  const cat = new App.Catalog(data, new App.Store(memoryStorage()));
-  same(cat.homeCountries('', 40).map((c) => c.code), ['US', 'IL']);
-  same(cat.homeCountries('IL', 40).map((c) => c.code), ['IL', 'US']);
-  same(cat.homeCountries('ZZ', 40).map((c) => c.code), ['US', 'IL']);
-});
-
-test('pinned countries come right after the local one, in the order they were pinned', () => {
-  const store = new App.Store(memoryStorage());
-  const countries = [['US', 9], ['FR', 5], ['IL', 3], ['BR', 1]].map(([code, count]) => ({ code, name: code, count }));
-  const cat = new App.Catalog({ ...data, countries }, store);
-  store.togglePin('country', 'BR');
-  store.togglePin('category', 'news');
-  store.togglePin('country', 'FR');
-  store.togglePin('country', 'IL');                        // the local one, pinned too: listed once
-  same(cat.homeCountries('IL', 40).map((c) => c.code), ['IL', 'BR', 'FR', 'US']);
-  store.togglePin('country', 'BR');
-  same(cat.homeCountries('IL', 40).map((c) => c.code), ['IL', 'FR', 'US', 'BR']);
-});
-
-test('Settings can order Home\'s countries four ways; the same ones are shown in each', () => {
-  const store = new App.Store(memoryStorage());
-  const countries = [['US', 9], ['FR', 5], ['DE', 4], ['IL', 3], ['BR', 2], ['AD', 1]].map(([code, count]) => ({ code, name: code, count }));
-  const cat = new App.Catalog({ ...data, countries }, store);
-  store.togglePin('country', 'BR');
-  same(cat.homeCountries('IL', 5).map((c) => c.code), ['IL', 'BR', 'US', 'FR', 'DE']);
-  store.setSetting('countriesAZ', true);
-  same(cat.homeCountries('IL', 5).map((c) => c.code), ['IL', 'BR', 'DE', 'FR', 'US']);
-  store.setSetting('countriesMixed', true);                // yours and pinned ones take their place among the rest
-  same(cat.homeCountries('IL', 5).map((c) => c.code), ['BR', 'DE', 'FR', 'IL', 'US']);
-  store.setSetting('countriesAZ', false);
-  same(cat.homeCountries('IL', 5).map((c) => c.code), ['US', 'FR', 'DE', 'IL', 'BR']);
-});
-
 test('search ranks prefix matches first and is case-insensitive', () => {
   const cat = new App.Catalog(data, new App.Store(memoryStorage()));
   same(cat.search('NEWS').map((c) => c.id), ['news12.us', 'i24.il', 'abc.us']);
@@ -469,12 +435,14 @@ test('"Start on the last channel" from an older version is kept, until changed',
   assert.equal(new App.Store(storage).choice('startOn'), 'home');
 });
 
-test('pinning again shows a row that was hidden', () => {
+test('pinning brings back a hidden Browse row, where pins show; the automatic pin leaves it hidden', () => {
   const s = new App.Store(memoryStorage());
+  s.hideRow('browse');
+  s.autoPin('IL');
+  assert.equal(s.isPinned('country', 'IL'), true);
+  assert.equal(s.isHidden('browse'), true);
   s.togglePin('country', 'FR');
-  s.hideRow('pin:country:FR');
-  s.togglePin('country', 'FR'); s.togglePin('country', 'FR');
-  assert.equal(s.isHidden('pin:country:FR'), false);
+  assert.equal(s.isHidden('browse'), false);
 });
 
 test('background light: follows the sun, or stays as chosen', () => {
@@ -558,6 +526,46 @@ test('moveKey swaps with the nearest shown neighbour and stops at the ends', () 
   same(App.Nav.moveKey(k, 'a', 'up', k), ['a', 'b', 'c']);
   same(App.Nav.moveKey(k, 'c', 'down', k), ['a', 'b', 'c']);
   same(App.Nav.moveKey(['a', 'x', 'c'], 'c', 'up', ['a', 'c']), ['c', 'x', 'a']); // x not shown
+});
+
+test('moveKey ignores a shown row that has no place in the order', () => {
+  same(App.Nav.moveKey(['a', 'b'], 'a', 'up', ['start', 'a', 'b']), ['a', 'b']);
+  same(App.Nav.moveKey(['a', 'b'], 'a', 'down', ['a', 'start', 'b']), ['b', 'a']);
+});
+
+test('Home\'s Recent: the latest channels that are not favorites, up to the limit', () => {
+  const store = new App.Store(memoryStorage()), cat = new App.Catalog(data, store);
+  ['kids.us', 'abc.us', 'gone.xx', 'kan.il', 'i24.il'].forEach((id) => store.addRecent(id));
+  const ids = (n) => cat.homeRecent(n).map((c) => c.id);
+  same(ids(4), ['i24.il', 'kan.il', 'abc.us', 'kids.us']);
+  same(ids(2), ['i24.il', 'kan.il']);
+  store.toggleFav('i24.il');
+  same(ids(2), ['kan.il', 'abc.us']);
+});
+
+test('Home\'s Recent includes favorites when the Favorites row is hidden', () => {
+  const store = new App.Store(memoryStorage()), cat = new App.Catalog(data, store);
+  store.addRecent('kan.il');
+  store.toggleFav('kan.il');
+  same(cat.homeRecent(4), []);
+  store.hideRow('favorites');
+  same(cat.homeRecent(4).map((c) => c.id), ['kan.il']);
+});
+
+test('Home\'s Recent is empty while history is off', () => {
+  const store = new App.Store(memoryStorage()), cat = new App.Catalog(data, store);
+  store.addRecent('kan.il');
+  store.nextChoice('history');
+  same(cat.homeRecent(4), []);
+});
+
+test('favorites keep the order the person gives them, saved at once', () => {
+  const storage = countingStorage(), s = new App.Store(storage);
+  s.toggleFav('a'); s.toggleFav('b');
+  const before = storage.writes;
+  s.setFavorites(['b', 'a']);
+  assert.equal(storage.writes, before + 1);
+  same(new App.Store(storage).favorites(), ['b', 'a']);
 });
 
 test('home order and hidden rows persist, and reset clears them', () => {

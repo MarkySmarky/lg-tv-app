@@ -160,7 +160,6 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .track { white-space: nowrap; transition: transform var(--move); padding: 16px 0; will-change: transform; }  /* kept drawn: 45 -> 55 frames a second on a 2020 TV */
 .track .tile { display: inline-flex; vertical-align: top; width: 300px; height: 250px; margin-right: 30px; white-space: normal; }
 .track .tile.channel, .track .tile.country { display: inline-block; }
-.row.top .track .tile { height: 140px; width: 420px; }
 
 /* ---------- grids ---------- */
 .vgrid { position: relative; overflow: hidden; margin-top: 20px; }
@@ -278,8 +277,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .player { padding-left: 0; }
 
 /* ---------- home (denser rows) ---------- */
-.home .row { padding-top: 4px; padding-bottom: 10px; }
-.home .track { padding: 14px 0 18px 12px; }
+.home .track { padding: 14px 0 12px 12px; }
 .row.channels .track .tile { width: 260px; height: auto; margin-right: 26px; }
 .row.channels .tile .art { height: 146px; border-radius: 18px 18px 0 0; }
 .row.channels .tile .name { font-size: 23px; padding: 10px 14px 0; }
@@ -287,7 +285,6 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .row.channels .tile.action { height: 146px; }
 /* Home, one quiet system: the UI stays neutral, colour comes only from logos and flags.
    Channel cards share one light surface (most channel logos are drawn for white). */
-.home .row h2 { font-size: 26px; font-weight: 600; letter-spacing: 0.3px; color: rgba(255, 255, 255, 0.72); margin-bottom: 4px; }
 .row.channels .track .tile.card { width: 320px; margin-right: 30px; background: transparent; overflow: visible; transition: transform var(--move); }
 .row.channels .tile.card .art {
   height: 180px; border-radius: 14px; background: linear-gradient(160deg, #26272a, #151618);
@@ -305,7 +302,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .row.channels .tile.card .where { padding: 3px 2px 0; font-size: 19px; color: rgba(255, 255, 255, 0.5); }
-.tile.card.focused { box-shadow: none; transform: scale(1.1); }
+.tile.card.focused { box-shadow: none; transform: scale(1.05); }
 .row.channels .tile.card.focused .art { box-shadow: 0 0 0 4px #0e0e0e, 0 0 0 8px #fff; }
 .tile.card.focused .name { color: #fff; font-weight: 600; }
 .tile.card .badge.fav {
@@ -314,30 +311,29 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 }
 .tile.card .badge.off { top: 140px; bottom: auto; left: 10px; right: auto; font-size: 16px; padding: 4px 10px; background: rgba(14, 14, 14, 0.8); }
 .row.channels .tile.card ~ .tile.action { height: 180px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); }
-/* Categories on Home: frosted glass, white when focused. */
-.home .row.categories .track .tile { width: 236px; height: 112px; border-radius: 14px; background: var(--pane); }
-.home .row.categories .tile .name.big { font-size: 26px; font-weight: 600; text-shadow: none; }
-.home .row.categories .tile .sub { font-size: 18px; color: rgba(255, 255, 255, 0.55); }
-.home .row.categories .tile.focused { background: #fff; box-shadow: none; }
-.home .row.categories .tile.focused .name, .home .row.categories .tile.focused .sub { color: #0e0e0e; }
-.row.countries .track .tile { width: 150px; height: auto; margin-right: 30px; background: transparent; overflow: visible; text-align: center; }
-.row.countries .tile .art, .search .found .tile.country .art { width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
-.row.countries .tile .name, .search .found .tile.country .name { font-size: 21px; padding: 12px 0 0; font-weight: 500; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row.countries .tile .sub { display: none; }
-.row.countries .tile.focused, .search .found .tile.country.focused { box-shadow: none; transform: scale(1.1); }
-.row.countries .tile.focused .art, .search .found .tile.country.focused .art { box-shadow: 0 0 0 6px #fff; }
-.row.countries .tile.focused .name, .search .found .tile.country.focused .name { color: #fff; font-weight: 600; }
-.row.countries .tile .badge { top: 0; right: 8px; }
-.row.countries .tile.action.all {
-  width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); margin-left: 15px;
-  display: inline-flex; align-items: center; justify-content: center; padding: 0;
-}
-.row.countries .tile.action.all .name { font-size: 24px; padding: 0; color: #fff; }
-.row.countries .tile.action.all .sub { display: block; font-size: 16px; padding: 0; }
-.row.countries .tile.action.all.focused { box-shadow: 0 0 0 6px #fff; }
-.row.categories .track .tile { width: 250px; height: 130px; margin-right: 24px; border-radius: 18px; }
-.row.categories .tile .name.big { font-size: 28px; }
-.row.categories .tile .sub { font-size: 19px; }
+.favorites .badge.fav { display: none; }  /* the row says so already */
+/* Recent: the same cards, smaller. */
+.row.channels.recent .track .tile.card { width: 220px; margin-right: 26px; }
+.row.channels.recent .tile.card .art { height: 124px; }
+.row.channels.recent .tile.card .name { font-size: 20px; padding-top: 10px; }
+.row.channels.recent .tile.card .where { padding-top: 10px; }
+.recent .tile.card .initials { font-size: 24px; padding: 0 16px; max-height: 56px; }
+.recent .tile.card .badge.off { top: 88px; }
+/* Browse: circles with their name under them. Only the circle grows, so the divider holds still. */
+.browse .track { margin-left: -23px; }  /* the first circle starts where the cards do */
+.browse .track .tile.round { display: inline-block; width: 150px; height: auto; margin-right: 30px; background: transparent; overflow: visible; text-align: center; }
+.tile.round .art, .search .found .tile.country .art { width: 104px; height: 104px; margin: 0 auto; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
+.tile.round .art { display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.08); transition: transform var(--move); }
+.tile.round .art .icon { width: 46px; height: 46px; stroke-width: 1.6; color: #e5e5e5; }
+.tile.round .initials { font-size: 36px; }
+.tile.round .name, .search .found .tile.country .name { font-size: 21px; padding: 12px 0 0; font-weight: 500; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.round.focused { box-shadow: none; transform: none; }
+.tile.round.focused .art { transform: scale(1.08); box-shadow: 0 0 0 6px #fff; }
+.search .found .tile.country.focused { box-shadow: none; transform: scale(1.1); }
+.search .found .tile.country.focused .art { box-shadow: 0 0 0 6px #fff; }
+.tile.round.focused .name, .search .found .tile.country.focused .name { color: #fff; font-weight: 600; }
+.browse .track .tile.apart { margin-left: 36px; }
+.tile.apart::before { content: ''; position: absolute; left: -34px; top: 8px; width: 2px; height: 88px; background: rgba(255, 255, 255, 0.16); }
 #hints { padding-left: 200px; }
 
 /* ---------- guide lists ---------- */
@@ -561,10 +557,10 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .sky-night { --light: 232, 178, 122; --deep: 112, 74, 48; --sun: 100% 104%; }
 
 /* Home sections are cards: the title sits inside the panel with its row. */
-.home .row { padding: 18px 0 6px 39px; margin: 0 30px 18px 160px; border-radius: 28px; overflow: hidden;
+.home .row { padding: 14px 0 4px 39px; margin: 0 30px 16px 160px; border-radius: 28px; overflow: hidden;
   background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.12); border-top-color: rgba(var(--light), 0.75); }
 .home .row h2 { font-size: 20px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55); margin: 0 0 16px; }
+  color: rgba(255, 255, 255, 0.55); margin: 0 0 8px; height: 24px; line-height: 24px; }
 /* Channel cards: one line under the art, "Name 🏳", the flag says the country. */
 .row.channels .tile.card .name { display: inline-block; vertical-align: middle; max-width: calc(100% - 44px); }
 .row.channels .tile.card .where { display: inline-flex; vertical-align: middle; padding: 14px 0 0 10px; }
