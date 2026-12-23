@@ -74,6 +74,7 @@ Never uninstall the app from a TV to "fix" an install: that deletes the person's
 ```sh
 npm test                     # unit, contract, installer and docs tests
 npm run e2e                  # Playwright: the app in Chromium, keyboard as the remote
+npm run perf                 # speed and size limits with a full-size invented list (e2e/performance.spec.mjs)
 npm run serve                # preview at http://localhost:8080 (1920x1080)
 npm run build -- <brand>     # dist/<brand>/
 npm run catalog              # build app/data/catalog.json from iptv-org (never commit it)

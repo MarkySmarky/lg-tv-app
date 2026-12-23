@@ -1,7 +1,8 @@
 name: ci
 
 # Every pull request and every push to main: unit + contract tests, a build of every TV brand,
-# and the Playwright tests that drive the app with the keyboard as the remote.
+# the Playwright tests that drive the app with the keyboard as the remote, and the speed checks.
+# `main` requires all three jobs by name (see CONTRIBUTING.md): keep the names.
 on:
   pull_request:
   push:
@@ -27,9 +28,18 @@ jobs:
           for b in $(ls platforms); do
             [ -d "platforms/$b" ] && node scripts/build.mjs "$b"
           done
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: End-to-end (Playwright)
-        run: npm run e2e
+      - run: npm run e2e
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
@@ -37,3 +47,15 @@ jobs:
           path: |
             playwright-report/
             test-results/
+
+  performance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run perf
