@@ -73,9 +73,10 @@
   Store.prototype.isPinned = function (type, id) { return pinIndex(this.d.pins, type, id) !== -1; };
   Store.prototype.togglePin = function (type, id) {
     var i = pinIndex(this.d.pins, type, id);
-    if (i === -1) this.d.pins.push({ type: type, id: id }); else this.d.pins.splice(i, 1);
-    this.save();
-    return i === -1;
+    if (i !== -1) { this.d.pins.splice(i, 1); this.save(); return false; }
+    this.d.pins.push({ type: type, id: id });
+    this.showRow('pin:' + type + ':' + id);  // asked for, so not hidden from an earlier time; saves too
+    return true;
   };
   // The person's own country, pinned for them. Once per country, so that unpinning it lasts.
   Store.prototype.autoPin = function (code) {
@@ -138,6 +139,7 @@
   Store.prototype.setHomeOrder = function (keys) { this.d.home.order = keys.slice(); this.save(); };
   Store.prototype.isHidden = function (key) { return this.d.home.hidden.indexOf(key) !== -1; };
   Store.prototype.hideRow = function (key) { if (!this.isHidden(key)) this.d.home.hidden.push(key); this.save(); };
+  Store.prototype.showRow = function (key) { this.d.home.hidden = this.d.home.hidden.filter(function (k) { return k !== key; }); this.save(); };
   Store.prototype.resetHome = function () { this.d.home = { order: [], hidden: [] }; this.save(); };
 
   Store.prototype.setting = function (k) { return !!this.d.settings[k]; };

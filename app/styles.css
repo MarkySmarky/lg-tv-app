@@ -533,6 +533,8 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .sky-afternoon { --light: 255, 206, 136; --deep: 204, 128, 60; --sun: 86% -6%; }
 .sky-sunset { --light: 255, 158, 92; --deep: 196, 76, 46; --sun: 102% 36%; }
 .sky-evening { --light: 244, 170, 124; --deep: 146, 72, 66; --sun: 100% 84%; }
+.sky-plain { --light: 200, 200, 200; --deep: 0, 0, 0; --sun: 50% 50%; }
+.sky-plain .home::before, .sky-plain #splash::before { display: none; }
 .sky-night { --light: 232, 178, 122; --deep: 112, 74, 48; --sun: 100% 104%; }
 
 /* Home sections are cards: the title sits inside the panel with its row. */

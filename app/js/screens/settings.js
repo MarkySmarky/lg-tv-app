@@ -47,13 +47,20 @@
   Settings.prototype.makeItems = function () {
     var ctx = this.ctx, store = ctx.store, self = this;
     function none() { return ''; }
+    var rows = [['recent', 'Continue watching'], ['favorites', 'Favorites'], ['categories', 'Categories'], ['countries', 'Countries']]
+      .concat(store.pins().map(function (p) { return ['pin:' + p.type + ':' + p.id, ctx.catalog.titleFor(p.type, p.id)]; }))
+      .map(function (r) {
+        return { id: r[0], group: 'Home', name: r[1],
+          value: function () { return store.isHidden(r[0]) ? 'Hidden' : 'Shown'; },
+          ok: function () { if (store.isHidden(r[0])) store.showRow(r[0]); else store.hideRow(r[0]); } };
+      });
     return [
       this.choiceItem('Watching', 'preview', 'Preview in channel lists', { sound: 'With sound', silent: 'Silent', off: 'Off' }),
       this.choiceItem('Watching', 'barSeconds', 'Channel bar stays for', { 6: '6 seconds', 3: '3 seconds', 10: '10 seconds' }),
       this.choiceItem('Watching', 'chUp', 'CH+ goes to', { next: 'Next channel', previous: 'Previous channel' }),
 
-      this.choiceItem('Start', 'startOn', 'Open the app on', { home: 'Home', last: 'Last channel', favorites: 'Favorites' }),
-
+      this.choiceItem('Start', 'startOn', 'Open the app on', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
+    ].concat(rows, [
       { id: 'countriesOnHome', group: 'Home', name: 'Countries on Home',
         value: function () {
           var az = store.setting('countriesAZ');
@@ -64,6 +71,7 @@
           if (az) store.setSetting('countriesMixed', !store.setting('countriesMixed'));
           store.setSetting('countriesAZ', !az);
         } },
+      this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
       { id: 'resetHome', group: 'Home', name: 'Reset home rows', value: none,
         ok: function () { store.resetHome(); UI.toast('Home rows reset'); } },
 
@@ -90,7 +98,7 @@
       { id: 'clock', group: 'Display', name: 'Clock',
         value: function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
         ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } }
-    ];
+    ]);
   };
 
   // Make the lines, keeping the focus on the same one: choosing a country can add a line above it.

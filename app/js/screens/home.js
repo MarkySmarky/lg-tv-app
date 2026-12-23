@@ -118,7 +118,7 @@
   // Everything the rows are made from, besides the channel list itself.
   Home.prototype.signature = function () {
     var d = this.ctx.store.d;
-    return JSON.stringify([d.favorites, d.pins, d.recent, d.failed, d.home, d.settings.countriesAZ, d.settings.countriesMixed, this.ctx.localCountry]);
+    return JSON.stringify([d.favorites, d.pins, d.recent, d.failed, d.home, d.settings, this.ctx.localCountry]);
   };
 
   // Every few seconds: the greeting and date.

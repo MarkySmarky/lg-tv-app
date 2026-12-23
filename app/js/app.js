@@ -23,13 +23,13 @@
     if (t) document.getElementById('clock').className = t.fullscreen ? 'off' : t.section === 'home' ? 'big' : '';
   }
 
-  // Every few seconds: the clock on every screen, and the hour's light (Home and the loading screen).
+  // Every few seconds: the clock on every screen, and the light (Home and the loading screen).
   function tick() {
     var now = new Date(), el = document.getElementById('clock');
     var time = App.Format.clock(now, ctx.store.setting('h12')).split(' ');   // "9:05 PM": the PM is small
     el.textContent = time[0];
     if (time[1]) el.appendChild(UI.el('small', null, ' ' + time[1]));
-    document.body.className = 'sky-' + App.Format.dayPart(now);
+    document.body.className = App.Format.sky(ctx.store.choice('light'), now);
   }
 
   // Menu choice: back to Home, then open that section on top of it.

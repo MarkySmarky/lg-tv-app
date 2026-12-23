@@ -828,7 +828,7 @@ test('Settings: grouped, and the focused line is always in view', async ({ page 
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
-    ['Preview in channel lists', 'Channel bar stays for', 'CH+ goes to', 'Open the app on', 'Countries on Home', 'Reset home rows', 'Your country', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Clock']);
+    ['Preview in channel lists', 'Channel bar stays for', 'CH+ goes to', 'Open the app on', 'Continue watching', 'Favorites', 'Categories', 'Countries', 'Israel', 'Countries on Home', 'Background light', 'Reset home rows', 'Your country', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Clock']);
   await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
   await toSetting(page, 'Clock');
   await press(page, 'Enter');
@@ -999,6 +999,25 @@ test('Yellow hides a Home row while editing; Settings brings it back', async ({ 
   await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Israel']);
 });
 
+test('Settings: hide and show a Home row, a pinned one too', async ({ page }) => {
+  const rows = page.locator('.row h2');
+  await choose(page, 'Categories', 'Hidden');
+  await expect(rows).toHaveText(['Countries', 'Israel']);
+  await choose(page, 'Israel', 'Hidden');
+  await expect(rows).toHaveText(['Countries']);
+  await choose(page, 'Categories', 'Shown');
+  await choose(page, 'Israel', 'Shown');
+  await expect(rows).toHaveText(['Categories', 'Countries', 'Israel']);
+});
+
+test('Settings: plain background light lasts', async ({ page }) => {
+  await choose(page, 'Background light', 'Plain');
+  await expect(page.locator('body')).toHaveClass(/sky-plain/);
+  await page.reload();
+  await expect(page.locator('body')).toHaveClass(/sky-plain/);
+  expect(await page.locator('.screen.home').evaluate((el) => getComputedStyle(el, '::before').display)).toBe('none');
+});
+
 test('moving a row skips rows that are not shown (no empty Favorites in between)', async ({ page }) => {
   await press(page, 'b', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'Enter'); // Countries up (top), then down
   await expect(page.locator('.row h2')).toHaveText(['Categories', 'Countries', 'Israel']);
@@ -1024,6 +1043,7 @@ test('Settings: choosing another country puts it first on Home and survives a re
   await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // France
   await expect(screenTitle(page)).toHaveText('Settings');
   await expect(focused(page)).toHaveText(/Your country\s*France$/);
+  await expect(page.locator('.setting .sname', { hasText: /^France$/ })).toHaveCount(1);   // pinned: its row can be hidden
   await press(page, 'Enter', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter'); // A–Z: Israel, the TV's own
   await expect(focused(page)).toHaveText(/Your country\s*Israel \(from the TV\)/);
   await press(page, 'Enter', 'ArrowDown', 'ArrowRight', 'y');

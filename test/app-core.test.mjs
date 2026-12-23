@@ -469,6 +469,21 @@ test('"Start on the last channel" from an older version is kept, until changed',
   assert.equal(new App.Store(storage).choice('startOn'), 'home');
 });
 
+test('pinning again shows a row that was hidden', () => {
+  const s = new App.Store(memoryStorage());
+  s.togglePin('country', 'FR');
+  s.hideRow('pin:country:FR');
+  s.togglePin('country', 'FR'); s.togglePin('country', 'FR');
+  assert.equal(s.isHidden('pin:country:FR'), false);
+});
+
+test('background light: follows the sun, or stays as chosen', () => {
+  const noon = new Date(2026, 5, 21, 12, 0);
+  assert.equal(App.Format.sky('sun', noon), 'sky-' + App.Format.dayPart(noon));
+  assert.equal(App.Format.sky('evening', noon), 'sky-evening');
+  assert.equal(App.Format.sky('plain', noon), 'sky-plain');
+});
+
 test('clock: 24-hour by default, 12-hour when chosen', () => {
   const d = new Date(2026, 11, 21, 21, 5);
   assert.equal(App.Format.clock(d), '21:05');

@@ -23,6 +23,8 @@
     if (left > -0.5) return 'sunset';
     return h < 22 ? 'evening' : 'night';
   }
+  // The background's light, as a CSS class. light: sun (follows it) | evening | plain, from Settings.
+  function sky(light, d) { return 'sky-' + (light === 'sun' ? dayPart(d) : light); }
   // "1 channel", "3 channels", "9,993 channels".
   function channels(n) { return n.toLocaleString('en') + (n === 1 ? ' channel' : ' channels'); }
 
@@ -52,6 +54,6 @@
     return h12 ? ((h + 11) % 12 + 1) + ':' + m + (h < 12 ? ' AM' : ' PM') : ('0' + h).slice(-2) + ':' + m;
   }
 
-  App.Format = { clock: clock, greeting: greeting, dayPart: dayPart, channels: channels,
+  App.Format = { clock: clock, greeting: greeting, dayPart: dayPart, sky: sky, channels: channels,
     offAir: offAir, offAirShort: offAirShort };
 })(window.App = window.App || {});
