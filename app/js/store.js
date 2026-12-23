@@ -125,7 +125,8 @@
     }
   };
 
-  // Settings page: resume (start on the last channel), h12 (12-hour clock). All off by default.
+  // Settings page: resume (start on the last channel), h12 (12-hour clock), countriesAZ and
+  // countriesMixed (order of Home's countries, see Catalog.homeCountries). All off by default.
   // Home rows: their order and which are hidden (written at once, like pins).
   Store.prototype.homeOrder = function () { return this.d.home.order.slice(); };
   Store.prototype.setHomeOrder = function (keys) { this.d.home.order = keys.slice(); this.save(); };

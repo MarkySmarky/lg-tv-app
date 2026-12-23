@@ -70,8 +70,9 @@
       })
     });
 
-    var countries = cat.countriesByPopularity(ctx.localCountry).slice(0, COUNTRIES_SHOWN).map(function (c) {
+    var countries = cat.homeCountries(ctx.localCountry, COUNTRIES_SHOWN).map(function (c) {
       return {
+        code: c.code,
         make: function () { return UI.countryTile(c, store); },
         ok: function () { ctx.openList('country', c.code); },
         fav: function () { ctx.togglePin('country', c.code); }
@@ -105,6 +106,9 @@
     }
 
     var prev = this.rows && this.rows.pos ? { key: this.rows.rows[this.rows.pos.r].key, c: this.rows.pos.c } : null;
+    // Pinning moves a country's tile: the focus goes with it, so a second Yellow undoes the pin.
+    var code = prev && prev.key === 'countries' && this.rows.current().code;
+    if (code) countries.forEach(function (it, i) { if (it.code === code) prev.c = i; });
     if (this.rows) this.el.removeChild(this.rows.el);
     this.rows = new UI.Rows(rows);
     this.el.appendChild(this.rows.el);
@@ -116,7 +120,7 @@
   // Everything the rows are made from, besides the channel list itself.
   Home.prototype.signature = function () {
     var d = this.ctx.store.d;
-    return JSON.stringify([d.favorites, d.pins, d.recent, d.failed, d.home, this.ctx.localCountry]);
+    return JSON.stringify([d.favorites, d.pins, d.recent, d.failed, d.home, d.settings.countriesAZ, d.settings.countriesMixed, this.ctx.localCountry]);
   };
 
   // Every few seconds: the greeting, sky and clock.

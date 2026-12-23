@@ -174,6 +174,19 @@ test('pin a country from its page; Home gets a row for it', async ({ page }) => 
   await expect(page.locator('.row').last()).toContainText('France 24');
 });
 
+test('a country pinned on Home moves next to the pinned ones and keeps the focus', async ({ page }) => {
+  const names = page.locator('.home .tile.country .name');
+  await expect(names).toHaveText(['Israel', 'France', 'Germany', 'Brazil']);
+  await press(page, 'ArrowRight', 'ArrowRight', 'ArrowRight', 'y');
+  await expect(page.locator('#toast')).toHaveText('Pinned Brazil to Home');
+  await expect(names).toHaveText(['Israel', 'Brazil', 'France', 'Germany']);
+  await expect(page.locator('.tile.focused')).toContainText('Brazil');
+  await press(page, 'y');                                  // so a second Yellow undoes it
+  await expect(page.locator('#toast')).toHaveText('Unpinned Brazil');
+  await expect(names).toHaveText(['Israel', 'France', 'Germany', 'Brazil']);
+  await expect(page.locator('.tile.focused')).toContainText('Brazil');
+});
+
 test('pin a category straight from Home with Yellow', async ({ page }) => {
   await press(page, 'ArrowUp', 'y');                       // Categories -> Kids
   await expect(page.locator('#toast')).toHaveText('Pinned Kids to Home');
@@ -768,12 +781,37 @@ async function openSettings(page) {
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
-    ['Start on the last channel', 'Clock', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Reset home rows', 'Your country']);
+    ['Start on the last channel', 'Clock', 'Get the channel list again', 'Forget off-air channels', 'Clear favorites', 'Reset home rows', 'Your country', 'Countries on Home']);
   await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
   await press(page, 'ArrowDown', 'Enter');
   await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('12-hour');
   await press(page, 'Escape');
   await expect(page.locator('.screen:visible .hero-clock')).toHaveText(/^\d{1,2}:\d{2} (AM|PM)$/);
+});
+
+test('Settings: OK steps through every order of the countries on Home, and it survives a restart', async ({ page }) => {
+  const names = page.locator('.home .tile.country .name');
+  await page.evaluate(() => App.ctx.store.togglePin('country', 'DE'));
+  await press(page, 'ArrowUp');                            // off the row that reorders: Left always opens the menu
+  await openSettings(page);
+  for (let i = 0; i < 7; i++) await press(page, 'ArrowDown');
+  await expect(focused(page)).toHaveText(/Countries on Home\s*Yours & pinned, then most channels/);
+  for (const [label, order] of [
+    ['Yours & pinned, then A–Z', ['Israel', 'Germany', 'Brazil', 'France']],
+    ['Most channels', ['Israel', 'Germany', 'France', 'Brazil']],   // Germany and France tie: the pinned one leads
+    ['A–Z', ['Brazil', 'France', 'Germany', 'Israel']],
+    ['Yours & pinned, then most channels', ['Israel', 'Germany', 'France', 'Brazil']],
+    ['Yours & pinned, then A–Z', ['Israel', 'Germany', 'Brazil', 'France']],
+  ]) {
+    await press(page, 'Enter');
+    await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText(label);
+    await press(page, 'Escape');
+    await expect(names).toHaveText(order);
+    await openSettings(page);
+    for (let i = 0; i < 7; i++) await press(page, 'ArrowDown');
+  }
+  await page.reload();
+  await expect(names).toHaveText(['Israel', 'Germany', 'Brazil', 'France']);
 });
 
 test('Settings: start on the last channel', async ({ page }) => {

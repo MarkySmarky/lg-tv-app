@@ -92,14 +92,17 @@
       .map(function (c) { return { code: c.code, name: c.name, flag: c.flag, count: count[c.code] }; });
   };
 
-  // Countries by channel count, with the TV's own country first.
-  Catalog.prototype.countriesByPopularity = function (localCode) {
-    var list = this.data.countries.slice().sort(function (a, b) { return b.count - a.count; });
-    if (localCode && this.countryByCode[localCode]) {
-      list = list.filter(function (c) { return c.code !== localCode; });
-      list.unshift(this.countryByCode[localCode]);
-    }
-    return list;
+  // Home: the TV's own country, pinned ones and those with the most channels, up to limit.
+  // Settings changes only their order: countriesAZ (by name), countriesMixed (own and pinned not first).
+  Catalog.prototype.homeCountries = function (localCode, limit) {
+    var mine = this.countrySections(localCode).mine;
+    function byCount(a, b) { return b.count - a.count; }
+    var order = this.store.setting('countriesAZ') ? function (a, b) { return a.name.localeCompare(b.name); } : byCount;
+    var rest = this.data.countries
+      .filter(function (c) { return mine.indexOf(c) === -1; })
+      .sort(byCount)
+      .slice(0, Math.max(0, limit - mine.length));
+    return this.store.setting('countriesMixed') ? mine.concat(rest).sort(order) : mine.concat(rest.sort(order));
   };
 
   Catalog.prototype.search = function (query, limit) {

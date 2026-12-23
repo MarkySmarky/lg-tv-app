@@ -206,9 +206,36 @@ test('favorites list skips ids that vanished from the catalog', () => {
 
 test('countries sorted by size with the local country first', () => {
   const cat = new App.Catalog(data, new App.Store(memoryStorage()));
-  same(cat.countriesByPopularity().map((c) => c.code), ['US', 'IL']);
-  same(cat.countriesByPopularity('IL').map((c) => c.code), ['IL', 'US']);
-  same(cat.countriesByPopularity('ZZ').map((c) => c.code), ['US', 'IL']);
+  same(cat.homeCountries('', 40).map((c) => c.code), ['US', 'IL']);
+  same(cat.homeCountries('IL', 40).map((c) => c.code), ['IL', 'US']);
+  same(cat.homeCountries('ZZ', 40).map((c) => c.code), ['US', 'IL']);
+});
+
+test('pinned countries come right after the local one, in the order they were pinned', () => {
+  const store = new App.Store(memoryStorage());
+  const countries = [['US', 9], ['FR', 5], ['IL', 3], ['BR', 1]].map(([code, count]) => ({ code, name: code, count }));
+  const cat = new App.Catalog({ ...data, countries }, store);
+  store.togglePin('country', 'BR');
+  store.togglePin('category', 'news');
+  store.togglePin('country', 'FR');
+  store.togglePin('country', 'IL');                        // the local one, pinned too: listed once
+  same(cat.homeCountries('IL', 40).map((c) => c.code), ['IL', 'BR', 'FR', 'US']);
+  store.togglePin('country', 'BR');
+  same(cat.homeCountries('IL', 40).map((c) => c.code), ['IL', 'FR', 'US', 'BR']);
+});
+
+test('Settings can order Home\'s countries four ways; the same ones are shown in each', () => {
+  const store = new App.Store(memoryStorage());
+  const countries = [['US', 9], ['FR', 5], ['DE', 4], ['IL', 3], ['BR', 2], ['AD', 1]].map(([code, count]) => ({ code, name: code, count }));
+  const cat = new App.Catalog({ ...data, countries }, store);
+  store.togglePin('country', 'BR');
+  same(cat.homeCountries('IL', 5).map((c) => c.code), ['IL', 'BR', 'US', 'FR', 'DE']);
+  store.setSetting('countriesAZ', true);
+  same(cat.homeCountries('IL', 5).map((c) => c.code), ['IL', 'BR', 'DE', 'FR', 'US']);
+  store.setSetting('countriesMixed', true);                // yours and pinned ones take their place among the rest
+  same(cat.homeCountries('IL', 5).map((c) => c.code), ['BR', 'DE', 'FR', 'IL', 'US']);
+  store.setSetting('countriesAZ', false);
+  same(cat.homeCountries('IL', 5).map((c) => c.code), ['US', 'FR', 'DE', 'IL', 'BR']);
 });
 
 test('search ranks prefix matches first and is case-insensitive', () => {
