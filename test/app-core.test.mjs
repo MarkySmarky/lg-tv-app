@@ -446,6 +446,29 @@ test('settings default off, are remembered, and clearing touches only what it sa
   assert.equal(new App.Store(storage).setting('h12'), true);
 });
 
+test('choices: the first is the default, they step, wrap and are remembered', () => {
+  const storage = memoryStorage(), s = new App.Store(storage);
+  assert.equal(s.choice('preview'), 'sound');
+  assert.equal(s.nextChoice('preview'), 'silent');
+  assert.equal(new App.Store(storage).choice('preview'), 'silent');
+  s.nextChoice('preview');
+  assert.equal(s.nextChoice('preview'), 'sound');
+  assert.equal(s.nextChoice('barSeconds'), 3);
+});
+
+test('an unknown saved choice falls back to the default', () => {
+  const s = new App.Store(memoryStorage({ 'livetv.v1': JSON.stringify({ settings: { light: 'disco' } }) }));
+  assert.equal(s.choice('light'), 'sun');
+});
+
+test('"Start on the last channel" from an older version is kept, until changed', () => {
+  const storage = memoryStorage({ 'livetv.v1': JSON.stringify({ settings: { resume: true } }) });
+  const s = new App.Store(storage);
+  assert.equal(s.choice('startOn'), 'last');
+  s.nextChoice('startOn'); s.nextChoice('startOn');
+  assert.equal(new App.Store(storage).choice('startOn'), 'home');
+});
+
 test('clock: 24-hour by default, 12-hour when chosen', () => {
   const d = new Date(2026, 11, 21, 21, 5);
   assert.equal(App.Format.clock(d), '21:05');

@@ -9,6 +9,12 @@
   var URL_TTL = { dead: 24 * HOUR, invalid: 24 * HOUR, forbidden: 7 * 24 * HOUR, transient: 30 * MIN, video: 30 * MIN };
   var MAX_URL_FAILS = 500;
   var RECENT_MAX = 12;
+  // Settings with several values. The first is the default.
+  var CHOICES = {
+    preview: ['sound', 'silent', 'off'], barSeconds: [6, 3, 10], chUp: ['next', 'previous'],
+    startOn: ['home', 'last', 'favorites'], light: ['sun', 'evening', 'plain'], offAir: ['show', 'hide'],
+    history: ['on', 'off'], motion: ['on', 'off'], hints: ['on', 'off']
+  };
 
   // defer(fn): runs fn a little later (default 2 s). Writing localStorage on the TV takes a frame
   // or more, so the frequent updates made while zapping are written together.
@@ -125,7 +131,7 @@
     }
   };
 
-  // Settings page: resume (start on the last channel), h12 (12-hour clock), countriesAZ and
+  // On/off settings: h12 (12-hour clock), countriesAZ and
   // countriesMixed (order of Home's countries, see Catalog.homeCountries). All off by default.
   // Home rows: their order and which are hidden (written at once, like pins).
   Store.prototype.homeOrder = function () { return this.d.home.order.slice(); };
@@ -136,6 +142,17 @@
 
   Store.prototype.setting = function (k) { return !!this.d.settings[k]; };
   Store.prototype.setSetting = function (k, v) { this.d.settings[k] = !!v; this.save(); };
+  Store.prototype.choice = function (k) {
+    var v = this.d.settings[k];
+    if (k === 'startOn' && v === undefined && this.d.settings.resume) return 'last';  // the on/off switch it once was
+    return CHOICES[k].indexOf(v) === -1 ? CHOICES[k][0] : v;
+  };
+  Store.prototype.nextChoice = function (k) {
+    var all = CHOICES[k];
+    this.d.settings[k] = all[(all.indexOf(this.choice(k)) + 1) % all.length];
+    this.save();
+    return this.d.settings[k];
+  };
   // The country picked in Settings ('' = guess from the TV).
   Store.prototype.country = function () {
     var c = this.d.settings.country;

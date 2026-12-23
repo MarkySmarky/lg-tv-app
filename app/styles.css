@@ -504,7 +504,9 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 #clock.off { display: none; }
 
 /* ---------- settings ---------- */
-.settings-list { margin-top: 30px; width: 1300px; }
+.settings-list { position: relative; margin-top: 20px; width: 1300px; height: 720px; overflow: hidden; }
+.settings-inner { position: relative; transition: transform var(--move); }
+.settings-list h2 { height: 64px; padding: 24px 0 0 40px; font-size: 20px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
 .setting {
   display: flex; align-items: center; height: 84px; padding: 0 40px; margin-bottom: 10px;
   border-radius: 20px; background: var(--pane); box-shadow: var(--edge); font-size: 34px;

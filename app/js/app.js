@@ -303,7 +303,9 @@
       setTimeout(function () { splash.style.display = 'none'; }, 450);
       push(new S.Home(ctx));
       var last = ctx.catalog.listFor('recent');
-      if (ctx.store.setting('resume') && last.length) ctx.play(last, 0);
+      var open = ctx.store.choice('startOn');
+      if (open === 'last' && last.length) ctx.play(last, 0);
+      else if (open === 'favorites' && ctx.catalog.listFor('favorites').length) ctx.openList('favorites');
       setTimeout(maybeRefresh, App.config.refreshDelayMs);
     }).catch(function (err) {
       starting = false; failed = true;
