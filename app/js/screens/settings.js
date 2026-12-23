@@ -47,12 +47,17 @@
   Settings.prototype.makeItems = function () {
     var ctx = this.ctx, store = ctx.store, self = this;
     function none() { return ''; }
+    function noHistory(row) { return row === 'recent' && store.choice('history') === 'off'; }
     var rows = [['recent', 'Continue watching'], ['favorites', 'Favorites'], ['categories', 'Categories'], ['countries', 'Countries']]
       .concat(store.pins().map(function (p) { return ['pin:' + p.type + ':' + p.id, ctx.catalog.titleFor(p.type, p.id)]; }))
       .map(function (r) {
         return { id: r[0], group: 'Home', name: r[1],
-          value: function () { return store.isHidden(r[0]) ? 'Hidden' : 'Shown'; },
-          ok: function () { if (store.isHidden(r[0])) store.showRow(r[0]); else store.hideRow(r[0]); } };
+          value: function () { return noHistory(r[0]) ? 'History is off' : store.isHidden(r[0]) ? 'Hidden' : 'Shown'; },
+          ok: function () {
+            if (noHistory(r[0])) UI.toast('Turn on "Remember what I watch" to see this row');
+            else if (store.isHidden(r[0])) store.showRow(r[0]);
+            else store.hideRow(r[0]);
+          } };
       });
     return [
       this.choiceItem('Watching', 'preview', 'Preview in channel lists', { sound: 'With sound', silent: 'Silent', off: 'Off' }),
@@ -131,13 +136,15 @@
       String(this.ctx.catalog.data.updated).slice(0, 10) + ' · channels by iptv-org';
   };
 
-  // Scrolls no more than needed; a group's first line brings its title along.
+  // Scrolls no more than needed, always to the start of a line; a group's first line brings its title along.
   Settings.prototype.focus = function (i) {
-    var it = this.items[i], from = (it.title || it.el).offsetTop, to = it.el.offsetTop + it.el.offsetHeight;
+    function start(it) { return (it.title || it.el).offsetTop; }
+    var it = this.items[i], to = it.el.offsetTop + it.el.offsetHeight;
+    var top = Math.max(Math.min(this.top, start(it)), to - this.list.clientHeight);
     this.items[this.index].el.classList.remove('focused');
     this.index = i;
     it.el.classList.add('focused');
-    this.top = Math.max(Math.min(this.top, from), to - this.list.clientHeight);
+    this.top = start(this.items.find(function (x) { return start(x) >= top; }));
     this.inner.style.transform = 'translateY(' + -this.top + 'px)';
   };
 

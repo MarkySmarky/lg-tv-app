@@ -306,7 +306,11 @@
       var n = Number(self.typed);
       self.typed = '';
       for (var i = 0; i < self.list.length; i++) if (self.list[i].o === n) { self.goTo(i); return; }
-      UI.toast('No channel ' + n + ' in this list');
+      var catalog = self.ctx.catalog;
+      var same = (catalog.byCountry[self.channel().c] || []).filter(function (ch) { return ch.o === n; });
+      UI.toast(same.length && !catalog.shown(same).length
+        ? 'Channel ' + n + " failed recently. Settings > Channels that didn't play shows it."
+        : 'No channel ' + n + ' in this list');
     }, this.typed.length >= 2 ? 0 : 1500);
   };
 
