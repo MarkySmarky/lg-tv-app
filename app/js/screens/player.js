@@ -47,7 +47,7 @@
     if (this.strip) this.drawStrip();
     if (st.type === 'playing') {
       store.clearFailed(ch.id);
-      store.addRecent(ch.id);
+      store.addRecent(ch);
       if (this.ctx.warm) this.ctx.warm([this.neighbour(1), this.neighbour(-1)]);  // CH+/CH- next
     } else if (st.type === 'offair') {
       store.markFailed(ch.id, st.reason);

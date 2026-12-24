@@ -22,11 +22,12 @@
     }
   }
 
-  Catalog.prototype.channel = function (id) { return this.byId[id] || null; };
+  // A saved radio station is known without its list: the store keeps a copy.
+  Catalog.prototype.channel = function (id) { return this.byId[id] || this.store.station(id); };
 
   Catalog.prototype.idsToChannels = function (ids) {
     var out = [];
-    for (var i = 0; i < ids.length; i++) if (this.byId[ids[i]]) out.push(this.byId[ids[i]]);
+    for (var i = 0, ch; i < ids.length; i++) if ((ch = this.channel(ids[i]))) out.push(ch);
     return out;
   };
 

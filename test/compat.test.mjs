@@ -66,11 +66,12 @@ test('no symbol characters on screen: icons are drawn', () => {
 });
 
 test('the app never says on screen where the channel list comes from', () => {
+  const RADIO = ['https://all.api.radio-browser.info/json/servers', 'de1.api.radio-browser.info', 'fi1.api.radio-browser.info'];
   const found = [];
   for (const file of scripts(root)) {
     parse(readFileSync(file, 'utf8'), { ecmaVersion: 2017, sourceType: 'script', onToken: (t) => {
-      if (typeof t.value === 'string' && /iptv-org/i.test(t.value)) found.push(`${file.slice(root.length)}: ${t.value}`);
+      if (typeof t.value === 'string' && /iptv-org|radio-browser/i.test(t.value)) found.push(`${file.slice(root.length)}: ${t.value}`);
     } });
   }
-  assert.deepEqual(found, ['config.js: https://iptv-org.github.io/api/'], 'only the address it downloads from');
+  assert.deepEqual(found, ['config.js: https://iptv-org.github.io/api/', ...RADIO.map((a) => 'config.js: ' + a)], 'only the addresses it downloads from');
 });

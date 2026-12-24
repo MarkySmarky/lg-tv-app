@@ -145,7 +145,7 @@
   var Src = App.CatalogSource, building = null, waiting = null, newestDate = '';
   var starting = false, failed = false;
 
-  function cache() { return Src.idbCache(window.indexedDB); }
+  function cache(key) { return Src.idbCache(window.indexedDB, key); }
 
   function workerKit() {
     if (!App.config.useWorker || typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
@@ -207,6 +207,8 @@
         probe.warm(urls, App.config.probeMs || 4000);
       },
       catalog: null,
+      // Radio stations, one country at a time: nothing is asked for until Radio is opened.
+      radio: new App.Radio({ load: App.loadJson, cache: cache, store: store, tvCountry: function (code) { return ctx.catalog.countryByCode[code]; } }),
       localCountry: '',
       tvCountry: tvCountry(),
       // Settings picked a country; picking the TV's own goes back to following the TV.
@@ -237,7 +239,7 @@
       // Settings asked for a fresh list: build it and show it now.
       refreshList: function () { return buildFromIptv().then(function (r) { waiting = r.json; applyWaiting(); }); },
       toggleFav: function (ch) {
-        var on = ctx.store.toggleFav(ch.id);
+        var on = ctx.store.toggleFav(ch);
         UI.toast(on ? 'Added ' + ch.n + ' to Favorites' : 'Removed ' + ch.n + ' from Favorites');
       },
       togglePin: function (type, id) {
