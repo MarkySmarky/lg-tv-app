@@ -20,7 +20,7 @@ const LIMITS = {
   'layouts per key press': 2.7,
   'page elements on Home': 180,
   'page elements in a long list': 755,
-  'JS and CSS (KB)': 230,
+  'JS and CSS (KB)': 250,   // was 230: Signal's own Home (screens/stage.js)
 };
 
 function check(name, value, where = '') {

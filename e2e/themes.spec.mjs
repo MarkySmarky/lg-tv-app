@@ -1,7 +1,7 @@
 // Themes: chosen on their own screen from Settings, applied at once, there from the first paint next time.
 import { test, expect, press } from './fixtures.mjs';
 
-const THEMES = ['Sunset', 'Ocean', 'Aurora', 'Velvet', 'Black', 'Daylight'];
+const THEMES = ['Sunset', 'Signal', 'Ocean', 'Aurora', 'Velvet', 'Black', 'Daylight'];
 const html = (page) => page.locator('html');
 const title = (page) => page.locator('.screen:visible h1');
 const focused = (page) => page.locator('.screen:visible .focused');
@@ -23,7 +23,7 @@ async function openThemes(page) {
   await expect(title(page)).toHaveText('Theme');
 }
 
-test('the app starts in Sunset, and the Theme screen shows all six with the one in use focused', async ({ page }) => {
+test('the app starts in Sunset, and the Theme screen shows all seven with the one in use focused', async ({ page }) => {
   await expect(html(page)).toHaveClass('theme-sunset');
   await openThemes(page);
   await expect(page.locator('.themes-screen .tile .name')).toHaveText(THEMES);
@@ -45,7 +45,7 @@ test('each card has room for its name, its description and the check mark', asyn
 
 test('OK applies a theme at once, the focus stays, and it is there after a restart', async ({ page }) => {
   await openThemes(page);
-  await press(page, 'ArrowRight', 'Enter');
+  await press(page, 'ArrowRight', 'ArrowRight', 'Enter');
   await expect(html(page)).toHaveClass('theme-ocean');
   await expect(inUse(page)).toHaveText(['Ocean']);
   await expect(focused(page)).toContainText('Ocean');
@@ -60,7 +60,7 @@ test('OK applies a theme at once, the focus stays, and it is there after a resta
 
 test('every theme can be reached with the arrows and chosen', async ({ page }) => {
   await openThemes(page);
-  for (const [name, ...keys] of [['Ocean', 'ArrowRight'], ['Aurora', 'ArrowRight'], ['Daylight', 'ArrowDown'], ['Black', 'ArrowLeft'], ['Velvet', 'ArrowLeft'], ['Sunset', 'ArrowUp']]) {
+  for (const [name, ...keys] of [['Signal', 'ArrowRight'], ['Ocean', 'ArrowRight'], ['Daylight', 'ArrowDown'], ['Black', 'ArrowLeft'], ['Velvet', 'ArrowLeft'], ['Sunset', 'ArrowUp'], ['Aurora', 'ArrowRight', 'ArrowRight', 'ArrowRight']]) {
     await press(page, ...keys, 'Enter');
     await expect(html(page)).toHaveClass('theme-' + name.toLowerCase());
     await expect(inUse(page)).toHaveText([name]);
@@ -79,7 +79,7 @@ test('each card shows its own colours, whatever the theme in use', async ({ page
   await openThemes(page);
   const cards = () => page.locator('.tmock').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
   const before = await cards();
-  expect(new Set(before).size).toBe(6);
+  expect(new Set(before).size).toBe(7);
   await press(page, 'ArrowRight', 'ArrowRight', 'ArrowDown', 'Enter');      // Daylight
   expect(await cards()).toEqual(before);
 });
@@ -109,19 +109,33 @@ test('Daylight is light everywhere but around a picture', async ({ page }) => {
   expect(lightness(await colour(page, '#hints'))).toBeGreaterThan(120);
 });
 
-test('Black has no background light, and its setting says so', async ({ page }) => {
-  await page.evaluate(() => { App.ctx.store.setChoice('theme', 'black'); App.Theme.apply('black'); });
-  expect(await page.locator('.screen.home').evaluate((el) => getComputedStyle(el, '::before').display)).toBe('none');
-  await page.evaluate(() => App.ctx.goSection('settings'));
-  const line = page.locator('.setting', { has: page.locator('.sname', { hasText: 'Background light' }) });
-  await expect(line.locator('.sval')).toHaveText('Off in Black');
-  await line.click();
-  await expect(page.locator('#toast')).toHaveText('The Black theme has no background light');
-  expect(await page.evaluate(() => App.ctx.store.choice('light'))).toBe('sun');   // left as it was
+test('Black and Signal have no background light, and the setting says so', async ({ page }) => {
+  for (const [id, name] of [['black', 'Black'], ['signal', 'Signal']]) {
+    await page.evaluate((t) => { App.ctx.goSection('home'); App.ctx.store.setChoice('theme', t); App.Theme.apply(t); }, id);
+    expect(await page.locator('.screen.home').evaluate((el) => getComputedStyle(el, '::before').display)).toBe('none');
+    await page.evaluate(() => App.ctx.goSection('settings'));
+    const line = page.locator('.setting', { has: page.locator('.sname', { hasText: 'Background light' }) });
+    await expect(line.locator('.sval')).toHaveText('Off in ' + name);
+    await line.click();
+    await expect(page.locator('#toast')).toHaveText('The ' + name + ' theme has no background light');
+    expect(await page.evaluate(() => App.ctx.store.choice('light'))).toBe('sun');   // left as it was
+  }
 });
 
 test('nothing on the Theme screen animates by itself', async ({ page }) => {
   await openThemes(page);
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('a theme that also changes the Home layout says so: in words, in its picture and in the hints', async ({ page }) => {
+  await page.evaluate(() => App.ctx.openThemes());
+  const signal = page.locator('.themes-screen .tile', { hasText: 'Signal' });
+  await expect(signal.locator('.sub')).toHaveText('Also changes the Home layout');
+  await expect(page.locator('.tmock.tm-stage')).toHaveCount(1);          // only this one is drawn differently
+  await expect(page.locator('#hints')).toContainText('Use this theme');
+  await expect(page.locator('#hints')).not.toContainText('layout');
+  await page.keyboard.press('ArrowRight');
+  await expect(signal).toHaveClass(/focused/);
+  await expect(page.locator('#hints')).toContainText('Use this theme and Home layout');
 });
