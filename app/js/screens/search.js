@@ -201,6 +201,8 @@
       ['', this.radio ? 'Favorite' : 'Favorite / Pin', 'yellow'], ['Back', 'Back']]);
   };
 
+  Search.prototype.onRadio = function () { if (this.zone === 'list') this.panel.held(); };
+
   Search.prototype.onHide = function () {
     this.input.blur();
     clearTimeout(this.panel.timer);

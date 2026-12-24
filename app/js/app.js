@@ -3,7 +3,7 @@
   'use strict';
   var UI = App.UI, S = App.Screens;
   var stack = [];
-  var root, ctx, menu, lastBack = 0;
+  var root, ctx, menu, bar, lastBack = 0, napTimer;
 
   function top() { return stack[stack.length - 1]; }
 
@@ -20,6 +20,7 @@
   function syncMenu() {
     var t = top();
     if (menu && t) menu.setSection(t.section || null, !t.fullscreen);
+    if (bar && t) bar.show(t.section === 'home' || t.bigClock ? t : null);
     if (t) document.getElementById('clock').className = t.fullscreen && !t.clock ? 'off' : t.section === 'home' || t.bigClock ? 'big' : t.panel ? 'cards' : '';
   }
 
@@ -33,8 +34,32 @@
       (ctx.store.choice('motion') === 'off' ? ' still' : '') + (ctx.store.choice('hints') === 'off' ? ' nohints' : '');
   }
 
+  // The station plays, stops or changes: the menu's line, and the screen on top.
+  function radioChanged() {
+    menu.setRadio(bar.channel(), bar.on);
+    if (top() && top().onRadio) top().onRadio();
+    touched(false);
+  }
+
+  // Nobody has touched the remote for a while and the radio plays: the resting screen, as a still page can burn in.
+  // again: false keeps a countdown that runs (a station that buffers must not put it off for ever).
+  function touched(again) {
+    if (again === false && napTimer && bar.on) return;
+    clearTimeout(napTimer);
+    napTimer = 0;
+    if (bar.on) napTimer = setTimeout(function () {
+      napTimer = 0;
+      if (!bar.on) return;
+      if (bar.st.type !== 'playing') { touched(); return; }
+      if (menu.isOpen) menu.close();
+      ctx.openRadio();
+      top().nap();
+    }, App.config.restAfter);
+  }
+
   // Menu choice: back to Home, then open that section on top of it.
   function goSection(name) {
+    if (name === 'station') { ctx.openRadio(); return; }
     var fromRadio = top().section === 'radio';
     while (stack.length > 1) pop();
     if (name === 'search') push(new S.Search(ctx, fromRadio));
@@ -74,6 +99,7 @@
   }
 
   function onKey(e) {
+    if (bar) touched();
     var active = document.activeElement;
     var inInput = !!active && active.tagName === 'INPUT';
     var a = App.Keys.actionFor(e, inInput);
@@ -90,7 +116,11 @@
 
   function act(a) {
     if (menu.isOpen) { menu.onAction(a); return; }
-    if (top().onAction(a)) return;
+    if (bar.at >= 0 ? bar.onAction(a) : top().onAction(a)) return;
+    if (bar.shown()) {
+      if (a === 'up') bar.focus(2);
+      if (a === 'chup' || a === 'chdown') bar.zapKey(a);
+    }
     if (a === 'left' && !top().fullscreen) { menu.open(top().section); return; }
     if (a === 'back') { if (stack.length > 1) pop(); else exitApp(); }
   }
@@ -100,6 +130,7 @@
   function watchPointer() {
     var start = null, mouse = null;
     document.addEventListener('touchstart', function (e) {
+      touched();
       start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
     });
     // Without this some browsers count a swipe as a scroll of their own, and the next tap only "stops" it.
@@ -118,7 +149,7 @@
       if (e.deltaY && top() && !tooFast(a)) act(a);
     });
     // Rows sliding under a resting pointer also count as "entering" a tile: don't let that take the focus.
-    document.addEventListener('mousemove', function (e) { mouse = { x: e.clientX, y: e.clientY }; }, true);
+    document.addEventListener('mousemove', function (e) { touched(); mouse = { x: e.clientX, y: e.clientY }; }, true);
     document.addEventListener('mouseenter', function (e) {
       if (mouse && e.clientX === mouse.x && e.clientY === mouse.y) e.stopPropagation();
     }, true);
@@ -228,7 +259,13 @@
         else if (!list.every(same)) list = list.filter(same);
         i = list.indexOf(ch);
         if (i < 0) { list = [ch].concat(list); i = 0; }
+        bar.leave();                       // the player has the sound now; a TV channel ends the radio for good
         push(new (ch.r ? S.NowPlaying : S.Player)(ctx, list, i, onReturn && function (end) { onReturn(from.indexOf(list[end])); }));
+      },
+      // What bar plays, or played last, on its own page.
+      openRadio: function () {
+        if (top().panel) top().panel.stopPreview();
+        ctx.play(bar.list, bar.index, null, 'Radio');
       },
       show: push,
       // Another screen in this one's place, if it is still the one on top.
@@ -265,6 +302,7 @@
     setInterval(tick, 10000);
     App.ctx = ctx; // handy for debugging with ares-inspect
     menu = new App.SideMenu(document.getElementById('menu'), goSection);
+    bar = ctx.bar = new App.RadioBar(ctx, document.getElementById('radiobar'), document.getElementById('video-layer'), radioChanged);
 
     App.Platform.registerKeys(window);
     document.addEventListener('keydown', onKey);
@@ -277,6 +315,7 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { flush(); applyWaiting(); }
       var t = top();
+      bar.onVisibility(document.hidden);
       if (t && t.onVisibility) t.onVisibility(document.hidden);
       if (!document.hidden) maybeRefresh();
     });

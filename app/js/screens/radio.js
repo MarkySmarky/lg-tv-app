@@ -133,7 +133,7 @@
   Radio.prototype.refresh = function () {
     if (this.gone || this.hidden) return;                      // onShow does it
     var self = this, ctx = this.ctx, mine = yourStations(ctx);
-    var sig = JSON.stringify([mine, ctx.store.pins(), ctx.store.d.failed, ctx.localCountry, this.lately, !!this.cat, this.failed]);
+    var sig = JSON.stringify([mine, ctx.store.pins(), ctx.store.d.failed, ctx.localCountry, this.lately, !!this.cat, this.failed]), onBar = ctx.bar.at;
     if (sig !== this.sig) {
       var was = this.rows && this.rows.pos, key = was && this.rows.rows[was.r].key, id = was && this.rows.current().id;
       var rows = [{ key: 'mine', title: 'Your stations', cls: 'channels recent', items: this.stationItems(mine) }];
@@ -149,12 +149,13 @@
       this.rows.restore(key, at === -1 ? (was ? was.c : 0) : at);
       this.note.textContent = this.cat ? App.Format.channels(this.cat.listFor('country', this.code).length, true) + ' in ' + this.countryName() : '';
     }
-    this.hints();
+    if (onBar < 0) this.hints(); else ctx.bar.focus(onBar);   // the stations came while it was in use
   };
 
   Radio.prototype.onFocus = function (item) {
     var ctx = this.ctx;
     clearTimeout(this.warmTimer);
+    ctx.bar.drop();
     if (item.ch) this.warmTimer = setTimeout(function () { ctx.warm([item.ch]); }, WARM_DELAY);
     if (this.sig) this.hints();
   };
@@ -180,7 +181,7 @@
     var item = this.rows.current();
     if (a === 'ok') { item.ok(); return true; }
     if (a === 'fav') { if (item.fav) item.fav(); return true; }
-    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') return this.rows.move(a) || a !== 'left';
+    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') return this.rows.move(a) || (a !== 'left' && a !== 'up');
     return false;
   };
 
@@ -242,6 +243,7 @@
 
   NowPlaying.prototype.render = function () {
     var st = this.st, ch = this.channel(), s = this.state;
+    if (st.type !== 'playing') this.napping = false;             // something to see: stay here
     if (st.type === 'offair') {
       this.wake();
       this.drawn = '';
@@ -250,7 +252,7 @@
     }
     if (this.drawn !== ch.id) this.draw(ch);
     s.className = 'state ' + st.type;
-    this.note.textContent = st.type === 'buffering' ? st.note : st.type !== 'tuning' ? ''
+    this.note.textContent = st.type === 'buffering' ? st.note : st.type === 'paused' ? 'Stopped. Press OK to play.' : st.type !== 'tuning' ? ''
       : st.source > 1 ? 'Trying source ' + st.source + ' of ' + st.total : 'Connecting. This can take a few seconds.';
     this.star.style.display = this.ctx.store.isFav(ch.id) ? '' : 'none';
     if (st.type === 'playing') this.restSoon(); else this.wake();
@@ -279,16 +281,32 @@
   NowPlaying.prototype.renderHints = function () {
     if (this.resting) { UI.hints([]); return; }
     if (this.strip || this.st.type === 'tuning' || this.st.type === 'offair') { S.Player.prototype.renderHints.call(this); return; }
-    UI.hints([['OK', 'Stations'], ['CH+/CH−', 'Change station'],
-      ['', this.ctx.store.isFav(this.channel().id) ? 'Remove favorite' : 'Favorite', 'yellow'], ['Back', 'Back']]);
+    UI.hints([['OK', this.st.type === 'paused' ? 'Play' : 'Stop'], ['updown', 'Stations'], ['CH+/CH−', 'Change station'],
+      ['', this.ctx.store.isFav(this.channel().id) ? 'Remove favorite' : 'Favorite', 'yellow'], ['Back', this.st.type === 'paused' ? 'Back' : 'Browse while it plays']]);
   };
 
   NowPlaying.prototype.onAction = function (a) {
-    if (this.resting) { this.wake(); this.restSoon(); return true; }
+    if (this.resting) { this.rouse(); return true; }
+    if (a === 'ok' && !this.strip && this.st.type !== 'offair') { this.toggle(); return true; }
     var used = S.Player.prototype.onAction.call(this, a);
     if (used) this.restSoon();
     if (a === 'fav' && this.st.type !== 'offair') { this.render(); this.renderHints(); }
     return used;
+  };
+
+  NowPlaying.prototype.toggle = function () {
+    if (this.st.type === 'paused') { this.start(); return; }
+    this.endZap();
+    this.ctx.tuner.stop();
+    this.onState({ type: 'paused' });
+  };
+
+  // Nobody touched the remote while browsing: this screen comes up resting, and a button goes back to where they were.
+  NowPlaying.prototype.nap = function () { this.napping = true; clearTimeout(this.restTimer); this.rest(); };
+  NowPlaying.prototype.rouse = function () {
+    var napping = this.napping;
+    this.wake();
+    if (napping) this.ctx.back(); else this.restSoon();
   };
 
   NowPlaying.prototype.restSoon = function () {
@@ -312,7 +330,7 @@
     this.restTick = setInterval(tick, 5000);
     this.el.classList.add('resting');
     this.el.appendChild(el);
-    this.el.addEventListener('click', this.onWake = function (e) { e.stopPropagation(); self.wake(); self.restSoon(); }, true);
+    this.el.addEventListener('click', this.onWake = function (e) { e.stopPropagation(); self.rouse(); }, true);
     document.getElementById('clock').style.display = 'none';
     this.renderHints();
   };
@@ -330,12 +348,18 @@
   };
 
   NowPlaying.prototype.onVisibility = function (hidden) {
+    this.napping = false;
     if (hidden) this.wake();
-    S.Player.prototype.onVisibility.call(this, hidden);
+    if (this.st.type !== 'paused') S.Player.prototype.onVisibility.call(this, hidden);
   };
   NowPlaying.prototype.destroy = function () {
+    var st = this.st.type;
     this.wake();
-    S.Player.prototype.destroy.call(this);
+    if (st === 'offair') { S.Player.prototype.destroy.call(this); return; }
+    this.endZap();
+    clearTimeout(this.stripTimer);
+    this.ctx.bar.take(this.list, this.index, st !== 'paused');       // it plays on
+    if (this.onReturn) this.onReturn(this.index);
   };
 
   App.yourStations = yourStations;

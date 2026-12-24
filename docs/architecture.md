@@ -31,6 +31,10 @@ Nothing here runs when the app starts, so a radio problem never delays or change
 The Radio screens (`screens/radio.js`) reuse the TV ones: `stationsCtx()` is the app's `ctx` with a country's stations as its
 catalog, so lists, countries, genres and search need no second version. `NowPlaying` is the player with a page instead of a picture.
 
+When `NowPlaying` closes, its station moves to `ctx.bar` (`radio-bar.js`), which owns the sound while the person browses and draws the
+player on Home and the Radio page. There is one `<video>`, so while `ctx.bar.on` no screen may use the tuner: lists show no preview.
+A TV channel in full screen takes the `<video>` and the radio stays stopped.
+
 ## 2. App layers
 
 ```mermaid
