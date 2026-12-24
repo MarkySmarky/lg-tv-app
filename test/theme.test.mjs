@@ -149,6 +149,8 @@ for (const id of ids) {
     check(['--on-accent'], colours(v['--accent']), 4.5, 'a badge');
     check(['--text', '--t4'], colours(v['--menu-bg']).filter((c) => c[3] === 1), 4.5, 'the open menu');
     check(['--focus'], page, 3, 'the page');                          // the ring around a focused card
+    // The icon's line, on every part of its tile and on the screen drawn in it.
+    check(['--icon-from', '--icon-to'], ['--icon-top', '--icon-bottom', '--icon-screen'].map((n) => colours(v[n])[0]), 3, 'its tile');
     assert.deepEqual(low, []);
   });
 }

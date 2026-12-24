@@ -139,3 +139,20 @@ test('a theme that also changes the Home layout says so: in words, in its pictur
   await expect(signal).toHaveClass(/focused/);
   await expect(page.locator('#hints')).toContainText('Use this theme and Home layout');
 });
+
+test("the app's icon wears the theme's colours, the same on the loading screen, in the menu and on Signal's Home", async ({ page }) => {
+  const icons = () => page.locator('.app-icon').evaluateAll((all) => all.map((el) => ({
+    in: el.parentElement.className.split(' ')[0],
+    colours: [null, '::before', '::after'].map((part) => { const s = getComputedStyle(el, part); return s.backgroundColor + s.backgroundImage; }).join(' '),
+  })));
+  const looks = new Set();
+  for (const t of THEMES.map((n) => n.toLowerCase())) {
+    await page.evaluate((id) => { App.ctx.store.setChoice('theme', id); App.Theme.apply(id); App.ctx.goSection('settings'); App.ctx.goSection('home'); }, t);
+    const all = await icons();
+    expect(all.map((i) => i.in), t).toEqual(expect.arrayContaining(['splash-glass', 'menu-logo'].concat(t === 'signal' ? ['screen'] : [])));
+    expect(new Set(all.map((i) => i.colours)).size, t + ': every icon looks the same').toBe(1);
+    looks.add(all[0].colours);
+  }
+  expect(looks.size).toBeGreaterThanOrEqual(6);                            // Signal and Sunset may share the original icon
+  expect(await page.locator('img[src="largeIcon.png"]').count()).toBe(0);
+});

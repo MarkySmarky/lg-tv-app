@@ -22,6 +22,19 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 #video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 #app { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 1; }
 
+/* The app's own icon (assets/icon.svg) in the theme's colours: the tile with a glow in its corner, the dark screen, and the
+   line, a mask over one gradient each for the play sign, the stand and the frame. One element, so Home stays light. */
+.app-icon { display: block; position: relative; overflow: hidden;
+  background: radial-gradient(95% 95% at 100% 95%, rgba(var(--icon-glow), 0.75), rgba(var(--icon-glow-2), 0.28) 50%, rgba(var(--icon-glow-2), 0)),
+    linear-gradient(149deg, var(--icon-top), var(--icon-bottom) 85%);
+  box-shadow: inset 0 1px 0 rgba(var(--ink), 0.3), inset 0 0 0 1px rgba(var(--ink), 0.08); }
+.app-icon::before { content: ''; position: absolute; left: 15%; top: 22%; width: 70%; height: 46.5%; background: var(--icon-screen); opacity: 0.55; }
+.app-icon::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  background: linear-gradient(to bottom right, var(--icon-from), var(--icon-to)) 52.3% 43.4% / 24.5% 27.5% no-repeat,
+    linear-gradient(to bottom right, var(--icon-from), var(--icon-to)) 50% 79.6% / 32% 9.5% no-repeat,
+    linear-gradient(to bottom right, var(--icon-from), var(--icon-to)) 50% 39.8% / 77% 53.5% no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cpath d='M176 284H224L230 314H170Z'/%3E%3Crect x='136' y='310' width='128' height='16' rx='8'/%3E%3Crect x='54' y='82' width='292' height='198' rx='34' fill='none' stroke='black' stroke-width='16'/%3E%3Cpath d='M169 137.5L244 181L169 224.5Z' stroke='black' stroke-width='22' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+
 /* ---------- splash + spinner ---------- */
 #splash {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 20; overflow: hidden;
@@ -33,7 +46,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 #splash.out { opacity: 0; pointer-events: none; }
 /* The icon, broadcasting: rings ripple out from it like a signal. */
 .splash-logo { position: relative; width: 170px; height: 170px; margin-bottom: 46px; animation: rise 0.8s ease both, float 5s ease-in-out 0.8s infinite; }
-.splash-logo img { display: block; width: 170px; height: 170px; }
+.splash-logo .app-icon { width: 170px; height: 170px; border-radius: 38px; }
 /* The icon is the loader: it pulses and a glass shine sweeps across it; both stop when it waits on the person. */
 .splash-glass {
   position: relative; display: block; width: 170px; height: 170px; border-radius: 38px; overflow: hidden;
@@ -378,9 +391,9 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .menu-brand { display: flex; align-items: center; margin: 0 0 50px 8px; }
 /* The loader's icon, at rest: a gentle breath. */
 .menu-logo { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
-.menu-logo img { position: relative; width: 64px; height: 64px; border-radius: 16px; }
+.menu-logo .app-icon { width: 64px; height: 64px; border-radius: 16px; }
 /* Only while the menu is open: an endless animation keeps the TV drawing behind everything else. */
-.menu.open .menu-logo img { animation: breathe 4s ease-in-out infinite; }
+.menu.open .menu-logo .app-icon { animation: breathe 4s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.06); } }
 .menu-words { margin-left: 24px; opacity: 0; transition: opacity 0.15s ease; white-space: nowrap; }
 .menu.open .menu-words { opacity: 1; }
