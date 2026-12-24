@@ -62,19 +62,19 @@ photo of the list: it holds every result. Closing the app keeps them.
 
 | | LG | Samsung |
 |---|---|---|
-| TV model and year | | |
-| Second line on the test's screen (engine) | | |
-| MP3 | | |
-| MP3, http address | | |
-| AAC | | |
-| AAC+ (HE-AAC) | | |
-| AAC+ v2 | | |
-| HLS, AAC | | |
-| HLS, MP3 | | |
-| Screen saver, video player: came on after, radio went on? | | |
-| Screen saver, audio player: came on after, radio went on? | | |
-| Leave: radio heard while away? | | |
-| Come back: goes on by itself, after Play, or needs a new start? | | |
+| TV model and year | NANO80, webOS 5 (24 December 2026) | |
+| Second line on the test's screen (engine) | LG, browser engine 68 | |
+| MP3 | Plays, started in 10.6 s | |
+| MP3, http address | Plays, started in 10.4 s | |
+| AAC | Plays, started in 3.0 s | |
+| AAC+ (HE-AAC) | Plays, started in 2.8 s | |
+| AAC+ v2 | Plays, started in 2.6 s | |
+| HLS, AAC | Plays, started in 5.0 s | |
+| HLS, MP3 | Plays, started in 4.4 s | |
+| Screen saver, video player: came on after, radio went on? | Not known: stopped after 1:19 | |
+| Screen saver, audio player: came on after, radio went on? | Not tested | |
+| Leave: radio heard while away? | Not recorded | |
+| Come back: goes on by itself, after Play, or needs a new start? | The TV had closed the app (likely, seen once) | |
 
 ## Afterwards
 
