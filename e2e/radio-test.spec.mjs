@@ -25,6 +25,7 @@ function fakeMedia() {
     window.playing = this;
     setTimeout(() => {
       if (Object.keys(window.fail).some((k) => (k === kind || src.includes(k)) && window.fail[k])) { this.dispatchEvent(new Event('error')); return; }
+      if (window.oneAtATime) document.querySelectorAll('#player > *').forEach((m) => { if (m !== this) m.pause(); });
       s.on = true; s.since = performance.now();
       this.dispatchEvent(new Event('playing'));
     }, 20);
@@ -137,11 +138,50 @@ test('leave and come back: a TV that closed the app is noticed at the next start
   await expect(row(page, 'Leave and come back')).toContainText('TV closed the app');
 });
 
+const BOTH = 'Radio with silent video';
+
+test('radio with silent video: radio in the audio player, a muted video that changes like a preview, then it asks', async ({ page }) => {
+  await open(page, BOTH);
+  await expect(title(page)).toHaveText('Picture and music?');
+  await expect(page.locator('#player audio')).toHaveCount(1);
+  await expect(page.locator('#player video')).toHaveCount(1);
+  expect(await page.locator('#player video').evaluate((v) => v.muted && !v.paused)).toBe(true);
+  expect(await page.locator('#player audio').evaluate((a) => !a.muted && !a.paused)).toBe(true);
+  await key(page, 'Enter');
+  await expect(row(page, BOTH)).toContainText('Both play');
+  await expect(row(page, BOTH)).toContainText('radio in the audio player');
+  await expect(page.locator('#player > *')).toHaveCount(0);
+});
+
+test('radio with silent video: a TV that plays one thing at a time is recorded without asking', async ({ page }) => {
+  await page.evaluate(() => { window.oneAtATime = true; });
+  await open(page, BOTH);
+  await expect(row(page, BOTH)).toContainText('One at a time');
+  await expect(title(page)).toHaveText('Choose a test');
+});
+
+test('radio with silent video: when the viewer says no, the radio is tried in a second video player before giving up', async ({ page }) => {
+  await open(page, BOTH);
+  await expect(title(page)).toHaveText('Picture and music?');
+  await key(page, 'ArrowDown', 'Enter');                                   // picture, no music
+  await expect(page.locator('#player video')).toHaveCount(2);
+  await expect(title(page)).toHaveText('Picture and music?');
+  await key(page, 'ArrowDown', 'ArrowDown', 'Enter');                      // music, no picture
+  await expect(row(page, BOTH)).toContainText('Radio only');
+});
+
+test('radio with silent video: a video that does not play even alone says nothing about the TV', async ({ page }) => {
+  await page.evaluate(() => { window.fail = { 'angel-one': true }; });
+  await open(page, BOTH);
+  await expect(row(page, BOTH)).toContainText('Not tested');
+});
+
 test('everything fits on the screen with the longest results', async ({ page }) => {
   await page.evaluate(() => {
     const d = 'video: never started, audio: never started', results = {};
     ['mp3', 'mp3-http', 'aac', 'aacp', 'aacp2', 'hls-aac', 'hls-mp3'].forEach((id) => { results[id] = { how: 'bad', words: 'Does not play', detail: d }; });
     results['saver-video'] = results['saver-audio'] = { how: 'unsure', words: 'Saver, radio on', detail: 'at about 12:34, app hidden at 12:30, app shown at 12:34' };
+    results.both = { how: 'bad', words: 'One at a time', detail: 'audio player: radio stopped, video player: video stopped' };
     results.leave = { how: 'good', words: 'Goes on after Play', detail: 'away 100 s, player moved 100 s, silent while away' };
     localStorage.setItem('radio-test', JSON.stringify({ results }));
   });

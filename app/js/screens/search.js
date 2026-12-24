@@ -201,7 +201,7 @@
       ['', this.radio ? 'Favorite' : 'Favorite / Pin', 'yellow'], ['Back', 'Back']]);
   };
 
-  Search.prototype.onRadio = function () { if (this.zone === 'list') this.panel.held(); };
+  Search.prototype.onRadio = function () { if (this.zone === 'list') this.panel.radioChanged(); };
 
   Search.prototype.onHide = function () {
     this.input.blur();
@@ -247,6 +247,7 @@
       return true;
     }
     if (a === 'right') return this.flip();
+    if (a === 'red') return this.panel.stopRadio();
     if (a === 'left') return false; // opens the side menu
     if (a === 'chup') { this.panel.page(1); return true; }
     if (a === 'chdown') { this.panel.page(-1); return true; }
