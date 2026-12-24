@@ -207,6 +207,7 @@ More diagrams (channel data, app layers, install flow): [docs/architecture.md](d
 |---|---|
 | `app/` | The TV app, the same on every TV: classic scripts (ES modules and `fetch` don't work from `file://` on TVs), native HLS playback, a virtualised channel grid, fallback across each channel's stream sources. |
 | `platforms/<brand>/` | Everything brand-specific: remote keys and exit (`platform.js`), the app manifest (`files/`), finding and installing on that TV (`installer.mjs`). Contract: [platforms/README.md](platforms/README.md). |
+| `tools/radio-test/` | Not part of the app: a test page to find out what radio plays on a real TV. [How to run it](tools/radio-test/README.md). |
 | `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
 | `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.6 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
 | `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). `android-apk`: on every merge, builds and signs the Android APK (without a channel list) and replaces it in the *Latest build* release. |

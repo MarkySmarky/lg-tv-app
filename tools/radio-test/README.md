@@ -1,0 +1,90 @@
+# Radio test
+
+A small app that shows what radio does on a real TV, before radio is planned for Live TV. It is **not part of Live TV**: it
+installs next to it under its own name, **Radio test** (blue icon), and does not touch Live TV or its favorites.
+
+It answers three questions:
+
+1. Which formats play: MP3, AAC, AAC+ and HLS.
+2. Does the screen saver come on during radio, and does the radio go on under it?
+3. What happens to the radio when you leave the app and come back?
+
+## Put it on the TV
+
+Use the computer you installed Live TV from, on the same network as the TV. In the `live-tv` folder:
+
+```sh
+npm install
+node tools/radio-test/run.mjs find       # shows each TV's address
+```
+
+**LG**
+
+1. On the TV, open the **Developer Mode** app. Check that Dev Mode Status is on and that the session has time left.
+2. `node tools/radio-test/run.mjs install lg --tv <ip>`
+3. If it asks for a passphrase: turn on **Key Server** in the Developer Mode app, read the code, and run the same command
+   with `--passphrase <code>` at the end.
+
+A second LG TV needs `DEVICE=tv2` in front of the command, as for Live TV.
+
+**Samsung**
+
+1. On the computer, start Docker or Colima (`colima start --vm-type vz --vz-rosetta`).
+2. `node tools/radio-test/run.mjs install samsung --tv <ip>`
+
+If something is missing, the command says what to do. The TV-side set-up is the same as for Live TV:
+[Install it on your TV](../../README.md#install-it-on-your-tv). Radio test opens by itself when it is installed. Later, open it
+from the TV's apps.
+
+## Run the tests
+
+Use Up, Down, OK and Back. Turn the sound up first.
+
+| Step | Time | What to do |
+|---|---|---|
+| **Test all formats** | about 3 minutes | After each format, say whether you hear music. |
+| **Leave and come back** | 1 minute | When asked, press Home and open another app. Listen for 20 seconds, then open Radio test again. |
+| **Screen saver, video player** | up to 30 minutes | Put the remote down. When the screen saver comes on, listen, then press OK and answer. |
+| **Screen saver, audio player** | up to 30 minutes | The same. The two may differ: LG says the screen saver stays off while a *video* plays full screen. |
+
+Leave the TV's own screen saver and power settings as they are, and note them if you changed them before. When you are done, take a
+photo of the list: it holds every result. Closing the app keeps them.
+
+**What the results mean**
+
+- **Plays, video player**: Live TV's own player can play it.
+- **Plays, audio player only**: radio would need a second player in Live TV.
+- **Silent**: the TV says that it plays, but nobody hears it.
+- **Does not play**: the station answered, and the TV could not play it.
+- **No answer**: the station or the network is down. This says nothing about the TV, so try again later.
+
+## Results
+
+| | LG | Samsung |
+|---|---|---|
+| TV model and year | | |
+| Second line on the test's screen (engine) | | |
+| MP3 | | |
+| MP3, http address | | |
+| AAC | | |
+| AAC+ (HE-AAC) | | |
+| AAC+ v2 | | |
+| HLS, AAC | | |
+| HLS, MP3 | | |
+| HLS, AAC in MP4 | | |
+| Screen saver, video player: came on after, radio went on? | | |
+| Screen saver, audio player: came on after, radio went on? | | |
+| Leave: radio heard while away? | | |
+| Come back: goes on by itself, after Play, or needs a new start? | | |
+
+## Afterwards
+
+Remove **Radio test** from the TV like any other app. Take care to pick the blue icon: removing Live TV deletes its favorites.
+
+## Good to know
+
+- `node tools/radio-test/run.mjs serve` shows the page at <http://localhost:8090> on a computer. What plays there, or in the TV's
+  own web browser, says little about an installed app: only the installed test counts.
+- The sound comes from [Radio Mast's reference streams](https://www.radiomast.io/reference-streams), made for testing players,
+  and one [SomaFM test stream](https://hls.somafm.com). The addresses are at the top of `page/radio.js`.
+- The app plays radio only while a test runs, and sends nothing anywhere. Results stay on the TV.
