@@ -50,6 +50,7 @@ test.beforeEach(async ({ page }) => {
 const key = (page, ...ks) => ks.reduce((p, k) => p.then(() => page.keyboard.press(k)), Promise.resolve());
 const row = (page, name) => page.locator('.row').filter({ has: page.locator('.name', { hasText: new RegExp(`^${name}$`) }) });
 const open = async (page, name) => {
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowUp');
   for (let i = 0; i < 20 && await page.locator('.row.focused .name').textContent() !== name; i++) await key(page, 'ArrowDown');
   await key(page, 'Enter');
 };
@@ -90,6 +91,21 @@ test('screen saver: any button ends the wait and the answer is recorded with its
     await expect(title(page)).toHaveText('What happened?');
     await key(page, 'Enter');
     await expect(row(page, name)).toContainText('Saver, radio on at about 0:0');
+  }
+});
+
+test('the long tests use a format that played: a TV without MP3 can still do them', async ({ page }) => {
+  await page.evaluate(() => { window.fail = { mp3: true }; });
+  await open(page, 'MP3');
+  await expect(row(page, 'MP3')).toContainText('Does not play');
+  await open(page, 'AAC');
+  await expect(title(page)).toHaveText('Do you hear music?');
+  await key(page, 'Enter');
+  for (const [name, ready] of [['Screen saver, video player', 'Put the remote down'], ['Leave and come back', 'Leave the app now']]) {
+    await open(page, name);
+    await expect(title(page)).toHaveText(ready);
+    expect(await page.evaluate(() => window.playing.getAttribute('src'))).toContain('aaclc');
+    await key(page, 'Escape', 'Escape');
   }
 });
 

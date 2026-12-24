@@ -217,16 +217,25 @@
 
   // ---------- 2. screen saver ----------
 
+  // The station for the long tests: the first format that this TV played, so that a TV without MP3 can still do them.
+  function station(kind) {
+    return FORMATS.find(function (f) {
+      var got = saved.results[f.id];
+      return got && got.words === 'Plays' && (kind === 'audio' || got.how === 'good');
+    }) || FORMATS[0];
+  }
+
   function minutes(ms) {
     var s = Math.floor(ms / 1000);
     return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
   }
 
   function runSaver(id, kind) {
+    var f = station(kind);
     run++;
     panel('Screen saver', 'Starting the radio', '', 'Back stops the test.');
-    play(FORMATS[0].url, kind, function (r) {
-      if (!r.ok) { result(id, 'unsure', 'Not tested', 'MP3 did not play: ' + r.why); home(); return; }
+    play(f.url, kind, function (r) {
+      if (!r.ok) { result(id, 'unsure', 'Not tested', f.name + ' did not play: ' + r.why); home(); return; }
       var t0 = Date.now(), last = t0, notes = [];
       panel('Screen saver', 'Put the remote down', '0:00', 'Do not press anything.\n\nWatch for the screen saver. When it comes on, listen: does the radio go on? ' +
         'Then press OK. Press it again if this screen shows no question.\n\nNothing after 30 minutes: the question comes by itself.');
@@ -257,10 +266,10 @@
   // ---------- 3. leave and come back ----------
 
   function runLeave() {
-    var mine = ++run, url = FORMATS[0].url;
+    var mine = ++run, f = station('video'), url = f.url;
     panel('Leave and come back', 'Starting the radio', '', 'Back stops the test.');
     play(url, 'video', function (r) {
-      if (!r.ok) { result('leave', 'unsure', 'Not tested', 'MP3 did not play: ' + r.why); home(); return; }
+      if (!r.ok) { result('leave', 'unsure', 'Not tested', f.name + ' did not play: ' + r.why); home(); return; }
       var m = media, last = Date.now(), leftAt = 0, clockThen = 0, back = false;
       saved.leaving = true;                        // still there at the next start: the TV closed the app
       save();

@@ -38,13 +38,13 @@ from the TV's apps.
 
 ## Run the tests
 
-Use Up, Down, OK and Back. Turn the sound up first.
+Use Up, Down, OK and Back. Turn the sound up first. Do the formats first: the other tests play the first format that worked.
 
 | Step | Time | What to do |
 |---|---|---|
 | **Test all formats** | about 3 minutes | After each format, say whether you hear music. |
 | **Leave and come back** | 1 minute | When asked, press Home and open another app. Listen for 20 seconds, then open Radio test again. |
-| **Screen saver, video player** | up to 30 minutes | Put the remote down. When the screen saver comes on, listen, then press OK and answer. |
+| **Screen saver, video player** | up to 30 minutes | Put the remote down for at least 15 minutes. When the screen saver comes on, listen, then press OK and answer. |
 | **Screen saver, audio player** | up to 30 minutes | The same. The two may differ: LG says the screen saver stays off while a *video* plays full screen. |
 
 Leave the TV's own screen saver and power settings as they are, and note them if you changed them before. When you are done, take a
