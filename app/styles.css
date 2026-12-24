@@ -206,9 +206,8 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .player .buffer-badge .spinner { width: 38px; height: 38px; border-width: 5px; margin-right: 18px; }
 
 /* ---------- radio ---------- */
-/* A station has no picture, so its page covers the (silent) video: the theme's page colour and its light. */
+/* A station has no picture: its logo, with rings round it. */
 .disc { position: relative; display: flex; align-items: center; justify-content: center; }
-.disc.big { width: 590px; height: 590px; margin: -100px 0 6px; }
 .disc.mini { width: 400px; height: 400px; }
 .ring { position: absolute; left: 11%; top: 11%; width: 78%; height: 78%; border-radius: 50%; border: 2px solid rgba(var(--light), 0.5); }
 .ring.r2 { left: 0; top: 0; width: 100%; height: 100%; opacity: 0.5; }
@@ -217,31 +216,11 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .disc .plate { width: 340px; height: 340px; border-radius: 38px; }
 .disc.mini .plate { width: 220px; height: 220px; border-radius: 28px; }
 .plate .initials .icon { width: 96px; height: 96px; stroke-width: 1.4; color: var(--t2); }
-.stile .plate .initials .icon { width: 52px; height: 52px; }
-.plate.sq .logo, .tile.card .sq .logo, .player .stile .sq .logo { max-width: 78%; max-height: 78%; }
+.plate.sq .logo, .tile.card .sq .logo { max-width: 78%; max-height: 78%; }
 .plate.lg.sq .logo { max-height: 90%; }
 /* Many station logos are white, made for a dark page: the same grey as in the lists shows them and dark ones. */
-.plate.sq.has-logo, .row.channels .tile.card .art.sq.has-logo, .player .stile .plate.sq.has-logo { background: var(--plate-row); }
-.player.radio { background: var(--night) var(--base); }
-.player.radio .state { background: none; }
-.radio .state::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  background: radial-gradient(900px 640px at 50% 38%, rgba(var(--light), 0.34), rgba(var(--light), 0)),
-    radial-gradient(1500px 1000px at 50% 40%, rgba(var(--deep), 0.5), rgba(var(--deep), 0)); }
-.sky-plain .radio .state::before { display: none; }
-.radio .center { padding-bottom: 60px; }
-.radio .offair .center { padding-bottom: 130px; }
-.radio .offair .plate.big { width: 260px; height: 260px; border-radius: 28px; }
-.radio .state .msg { max-width: 1500px; display: flex; align-items: center; margin-top: 0; font-size: 60px; font-weight: 800; letter-spacing: -1px; line-height: 1.2; }
-.radio .msg span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.radio .msg .icon { width: 40px; height: 40px; margin-left: 20px; fill: currentColor; color: var(--accent); }
-.radio .sub { display: flex; margin-top: 14px; height: 34px; font-size: 28px; color: var(--t2); }
-.radio .sub .where { padding: 0 12px 0 0; font-size: 28px; color: var(--t2); }
-.radio .sub .mini-flag { width: 33px; height: 22px; margin-right: 12px; }
-.radio .state .note { height: 32px; color: var(--t2); }
-.radio .offair .note { height: auto; }
-.radio .state .loadbar { margin-top: 20px; }
-.player.radio .playing .loadbar, .pstate.playing .loadbar, .pstate.idle .loadbar { visibility: hidden; }
-.player.radio .sclock { display: none; }  /* the clock is up in its corner */
+.plate.sq.has-logo, .row.channels .tile.card .art.sq.has-logo { background: var(--plate-row); }
+.pstate.playing .loadbar, .pstate.idle .loadbar { visibility: hidden; }
 .guide .pstate.radio { background: var(--card); }
 .pstate.radio .plate { animation: none; }
 .pstate.radio .note { height: 26px; margin-top: 8px; color: var(--t4); }
@@ -270,7 +249,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .band { padding: 8px 24px; margin-right: 4px; border-radius: 28px; font-size: 26px; font-weight: 600; line-height: 34px; color: var(--t2); white-space: nowrap; flex-shrink: 0; }
 .band.on { background: rgba(var(--ink), 0.16); color: var(--text); }
 .bands.active .band.on { background: var(--focus); color: var(--on-focus); }
-.deck { left: 1025px; top: 452px; }
+.deck { left: 1025px; top: 470px; }
 /* Drawn once at full size, then only moved and scaled. */
 .dlogo { position: absolute; left: -250px; top: -250px; width: 500px; height: 500px; display: flex; align-items: center; justify-content: center;
   transition: transform var(--move), opacity var(--move); }
@@ -287,29 +266,24 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .dial.tuning .dlogo:not(.p0) .ring { animation: none; }   /* only the tuned station sends waves */
 .dlogo .initials .icon { color: var(--text); }
 .dlogo.failed .plate { opacity: 0.45; }
-.dname { left: 225px; top: 700px; width: 1600px; height: 70px; display: flex; align-items: center; justify-content: center;
+.dname { left: 225px; top: 732px; width: 1600px; height: 70px; display: flex; align-items: center; justify-content: center;
   font-size: 60px; font-weight: 800; letter-spacing: -1px; line-height: 70px; }
 .dname span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dname .icon { width: 40px; height: 40px; margin-left: 20px; fill: currentColor; color: var(--accent); }
-.dsub { left: 225px; top: 772px; width: 1600px; text-align: center; font-size: 28px; line-height: 36px; color: var(--t2); }
-.scale { left: 160px; top: 828px; width: 1730px; height: 164px; border-radius: 28px; overflow: hidden;
+.dsub { left: 225px; top: 806px; width: 1600px; text-align: center; font-size: 28px; line-height: 36px; color: var(--t2); }
+.scale { left: 160px; top: 878px; width: 1730px; height: 104px; border-radius: 28px; overflow: hidden;
   background: rgba(var(--ink), 0.06); border: 1px solid rgba(var(--ink), 0.14); border-top-color: rgba(var(--light), 0.75); }
-.tape { position: absolute; left: -96px; top: 0; width: 1920px; height: 162px; }
-/* The ticks: beside the names, not behind them. */
+.tape { position: absolute; left: -96px; top: 0; width: 1920px; height: 102px; }
 .tape::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 52px;
   background: linear-gradient(90deg, var(--t4) 2px, transparent 2px) -1px 0 / 240px 52px repeat-x,
     linear-gradient(90deg, var(--t6) 2px, transparent 2px) 119px 0 / 240px 32px repeat-x,
     linear-gradient(90deg, rgba(var(--ink), 0.3) 2px, transparent 2px) -1px 0 / 20px 18px repeat-x; }
-.dst { position: absolute; top: 96px; width: 210px; margin-left: -105px; text-align: center; font-size: 24px; font-weight: 600; line-height: 34px;
-  color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dst.on { width: 264px; margin-left: -132px; color: var(--text); font-size: 26px; font-weight: 800; }
 .needle { position: absolute; left: 861px; top: 0; width: 6px; height: 84px; border-radius: 3px; background: var(--accent); }
 .dial.bare .deck, .dial.bare .scale { visibility: hidden; }
 .dial.bare .dname { font-size: 32px; font-weight: 500; letter-spacing: 0; color: var(--t2); }
 
-/* The resting screen: dark, and little on it, which moves every minute. */
-.player.radio.resting { background: var(--base); }
-.resting .state { visibility: hidden; }
+/* The resting screen: dark over everything, and little on it, which moves every minute. */
+.rest-cover { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 15; background: var(--base); }
 .rest { position: absolute; left: 0; top: 0; white-space: nowrap; color: var(--t6); }
 .rest .time { font-size: 104px; font-weight: 300; line-height: 1.15; }
 .rest .rname { max-width: 780px; font-size: 36px; overflow: hidden; text-overflow: ellipsis; }

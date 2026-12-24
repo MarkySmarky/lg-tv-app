@@ -1,27 +1,31 @@
-// A radio country as a dial: Left and Right tune, the station under the needle plays, and Up goes to the
-// genres, which narrow what is on the dial. Its catalog is one country's stations (stationsCtx in radio.js).
+// The radio's screen: stations on a dial. Left and Right tune, OK plays the station under the needle here and
+// it plays on (ctx.bar). Opened on a country (ctx from stationsCtx in radio.js), Up goes to the genres, which
+// narrow the dial; opened on any list of stations, it holds that list. When nobody touches the remote it rests:
+// a logo that stays for hours can burn into an OLED screen.
 (function (App) {
   'use strict';
   var UI = App.UI;
   var SIDE = 3;        // logos on each side of the middle one
-  var NAMES = 4;       // names on each side of the needle (the last one is half out)
   var STEP = 240;      // px between two stations on the scale (.scale in styles.css)
   var BANDS = 1730;    // px the genres have
-  var JUMP = 10;       // stations per CH+/CH-
+  var JUMP = 10;       // stations per CH+/CH- on a longer dial; a shorter one steps one, and round
+  var PLACES = [[240, 300], [1080, 620], [620, 160], [260, 700], [1100, 240], [700, 460]];   // the resting screen: left, top in px, one a minute
 
-  function Dial(ctx, country, genre) {
-    var self = this, cat = ctx.catalog;
+  // opts: { country, genre } for a country's stations, or { list, index, title, onReturn(index) }.
+  function Dial(ctx, opts) {
+    var self = this, cat = ctx.catalog, country = opts.country;
     this.ctx = ctx;
+    this.opts = opts;
     this.country = country;
     this.section = 'radio';
     this.el = UI.el('div', 'screen list dial');
     var header = UI.el('div', 'header');
-    header.appendChild(UI.el('h1', null, cat.titleFor('country', country)));
+    header.appendChild(UI.el('h1', null, country ? cat.titleFor('country', country) : opts.title || 'Radio'));
     this.count = header.appendChild(UI.el('div', 'count'));
     this.el.appendChild(header);
 
-    this.genres = [{ id: '', name: 'All' }].concat(cat.categoriesIn(country));
-    this.genre = Math.max(0, this.genres.map(function (g) { return g.id; }).indexOf(genre));
+    this.genres = country ? [{ id: '', name: 'All' }].concat(cat.categoriesIn(country)) : [];
+    this.genre = Math.max(0, this.genres.map(function (g) { return g.id; }).indexOf(opts.genre));
     this.bands = this.el.appendChild(UI.el('div', 'bandbox')).appendChild(UI.el('div', 'bands'));
     this.bandEls = this.genres.map(function (g, i) {
       var b = UI.el('div', 'band', g.name);
@@ -36,26 +40,23 @@
     this.sub = this.el.appendChild(UI.el('div', 'dsub'));
     var scale = this.el.appendChild(UI.el('div', 'scale'));
     this.tape = scale.appendChild(UI.el('div', 'tape'));
-    this.names = [];
-    for (var k = -NAMES; k <= NAMES; k++) this.names.push(this.addName(k));
     scale.appendChild(UI.el('i', 'needle'));
 
     this.chosen = null;         // the station the person tuned to: passing through a genre without it doesn't lose it
     this.timer = this.warmTimer = null;
     this.previewing = null;     // id of the station whose sound is on
+    this.resting = null;        // the dark cover, while it rests
   }
-
-  Dial.prototype.addName = function (k) {
-    var self = this, e = UI.el('div', 'dst' + (k ? '' : ' on'));
-    e.dir = 'auto';
-    e.style.left = (NAMES + k) * STEP + 'px';
-    e.addEventListener('click', function () { if (k) self.tune(self.at + k); else self.play(); });
-    return this.tape.appendChild(e);
-  };
 
   Dial.prototype.current = function () { return this.list && this.list[this.at]; };   // no list until first shown
 
-  // Also what fills the dial the first time.
+  // What fills the dial the first time: the list it was opened on, or the country's chosen genre.
+  Dial.prototype.open = function () {
+    if (this.country) { this.setGenre(this.genre); return; }
+    this.chosen = this.opts.list[this.opts.index];
+    this.fill(this.opts.list);
+  };
+
   Dial.prototype.setGenre = function (i) {
     var g = this.genres[i], cat = this.ctx.catalog;
     this.genre = i;
@@ -63,7 +64,11 @@
     // More genres than fit: the row slides, so the chosen one and a bit of the next can be seen.
     var b = this.bandEls[i];
     this.bands.style.transform = 'translateX(' + Math.min(0, BANDS - 160 - b.offsetLeft - b.offsetWidth) + 'px)';
-    this.list = g.id ? cat.listFor('category', g.id, this.country) : cat.listFor('country', this.country);
+    this.fill(g.id ? cat.listFor('category', g.id, this.country) : cat.listFor('country', this.country));
+  };
+
+  Dial.prototype.fill = function (list) {
+    this.list = list;
     this.count.textContent = App.Format.channels(this.list.length, true);
     for (var n in this.logos) this.deck.removeChild(this.logos[n]);
     this.logos = {};
@@ -96,10 +101,6 @@
       el = this.logos[i];
       el.className = 'dlogo p' + (i - this.at) + (this.ctx.store.isFailed(this.list[i].id) ? ' failed' : '');
     }
-    this.names.forEach(function (e, n) {
-      var st = self.list[self.at + n - NAMES];
-      e.textContent = st ? st.n : '';
-    });
     if (by && this.tape.animate && this.ctx.store.choice('motion') === 'on') {
       this.tape.animate([{ transform: 'translateX(' + (by > 0 ? STEP : -STEP) + 'px)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     }
@@ -133,12 +134,20 @@
 
   // The line under the name: the genre, and how the station is doing.
   Dial.prototype.show = function (st) {
-    var ch = this.current(), words = [(App.radioGenres || {})[ch.k[0]]];
+    var ch = this.current(), words = [(App.radioGenres || {})[ch.k[0]]], failed = this.ctx.store.isFailed(ch.id);
+    var onAir = this.isPlaying() && st.type === 'playing';
     this.el.classList.toggle('tuning', st.type === 'tuning');
-    this.logos[this.at].classList.toggle('failed', this.ctx.store.isFailed(ch.id));
-    words.push(st.type === 'tuning' ? 'Connecting…' : st.type === 'buffering' || (st.type === 'idle' && st.note) ? st.note : st.type === 'offair' ? App.Format.offAirShort(st.reason)
-      : this.ctx.store.isFailed(ch.id) && st.type === 'idle' ? 'May be off-air' : '');
+    this.el.classList.toggle('onair', onAir);
+    this.logos[this.at].classList.toggle('failed', failed);
+    words.push(onAir ? 'On air' : st.type === 'tuning' ? 'Connecting…' : st.type === 'buffering' ? st.note : st.type === 'offair' ? App.Format.offAirShort(st.reason)
+      : st.type !== 'idle' ? '' : failed ? (st.note ? 'Not on air right now. Press OK to try again.' : 'May be off-air') : st.note);
     this.sub.textContent = words.filter(Boolean).join(' · ');
+  };
+
+  // The station under the needle is the one the radio plays now.
+  Dial.prototype.isPlaying = function () {
+    var bar = this.ctx.bar, ch = this.current();
+    return !!(bar.on && ch && bar.channel().id === ch.id);
   };
 
   // ctx.bar may hold the preview back (the radio plays on, or was stopped): then the line under the name says so.
@@ -152,7 +161,10 @@
     return true;
   };
 
-  Dial.prototype.onRadio = function () { this.held(); };
+  Dial.prototype.onRadio = function () {
+    if (this.resting && !this.ctx.bar.on) this.rouse();    // it stopped by itself: something to see
+    else if (this.held() && !this.resting) this.hints();
+  };
 
   Dial.prototype.startPreview = function () {
     var self = this, ch = this.current(), tuner = this.ctx.tuner, store = this.ctx.store;
@@ -176,17 +188,69 @@
     this.previewing = null;
   };
 
+  // OK: the station under the needle plays, here and on; OK on the one that plays stops it.
   Dial.prototype.play = function () {
-    var self = this, cat = this.ctx.catalog, g = this.genres[this.genre].id;
+    var bar = this.ctx.bar;
     if (!this.current()) return;
     clearTimeout(this.timer);
-    this.ctx.play(this.list, this.at, function (end) {     // back: the station it ended on, still playing
-      self.previewing = null;
-      self.at = Math.max(0, end);
-      self.chosen = self.current();
-      self.tuned(0);
-      self.startPreview();
-    }, cat.titleFor(g ? 'category' : 'country', g || this.country));
+    if (this.isPlaying()) bar.stop();
+    else bar.take(this.list, this.at, true);
+    this.held();
+    this.hints();
+  };
+
+  // CH+ and CH- change station, as on TV: while the radio plays, the one they land on plays.
+  Dial.prototype.zap = function (a) {
+    var n = this.list.length, long = n > JUMP, bar = this.ctx.bar, from = this.at;
+    if (n < 2) return;
+    var d = (a === 'chup') === (this.ctx.store.choice('chUp') === 'next') ? 1 : -1;
+    var to = long ? Math.max(0, Math.min(n - 1, from + d * JUMP)) : (from + d + n) % n;
+    var on = bar.on;
+    this.tune(to);
+    if (!on || to === from) return;
+    bar.list = this.list;
+    bar.index = from;
+    bar.step(to - from);
+  };
+
+  Dial.prototype.nap = function (back) {
+    if (this.resting) return;   // the countdown ran again under it
+    this.back = back;          // it opened only to rest: a button goes back to where the person was
+    this.rest();
+  };
+
+  Dial.prototype.rest = function () {
+    var self = this, cover = this.resting = UI.el('div', 'rest-cover resting'), el = cover.appendChild(UI.el('div', 'rest'));
+    var time = el.appendChild(UI.el('div', 'time')), place = 0;
+    el.appendChild(UI.el('div', 'rname', this.ctx.bar.channel().n)).dir = 'auto';
+    function tick() {
+      var now = App.Format.clock(new Date(), self.ctx.store.setting('h12'));
+      if (now === time.textContent) return;
+      time.textContent = now;                                  // a new minute, a new place
+      el.style.left = PLACES[place % PLACES.length][0] + 'px';
+      el.style.top = PLACES[place++ % PLACES.length][1] + 'px';
+    }
+    tick();
+    this.restTick = setInterval(tick, 5000);
+    cover.addEventListener('click', function () { self.rouse(); });
+    document.body.appendChild(cover);                          // over the menu too
+    document.getElementById('clock').style.display = 'none';
+  };
+
+  Dial.prototype.wake = function () {
+    if (!this.resting) return;
+    clearInterval(this.restTick);
+    document.body.removeChild(this.resting);
+    this.resting = null;
+    document.getElementById('clock').style.display = '';
+    this.hints();
+  };
+
+  Dial.prototype.rouse = function () {
+    var back = this.back;
+    this.back = false;
+    this.wake();
+    if (back) this.ctx.back(); else this.held();
   };
 
   Dial.prototype.focusBands = function (on) {
@@ -196,21 +260,30 @@
   };
 
   Dial.prototype.hints = function () {
-    UI.hints((this.inBands ? [['left', 'Previous'], ['right', 'Next'], ['down', 'Stations']]
-      : [['OK', 'Now playing'], ['left', 'Previous'], ['right', 'Next']].concat(this.genres.length > 1 ? [['up', 'Genres']] : [],
-        [['CH+/CH−', 'Jump ' + JUMP], ['', 'Favorite', 'yellow']])).concat([['Back', 'Back']]));
+    var ch = this.current();
+    var keys = this.inBands ? [['left', 'Previous'], ['right', 'Next'], ['down', 'Stations']]
+      : [['OK', this.isPlaying() ? 'Stop' : 'Play'], ['left', 'Previous'], ['right', 'Next']].concat(this.genres.length > 1 ? [['up', 'Genres']] : [],
+        [['CH+/CH−', this.list && this.list.length > JUMP ? 'Jump ' + JUMP : 'Change station'], ['', ch && this.ctx.store.isFav(ch.id) ? 'Remove favorite' : 'Favorite', 'yellow']]);
+    UI.hints(keys.concat([['Back', this.ctx.bar.on ? 'Browse while it plays' : 'Back']]));
   };
 
   Dial.prototype.onShow = function () {
+    if (!this.list) this.open();                               // only now: the genres have a width once on screen
+    else if (this.current()) { this.renderTitle(); if (!this.previewing) this.tuned(0); }
     this.hints();
-    if (!this.list) this.setGenre(this.genre);             // only now: the genres have a width once on screen
-    else if (this.current()) this.renderTitle();              // a favorite can change while listening
   };
   Dial.prototype.onHide = function () { clearTimeout(this.timer); };
-  Dial.prototype.onVisibility = function (hidden) { if (hidden) this.stopPreview(); else if (this.current()) this.tuned(0); };
-  Dial.prototype.destroy = function () { this.stopPreview(); };
+  Dial.prototype.onVisibility = function (hidden) {
+    if (hidden) { this.back = false; this.wake(); this.stopPreview(); } else if (this.current()) this.tuned(0);
+  };
+  Dial.prototype.destroy = function () {
+    this.wake();
+    this.stopPreview();
+    if (this.opts.onReturn) this.opts.onReturn(this.at);       // the list follows
+  };
 
   Dial.prototype.onAction = function (a) {
+    if (this.resting) { this.rouse(); return true; }
     if (this.inBands) {
       if (a === 'left' || a === 'right') {
         var to = this.genre + (a === 'left' ? -1 : 1);
@@ -223,11 +296,10 @@
     }
     if (a === 'left') { if (!this.at) return false; this.tune(this.at - 1); return true; }
     if (a === 'right') { this.tune(this.at + 1); return true; }
-    if (a === 'chup') { this.tune(this.at + JUMP); return true; }
-    if (a === 'chdown') { this.tune(this.at - JUMP); return true; }
+    if (a === 'chup' || a === 'chdown') { this.zap(a); return true; }
     if (a === 'up') { if (this.genres.length > 1) this.focusBands(true); return true; }
     if (a === 'ok') { this.play(); return true; }
-    if (a === 'fav') { if (this.current()) { this.ctx.toggleFav(this.current()); this.renderTitle(); } return true; }
+    if (a === 'fav') { if (this.current()) { this.ctx.toggleFav(this.current()); this.renderTitle(); this.hints(); } return true; }
     return a === 'down';
   };
 

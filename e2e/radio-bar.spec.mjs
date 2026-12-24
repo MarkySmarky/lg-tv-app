@@ -24,7 +24,7 @@ async function listen(page) {
   await section(page, 'radio');
   await expect(focused(page)).toContainText('Alef');
   await press(page, 'Enter');
-  await expect(page.locator('.player.radio .state')).toHaveClass(/playing/);
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
   await press(page, 'Escape');
 }
 async function home(page) {
@@ -84,13 +84,13 @@ test('the player on Home: Up reaches it, OK stops and plays, the arrows and CH+ 
   await expect(page.locator('#menu')).toHaveClass(/open/);
 });
 
-test('from the player to Now playing and back, with the focus on a tile again', async ({ page }) => {
+test('from the player to the dial and back, with the focus on a tile again', async ({ page }) => {
   await open(page);
   await listen(page);
   const n = await played(page);
   await toBar(page);
   await press(page, 'ArrowLeft', 'ArrowLeft', 'Enter');
-  await expect(page.locator('.player.radio .msg span')).toHaveText('Alef');
+  await expect(page.locator('.dial .dname > span:first-child')).toHaveText('Alef');
   await expect(bar(page)).toBeHidden();
   await press(page, 'Escape');
   await expect(focused(page)).toHaveCount(1);
@@ -109,7 +109,7 @@ test('the menu opens the station from any screen, and Back returns there', async
   await press(page, 'ArrowLeft', ...Array(8).fill('ArrowDown'));
   await expect(page.locator('#menu .mi.focused')).toHaveText('Now playing');
   await press(page, 'Enter');
-  await expect(page.locator('.player.radio .msg span')).toHaveText('Alef');
+  await expect(page.locator('.dial .dname > span:first-child')).toHaveText('Alef');
   await press(page, 'Escape');
   await expect(page.locator('.categories-screen')).toBeVisible();
 });
@@ -138,35 +138,34 @@ test('TV lists don\'t preview while the radio plays; a TV channel in full screen
   await expect(bar(page)).toHaveClass('playing');
 });
 
-test('Now playing: OK stops and plays; stopped, it stays stopped on Home', async ({ page }) => {
+test('on the dial OK stops and plays; stopped, it stays stopped on Home', async ({ page }) => {
   await open(page);
   await section(page, 'radio');
   await expect(focused(page)).toContainText('Alef');
   await press(page, 'Enter');
-  await expect(page.locator('.player.radio .state')).toHaveClass(/playing/);
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
   await press(page, 'Enter');
-  await expect(page.locator('.player.radio .note')).toHaveText('Stopped. Press OK to play.');
+  await expect(page.locator('.dial .dsub')).toContainText('Press OK to play this station.');
   expect(await sound(page)).toBe('');
   await press(page, 'Escape');
   await expect(bar(page)).toHaveClass('stopped');
   expect(await sound(page)).toBe('');
   await press(page, 'Enter', 'Enter', 'Enter');
-  await expect(page.locator('.player.radio .state')).toHaveClass(/playing/);
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
 });
 
 test('in a list of stations, the one that plays goes on until OK on another', async ({ page }) => {
   await open(page);
   await home(page);
   await page.evaluate(() => App.ctx.show(new App.Screens.Stations(App.ctx, App.ctx.catalog.countryByCode.IL)));
-  const needle = page.locator('.dial .dst.on');
+  const needle = page.locator('.dial .dname > span:first-child');
   await expect(needle).toHaveText('Alef');
   await press(page, 'ArrowRight');
   await page.waitForTimeout(600);
   expect(await sound(page)).toContain('Alef');
   await press(page, 'Enter');
-  await expect(page.locator('.player.radio .msg span')).toHaveText('Bet');
-  await press(page, 'Escape');
   await expect(needle).toHaveText('Bet');
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
   expect(await sound(page)).toContain('Bet');
 });
 
@@ -223,7 +222,7 @@ test('once stopped, a station starts again only when asked: not by a list\'s pre
   await expect(focused(page)).toContainText('Alef');
   await press(page, 'y');                                           // a favorite, so it is in Favorites too
   await press(page, 'Enter');
-  await expect(page.locator('.player.radio .state')).toHaveClass(/playing/);
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
   await press(page, 'Escape');
   const quiet = async (where = '.pstate') => {
     await page.waitForTimeout(700);
@@ -235,10 +234,10 @@ test('once stopped, a station starts again only when asked: not by a list\'s pre
   await quiet();
   await page.evaluate(() => App.ctx.show(new App.Screens.Stations(App.ctx, App.ctx.catalog.countryByCode.IL)));
   await quiet('.dsub');                                             // the station they stopped, in the radio section too
-  await press(page, 'Enter', 'Enter', 'Escape');                    // OK: Now playing, OK: stop there, then back
+  await press(page, 'Enter', 'Enter');                              // OK: play, OK: stop
   await quiet('.dsub');
   await press(page, 'Enter');
-  await expect(page.locator('.player.radio .state')).toHaveClass(/playing/);
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
 });
 
 test('Signal\'s Home: the player sits beside the picture, which stays off until the radio stops', async ({ page }) => {
@@ -270,7 +269,7 @@ test('while a station plays on, turning the dial leaves it playing; OK changes s
   await section(page, 'radio');
   await expect(focused(page)).toHaveCount(1);
   await page.evaluate(() => App.ctx.radio.load('IL').then((cat) => App.stationsCtx(App.ctx, cat).openList('country', 'IL')));
-  const line = page.locator('.dial .dsub'), needle = page.locator('.dial .dst.on');
+  const line = page.locator('.dial .dsub'), needle = page.locator('.dial .dname > span:first-child');
   await expect(needle).toHaveText('Alef');
   const n = await played(page), src = await sound(page);
   await press(page, 'ArrowRight');
@@ -280,10 +279,8 @@ test('while a station plays on, turning the dial leaves it playing; OK changes s
   expect(await sound(page)).toBe(src);
   expect(await played(page)).toBe(n);
   await press(page, 'Enter');
-  await expect(page.locator('.player.radio .msg span')).toHaveText('Bet');
-  await expect(page.locator('.player.radio .state')).toHaveClass(/playing/);
-  await press(page, 'Escape');
   await expect(needle).toHaveText('Bet');
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
   await expect(line).not.toContainText('Press OK');
   expect(await sound(page)).toContain('Bet');
 });
