@@ -248,9 +248,15 @@ export function probe() {
   window.__design = {
     screens: () => Object.keys(App.Screens).filter((k) => isScreen(App.Screens[k])),
     selectors: coloured,
-    // Pictures on the page have loaded or failed, and their handlers have run.
-    settled: () => Promise.all(Array.from(document.images).filter((i) => !i.complete).map((i) => new Promise((r) => { i.addEventListener('load', r); i.addEventListener('error', r); })))
-      .then(() => new Promise((r) => setTimeout(r))),
+    // Pictures on the page have loaded or failed, and their handlers have run. One can join while others load: look again.
+    async settled() {
+      for (let waiting = true; waiting;) {
+        const loading = Array.from(document.images).filter((i) => !i.complete);
+        await Promise.all(loading.map((i) => new Promise((r) => { i.addEventListener('load', r); i.addEventListener('error', r); })));
+        await new Promise((r) => setTimeout(r));
+        waiting = Array.from(document.images).some((i) => !i.complete);
+      }
+    },
     // What it thinks is behind each text now, to compare with a real screenshot: [{ name, x, y, backs }].
     backs: () => findTexts().flatMap((t) => t.points.map((p) => ({ name: t.name, x: p.x, y: p.y,
       backs: (pixels(p, { el: t.el, options: [[0, 0, 0, 0]] }) || []).map(([back]) => back) }))).filter((p) => p.backs.length),
