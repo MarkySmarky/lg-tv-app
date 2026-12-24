@@ -16,6 +16,9 @@ function fakeNet() {
   Xhr.prototype.send = function () { this.sent = true; };
   Xhr.prototype.respond = function (status, text) { this.status = status; this.responseText = text || ''; this.onload(); };
   Xhr.prototype.fail = function () { this.status = 0; this.responseText = ''; this.onerror(); };
+  // The first bytes are in and more follow; a radio station never gets as far as onload.
+  Xhr.prototype.flow = function (status, text) { this.status = status; this.responseText = text; this.readyState = 3; if (this.onreadystatechange) this.onreadystatechange(); };
+  Xhr.prototype.abort = function () { this.aborted = true; this.status = 0; this.responseText = ''; };
   Xhr.prototype.expire = function () { this.status = 0; this.ontimeout(); };
   let t = 1000;
   return {
@@ -245,4 +248,59 @@ test('check: stale answers are dropped, so the cache does not grow over a long e
     net.advance(60000);                                       // every answer goes stale
   }
   assert.ok(Object.keys(probe.cache).length <= 2, Object.keys(probe.cache).length + ' kept');
+});
+
+// ----- audio mode: a radio station is often one endless sound file, so its answer never finishes -----
+const SOUND = '\ufffd\ufffd\u0090d\u0000\u0000';                  // MP3 bytes, read as text
+
+test('audio: the first bytes of a station prove it works, and the connection is closed at once', async () => {
+  const net = fakeNet(), probe = new Probe(net.factory, net.now);
+  const done = probe.check('https://r/live', 4000, true);
+  net.advance(300);
+  net.reqs[0].flow(200, SOUND);
+  assert.equal(net.reqs[0].aborted, true);
+  const r = await done;
+  assert.equal(r.kind, 'alive');
+  assert.equal(r.stream, true);
+  assert.equal(r.ms, 300);
+  assert.equal(probe.known('https://r/live').kind, 'alive');
+});
+
+test('audio: a station with a playlist is read to the end, like a TV channel', async () => {
+  const net = fakeNet(), probe = new Probe(net.factory, net.now);
+  const done = probe.check('https://r/live.m3u8', 4000, true);
+  for (const part of ['', '#EX', LIVE.slice(0, 20)]) net.reqs[0].flow(200, part);
+  assert.ok(!net.reqs[0].aborted);
+  net.reqs[0].respond(200, LIVE);
+  const r = await done;
+  assert.equal(r.kind, 'alive');
+  assert.equal(r.target, 6);
+  assert.ok(!r.stream);
+});
+
+test('audio: an error or a web page is not a station', async () => {
+  const net = fakeNet(), probe = new Probe(net.factory, net.now);
+  const gone = probe.check('https://r/gone', 4000, true), page = probe.check('https://r/page', 4000, true);
+  net.reqs[0].flow(404, 'Not found');
+  net.reqs[0].respond(404, 'Not found');
+  net.reqs[1].flow(200, '\n<html>');
+  net.reqs[1].respond(200, '\n<html><body>Closed</body></html>');
+  assert.equal((await gone).kind, 'dead');
+  assert.equal((await page).kind, 'invalid');
+});
+
+test('audio: race and warm check stations the same way', async () => {
+  const net = fakeNet(), probe = new Probe(net.factory, net.now);
+  const raced = probe.race(['https://r/1'], 4000, null, true);
+  probe.warm(['https://r/2'], 4000, true);
+  net.reqs.forEach((r) => r.flow(200, SOUND));
+  assert.equal((await raced)[0].kind, 'alive');
+  assert.deepEqual(net.reqs.map((r) => r.aborted), [true, true]);
+});
+
+test('a TV channel is never cut short: its check reads the whole answer', () => {
+  const net = fakeNet(), probe = new Probe(net.factory, net.now);
+  probe.check('https://h/tv', 4000);
+  net.reqs[0].flow(200, SOUND);
+  assert.ok(!net.reqs[0].aborted);
 });
