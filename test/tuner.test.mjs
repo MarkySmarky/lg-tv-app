@@ -950,13 +950,43 @@ test('audio: a station gets 20 s to start, also when it is known to work and whe
   t.tuner.tune(RADIO, t.listener);
   t.probe.calls[0].answer(['alive'], [{ stream: true }]);
   await tick();
-  t.clock.tick(19999);
+  t.clock.tick(19000);
   assert.equal(t.states.at(-1), 'tuning:1/1');
   t.video.fire('playing');
+  t.clock.tick(300);                               // heard
   t.video.fire('ended');
   assert.equal(t.states.at(-1), 'buffering:Reconnecting…');
   t.clock.tick(19999);
   assert.equal(t.states.at(-1), 'buffering:Reconnecting…');
   t.clock.tick(1);
   assert.equal(t.states.at(-1), 'offair:down');
+});
+
+// LG webOS 5, 2026-12-24: 'playing' came after 2.3 s, the sound (and the clock) 7.5 s later.
+test('audio: a station counts as playing once its clock moves, not when the TV says so', () => {
+  const t = setup();
+  t.tuner.tune(RADIO, t.listener);
+  t.video.fire('playing');
+  t.video.running = false;                         // the TV said so, but nothing is heard yet
+  t.clock.tick(5000);
+  t.video.fire('playing');
+  t.video.running = false;
+  t.clock.tick(2000);
+  assert.deepEqual(t.states, ['tuning:1']);
+  t.video.running = true;
+  t.clock.tick(500);
+  assert.deepEqual(t.states, ['tuning:1', 'playing:']);
+  t.clock.tick(30000);
+  assert.equal(t.states.length, 2, 'the start limit is off');
+});
+
+test('audio: a station that says it plays but never moves is given up after 20 s', () => {
+  const t = setup();
+  t.tuner.tune(RADIO, t.listener);
+  t.video.fire('playing');
+  t.video.running = false;
+  t.clock.tick(19000);
+  assert.equal(t.states.at(-1), 'tuning:1');
+  t.clock.tick(1500);
+  assert.equal(t.states.at(-1), 'offair:');
 });
