@@ -236,7 +236,7 @@ stations that publish them. A stream removed from iptv-org (for example after a 
 [iptv-org](https://github.com/iptv-org/iptv#legal)) disappears from every TV at its next refresh.
 Some streams only work in their own country. This project is not affiliated with LG Electronics,
 Samsung Electronics, Google, Amazon or iptv-org. Channel names and logos belong to their owners. Use it where
-watching these streams is allowed.
+watching these streams is allowed. The app says this too: Settings → *Legal and privacy*.
 
 ## License
 

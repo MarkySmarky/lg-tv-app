@@ -518,7 +518,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 #clock.cards ~ #hints { padding-left: 160px; }  /* lists: the hints start where the cards do */
 
 /* ---------- settings ---------- */
-.settings-list { position: relative; margin-top: 20px; width: 1300px; height: 720px; overflow: hidden; }
+.settings-list { position: relative; margin-top: 20px; width: 1300px; overflow: hidden; }
 .settings-inner { position: relative; transition: transform var(--move); }
 .settings-list h2 { height: 64px; padding: 24px 0 0 40px; font-size: 20px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); }
 .setting {
@@ -528,7 +528,8 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .setting .sval { margin-left: auto; color: var(--t6); }
 .setting.focused { background: var(--focus); color: var(--on-focus); font-weight: 800; }
 .setting.focused .sval { color: var(--on-focus-accent); }
-.about { margin-top: 40px; font-size: 24px; color: var(--t8); }
+.legal h2 { margin-top: 36px; font-size: 32px; font-weight: 700; color: var(--text); }
+.legal p { width: 1300px; margin-top: 10px; font-size: 28px; line-height: 40px; color: var(--t3); }
 .home .rows { top: 196px; height: 820px; }
 
 /* ---------- themes ---------- */
