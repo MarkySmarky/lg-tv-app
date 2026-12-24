@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Radio test</title>
+  <link rel="stylesheet" href="radio.css">
+</head>
+<body>
+  <div id="player"></div>  <!-- the test's <video> or <audio>, full screen behind everything, as in Live TV -->
+  <div id="left">
+    <h1>Radio test</h1>
+    <div id="tv"></div>
+    <div id="rows"></div>
+  </div>
+  <div id="right">
+    <div id="step"></div>
+    <h2 id="title"></h2>
+    <div id="big"></div>
+    <div id="text"></div>
+    <div id="buttons"></div>
+  </div>
+  <script src="platform.js"></script>  <!-- this TV's remote keys, from platforms/<brand>/ -->
+  <script src="radio.js"></script>
+</body>
+</html>
