@@ -364,9 +364,9 @@ function fakeProbe(known) {
   return {
     calls,
     known: (u) => (known && known[u]) || null,
-    race(urls, ms, onUpdate) {
+    race(urls, ms, onUpdate, audio) {
       const results = (kinds, extra) => urls.map((u, i) => Object.assign({ url: u, kind: kinds[i] }, (extra || [])[i]));
-      return new Promise((resolve) => calls.push({ urls, ms,
+      return new Promise((resolve) => calls.push({ urls, ms, audio,
         answer: (kinds, extra) => resolve(results(kinds, extra)),
         partial: (kinds) => onUpdate && onUpdate(results(kinds)) }));
     },
@@ -885,4 +885,78 @@ test('hush pauses the stream and stops reporting, without freeing the decoder', 
   assert.deepEqual(states, ['tuning:1']);
   tuner.tune(A, listener);                     // the same channel again: a fresh tune-in
   assert.deepEqual(states, ['tuning:1', 'tuning:1']);
+});
+
+// ----- audio mode: a channel marked `r` is sound only -----
+const RADIO = { id: 'radio', n: 'Radio', r: 1, s: [{ u: 'https://r/live' }] };
+
+async function radio(win) {
+  const t = probed();
+  t.tuner.tune(RADIO, t.listener);
+  t.probe.calls[0].answer(['alive'], [{ stream: true }]);
+  await tick();
+  live(t.video, win[0], win[1], 0);
+  t.seeks = [];
+  let at = 0;
+  Object.defineProperty(t.video, 'currentTime', { get: () => at, set: (v) => { if (!t.video.running) t.seeks.push(v); at = v; } });
+  t.video.fire('playing');
+  return t;
+}
+
+test('audio: the check is told when a channel is sound only', () => {
+  const t = probed();
+  t.tuner.tune(RADIO, t.listener);
+  t.tuner.tune(ONE, t.listener);
+  assert.deepEqual(t.probe.calls.map((c) => !!c.audio), [true, false]);
+});
+
+// Chromium, 2026-12-24: an endless MP3 has a live window of [0, Infinity]; seeking to its end threw every 5 s.
+test('a stream whose live window has no end plays on without a jump', () => {
+  const { video, clock, states, tuner, listener } = setup();
+  tuner.tune(ONE, listener);
+  live(video, 0, Infinity, 0);
+  video.fire('playing');
+  clock.tick(20000);
+  assert.ok(Math.abs(video.currentTime - 20) < 0.01, String(video.currentTime));
+  video.fire('waiting');
+  clock.tick(600);
+  assert.equal(states.at(-1), 'buffering:Buffering…');
+  assert.ok(Math.abs(video.currentTime - 20) < 0.01, String(video.currentTime));
+});
+
+test('audio: an endless station is never moved, even far behind what the TV calls live', async () => {
+  const t = await radio([0, 300]);
+  t.clock.tick(6000);
+  assert.ok(Math.abs(t.video.currentTime - 6) < 0.01, String(t.video.currentTime));
+});
+
+test('audio: a silent station is not nudged; it reconnects after 10 s', async () => {
+  const t = await radio([0, Infinity]);
+  t.clock.tick(1000);
+  t.video.ranges = [[0, 1], [3, 9]];
+  t.video.fire('waiting');
+  t.clock.tick(10000);
+  assert.deepEqual(t.seeks, [], 'a jump could make the server start over');
+  assert.equal(t.states.at(-1), 'buffering:Buffering…');
+  t.clock.tick(600);
+  assert.equal(t.states.at(-1), 'buffering:Reconnecting…');
+  assert.deepEqual(t.played, ['https://r/live', 'https://r/live']);
+});
+
+// LG webOS 5, 2026-12-24: an endless MP3 played, but took 10.6 s to start; a TV channel's 8 s would give up on it.
+test('audio: a station gets 20 s to start, also when it is known to work and when it reconnects', async () => {
+  const t = probed();
+  t.probe.known = (u) => ({ url: u, kind: 'alive', stream: true });
+  t.tuner.tune(RADIO, t.listener);
+  t.probe.calls[0].answer(['alive'], [{ stream: true }]);
+  await tick();
+  t.clock.tick(19999);
+  assert.equal(t.states.at(-1), 'tuning:1/1');
+  t.video.fire('playing');
+  t.video.fire('ended');
+  assert.equal(t.states.at(-1), 'buffering:Reconnecting…');
+  t.clock.tick(19999);
+  assert.equal(t.states.at(-1), 'buffering:Reconnecting…');
+  t.clock.tick(1);
+  assert.equal(t.states.at(-1), 'offair:down');
 });

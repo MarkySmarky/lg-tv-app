@@ -22,6 +22,12 @@ screen never freezes. It is kept in the TV's IndexedDB and put on screen when th
 (or at the next launch), because reading it takes the TV about half a second. The package carries a starting copy made on the installer's computer, never
 committed to the repo. Video always comes straight from the stations' servers.
 
+Radio stations are a second, separate list (`radio-build.js`, `radio-source.js`). The TV asks Radio Browser for one country at a
+time, up to 0.6 MB, only when Radio needs it, and keeps the last five countries in the same storage under their own keys. An old
+list shows at once and is refreshed for the next time. Favorite and recent stations are also kept as copies in the store, so they
+play without any list. Stations have the shape of a TV channel with `r: 1`, so the lists, search and the player work with both.
+Nothing here runs when the app starts, so a radio problem never delays or changes TV.
+
 ## 2. App layers
 
 ```mermaid
