@@ -58,7 +58,7 @@ Both hold the colour of a channel's logo, as three numbers (red, green, blue). T
 - Text on them must be readable whatever the logo's colour: add states to `e2e/design.spec.mjs` with a pale and a vivid one.
 - The light stays off in Black, and when Background light is off.
 - The light changes only after the focus has rested on a channel, never while a button is held.
-- It fades by opacity only, and doesn't fade at all with Motion off.
+- It fades by opacity only, and doesn't fade at all with Animations off.
 
 ## Type
 
@@ -114,7 +114,7 @@ Don't show focus by text colour alone, and don't use the focus colours for anyth
 1. Use variables for every colour. If none fits, add one to every theme in `app/themes.css` and to the table above.
 2. Take the font size, weight and corners from the lists.
 3. Give it a focused state: a ring or a fill.
-4. Animate only `transform` and `opacity`, and check it with Motion off.
+4. Animate only `transform` and `opacity`, and check it with Animations off.
 5. Look at it in all six themes, Black and Daylight above all.
 6. Run `npm test` (the rules on this page) and `npm run e2e` (`e2e/design.spec.mjs` opens every screen in every theme).
    If you added a screen or a style it doesn't show yet, add a state there.
