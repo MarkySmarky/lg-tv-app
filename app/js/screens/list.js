@@ -279,7 +279,8 @@
     this.section = type === 'favorites' ? 'favorites' : null;
     this.el = UI.el('div', 'screen list');
     var header = UI.el('div', 'header');
-    header.appendChild(UI.el('h1', null, ctx.catalog.titleFor(type, id, this.country)));
+    var place = ctx.catalog.countryByCode[type === 'country' ? id : this.country];
+    header.appendChild(UI.title(ctx.catalog.titleFor(type, id, this.country), place, type === 'country' ? '' : ctx.catalog.titleFor(type, id)));
     this.count = UI.el('div', 'count');
     header.appendChild(this.count);
     this.buttons = [];  // [{ el, ok }], left to right

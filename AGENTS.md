@@ -119,6 +119,7 @@ here and a test that guards it (`npm test` checks that every test named here exi
 | The dial is light in Daylight, and goes dark after two minutes without a button (a still picture can burn into a screen). | `e2e/radio-screens.spec.mjs`: "Daylight: the dial is light, as there is no picture; the resting screen is dark", `e2e/radio-screens.spec.mjs`: "the screen rests when nobody touches the remote; the first button only wakes it" |
 | A country's stations are a dial: the station's name stands above it, and the scale has no numbers or names (the source has no real frequencies). | `e2e/radio-screens.spec.mjs`: "a country is a dial: Left and Right tune, CH+ and CH- jump, and the scale has no numbers or names" |
 | The previews show the country as its flag beside the name, not in words. | `e2e/radio-screens.spec.mjs`: "the flag stands beside the name in the previews, and the country's name only without it" |
+| A page's title shows a country as its flag, not in words (its name only when the flag can't be had). | `e2e/radio-screens.spec.mjs`: "page titles show a country as its flag, and its name only when the flag cannot be had" |
 | App ids never change. | `test/build.test.mjs`: "the app ids never change" |
 | Every pull request runs all three checks, and none can be skipped. | `test/ci.test.mjs`: "the merge gate runs every scenario and the performance checks on each pull request" |
 

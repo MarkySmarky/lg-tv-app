@@ -104,6 +104,11 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .header { display: flex; align-items: center; height: 110px; padding-right: 230px; white-space: nowrap; }  /* the right end is the clock's */
 .header > h1 { overflow: hidden; text-overflow: ellipsis; }
 .header h1 { font-size: 54px; font-weight: 800; margin-right: 40px; letter-spacing: -1px; }
+/* A country in a title: its flag, as on the country's card. */
+.header > h1.with-flag { display: flex; align-items: center; overflow: visible; }  /* its edge isn't cut */
+.title-flag { width: 84px; height: 56px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(var(--ink), 0.2), 0 8px 24px rgba(var(--shadow), 0.35); }
+.with-flag > span { margin-right: 24px; }
 
 /* ---------- logo plates ----------
    Blurred shadows and filters are slow to draw on the TV (2026-12-19: removing them from the

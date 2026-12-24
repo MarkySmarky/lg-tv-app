@@ -37,7 +37,7 @@ const toStations = async (page) => {
   await toRadio(page);
   await expect(focused(page)).toContainText('Alef');
   await press(page, ...right(8), 'Enter');
-  await expect(title(page)).toHaveText('Israel');
+  await expect(title(page)).toHaveAccessibleName('Israel');
 };
 
 test('the menu and Home both open Radio, which shows the country\'s stations', async ({ page }) => {
@@ -211,6 +211,37 @@ test('the flag stands beside the name in the previews, and the country\'s name o
   await expect(inWords).toHaveCount(0);
   await flag.evaluate((f) => f.onerror());
   await expect(inWords).toHaveText('Israel');
+});
+
+test('page titles show a country as its flag, and its name only when the flag cannot be had', async ({ page }) => {
+  await open(page);
+  await page.route('https://flagcdn.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"/>' }));
+  const flag = title(page).locator('img'), is = async (words, alt) => {
+    await expect(title(page)).toHaveText(words);
+    await expect(flag).toHaveAttribute('alt', alt);
+    await expect(flag).toHaveAttribute('src', /flagcdn/);
+  };
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  await is('', 'Israel');
+  await flag.evaluate((f) => f.onerror());
+  await expect(title(page)).toHaveText('Israel');
+  await expect(flag).toHaveCount(0);
+  await page.evaluate(() => App.ctx.openList('category', 'news', 'FR'));
+  await is('News', 'France');
+  const word = await title(page).locator('span').boundingBox(), box = await flag.boundingBox();
+  expect(box.x - word.x - word.width).toBe(24);
+  await flag.evaluate((f) => f.onerror());
+  await expect(title(page)).toHaveText('News · France');
+  await press(page, 'Escape', 'Escape');
+
+  await page.evaluate(() => App.ctx.show(new App.Screens.Stations(App.ctx, App.ctx.catalog.countryByCode.FR)));
+  await expect(page.locator('.dial')).toBeVisible();
+  await is('', 'France');
+  await press(page, 'Escape');
+  await toRadio(page);                                     // a station from the country's row: the same title on its dial
+  await names(page, 'Israel').first().click();
+  await expect(page.locator('.dial')).toBeVisible();
+  await is('', 'Israel');
 });
 
 test('another country: from All countries, and then it is on the page', async ({ page }) => {

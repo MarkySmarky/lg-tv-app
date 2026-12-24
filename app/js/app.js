@@ -261,7 +261,8 @@
         pinLocalCountry();
       },
       // onReturn(index): called when the player closes, so a guide list can keep the stream going.
-      play: function (list, i, onReturn, title) {
+      // place: the country that title names, if it does.
+      play: function (list, i, onReturn, title, place) {
         // From Home rows / resume (no title): zap through the channel's own country, in its order, or your stations.
         // Favorites hold both kinds: CH+/CH- stay with the one that plays.
         var ch = list[i], from = list, same = function (x) { return !x.r === !ch.r; };
@@ -277,7 +278,7 @@
         }
         // A station plays on the dial. The one that already plays is not started again.
         if (bar.on && bar.channel().id === ch.id) { bar.list = list; bar.index = i; } else bar.take(list, i, true);
-        push(new S.Dial(ctx, { list: list, index: i, title: title, onReturn: back }));
+        push(new S.Dial(ctx, { list: list, index: i, title: title, place: place, onReturn: back }));
       },
       // What bar plays, or played last, on the dial.
       openRadio: function () {
