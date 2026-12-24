@@ -1,7 +1,7 @@
 // Settings: one list in groups. OK steps the focused line to its next choice; clearing wants a second OK.
 (function (App) {
   'use strict';
-  var UI = App.UI;
+  var UI = App.UI, HEIGHT = 836;   // of the list: down to the button hints
 
   function Settings(ctx) {
     this.ctx = ctx;
@@ -17,8 +17,6 @@
     this.inner = UI.el('div', 'settings-inner');
     this.list.appendChild(this.inner);
     this.el.appendChild(this.list);
-    this.about = UI.el('div', 'about');
-    this.el.appendChild(this.about);
     this.items = [];
   }
 
@@ -99,7 +97,14 @@
         value: function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
         ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } },
       this.choiceItem('Display', 'motion', 'Motion', { on: 'On', off: 'Off' }, ctx.tick),
-      this.choiceItem('Display', 'hints', 'Button hints', { on: 'On', off: 'Off' }, ctx.tick)
+      this.choiceItem('Display', 'hints', 'Button hints', { on: 'On', off: 'Off' }, ctx.tick),
+
+      { id: 'version', group: 'About', name: 'Version', value: function () { return App.config.version; }, ok: none },
+      { id: 'list', group: 'About', name: 'Channel list',
+        value: function () {
+          return 'Updated ' + new Date(ctx.catalog.data.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        }, ok: none },
+      { id: 'legal', group: 'About', name: 'Legal and privacy', value: none, ok: function () { ctx.openLegal(); } }
     ]);
   };
 
@@ -124,20 +129,22 @@
 
   Settings.prototype.refresh = function () {
     this.items.forEach(function (it) { it.val.textContent = it.value(); });
-    this.about.textContent = 'Live TV v' + App.config.version + ' · channel list from ' +
-      String(this.ctx.catalog.data.updated).slice(0, 10) + ' · channels by iptv-org';
   };
 
   // Scrolls no more than needed, always to the start of a line; a group's first line brings its title along.
+  // The list ends above a line that would be cut through its text.
   Settings.prototype.focus = function (i) {
     function start(it) { return (it.title || it.el).offsetTop; }
-    var it = this.items[i], to = it.el.offsetTop + it.el.offsetHeight;
-    var top = Math.max(Math.min(this.top, start(it)), to - this.list.clientHeight);
+    var it = this.items[i], to = it.el.offsetTop + it.el.offsetHeight + 16;
+    var top = Math.max(Math.min(this.top, start(it)), to - HEIGHT);
     this.items[this.index].el.classList.remove('focused');
     this.index = i;
     it.el.classList.add('focused');
     this.top = start(this.items.find(function (x) { return start(x) >= top; }));
     this.inner.style.transform = 'translateY(' + -this.top + 'px)';
+    var end = this.top + HEIGHT - 68;   // a line's text ends 62px down
+    var cut = this.items.find(function (x) { return x.el.offsetTop > end; });
+    this.list.style.height = (cut ? Math.min(start(cut) - this.top, HEIGHT) : HEIGHT) + 'px';
   };
 
   Settings.prototype.onShow = function () {

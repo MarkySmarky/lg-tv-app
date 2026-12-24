@@ -17,7 +17,7 @@ and `platforms/` use the variables and never write a colour themselves.
 | Group | Variables | For |
 |---|---|---|
 | Text | `--text`, `--t1`, `--t2`, `--t3`, `--t4`, `--t5`, `--t6` | From strong to faint. All are readable on the page, a pane and a card. |
-| Small print | `--t7`, `--t8`, `--t9` | Version, row numbers, the letter strip, menu icons. Too faint for a sentence. |
+| Small print | `--t7`, `--t8`, `--t9` | Row numbers, the letter strip, menu icons. Too faint for a sentence. |
 | Text over Home's light | `--soft`, `--dim`, `--clock` | Names, captions and headings on Home; the clock. |
 | Page | `--base`, `--night`, `--corner` | The flat page colour, the gradient on it, and the colour that covers the preview's corners. |
 | Surfaces | `--pane`, `--card`, `--lift`, `--button`, `--track`, `--strip` | A tile or button, a solid card, a plate without a logo, a player button, the empty part of a progress bar, the hint bar and closed menu. |

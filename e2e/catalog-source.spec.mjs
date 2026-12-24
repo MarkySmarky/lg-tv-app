@@ -87,6 +87,12 @@ async function firstLaunchOffline(page) {
   await expect(page.locator('#splash')).toContainText('Press OK to try again', { timeout: 10000 });
 }
 
+test('first launch offline: the message has no address or file name in it', async ({ page }) => {
+  await page.addInitScript(() => { window.Worker = undefined; });   // built on the page: its errors carry the full address
+  await firstLaunchOffline(page);
+  await expect(page.locator('#splash .splash-text')).toHaveText('Could not get the channel list. Check that the TV is online. Press OK to try again.');
+});
+
 test('first launch offline: OK tries again once the TV is online', async ({ page }) => {
   await firstLaunchOffline(page);
   await iptvOrg(page);

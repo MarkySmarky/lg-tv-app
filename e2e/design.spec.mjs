@@ -80,7 +80,8 @@ const STATES = [
 
   { name: 'Settings', go: section('settings'), ready: '.setting.focused' },
   { name: 'Settings, end', go: keys(...Array(30).fill('ArrowDown')) },
-  { name: 'Settings, 12-hour clock', go: keys('ArrowUp', 'ArrowUp', 'Enter'), ready: '#clock small' },
+  { name: 'Settings, 12-hour clock', go: keys(...Array(5).fill('ArrowUp'), 'Enter'), ready: '#clock small' },
+  { name: 'Legal', go: (page) => page.evaluate(() => App.ctx.openLegal()), ready: '.legal p' },
   { name: 'Theme', go: (page) => page.evaluate(() => App.ctx.openThemes()), ready: '.themes-screen .badge' },
   { name: 'Theme, on another one', go: keys('ArrowRight') },
   { name: 'Toast', go: toast('Added Kan 11 to Favorites'), ready: '#toast.show' },

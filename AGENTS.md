@@ -97,6 +97,7 @@ here and a test that guards it (`npm test` checks that every test named here exi
 | Only `transform` and `opacity` animate, and nothing is blurred: slow TVs must stay smooth. | `test/design.test.mjs`: "motion: transitions and keyframes change only transform and opacity", `test/design.test.mjs`: "no blur, and filters only where the document allows them" |
 | Every theme is as fast as the first. | `e2e/performance.spec.mjs`: "themes" |
 | The app works on a 2018 TV, and draws its icons. | `test/compat.test.mjs`: "styles use only what the oldest TV engine has", `test/compat.test.mjs`: "no symbol characters on screen: icons are drawn" |
+| The app never says on screen where the channel list comes from. The README does. | `test/compat.test.mjs`: "the app never says on screen where the channel list comes from" |
 | App ids never change. | `test/build.test.mjs`: "the app ids never change" |
 | Every pull request runs all three checks, and none can be skipped. | `test/ci.test.mjs`: "the merge gate runs every scenario and the performance checks on each pull request" |
 

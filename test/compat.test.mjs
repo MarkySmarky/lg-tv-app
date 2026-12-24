@@ -64,3 +64,13 @@ test('no symbol characters on screen: icons are drawn', () => {
   }
   assert.deepEqual(found, []);
 });
+
+test('the app never says on screen where the channel list comes from', () => {
+  const found = [];
+  for (const file of scripts(root)) {
+    parse(readFileSync(file, 'utf8'), { ecmaVersion: 2017, sourceType: 'script', onToken: (t) => {
+      if (typeof t.value === 'string' && /iptv-org/i.test(t.value)) found.push(`${file.slice(root.length)}: ${t.value}`);
+    } });
+  }
+  assert.deepEqual(found, ['config.js: https://iptv-org.github.io/api/'], 'only the address it downloads from');
+});

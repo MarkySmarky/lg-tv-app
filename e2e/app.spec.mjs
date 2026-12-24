@@ -859,7 +859,7 @@ async function choose(page, name, value) {
 
 test('Settings: grouped, and the focused line is always in view', async ({ page }) => {
   await openSettings(page);
-  await expect(page.locator('.settings-list h2')).toHaveText(['Watching', 'Start', 'Home', 'Lists', 'History', 'Display']);
+  await expect(page.locator('.settings-list h2')).toHaveText(['Watching', 'Start', 'Home', 'Lists', 'History', 'Display', 'About']);
   const inView = (sel) => page.locator('.settings-list').evaluate((box, s) => {
     const b = box.getBoundingClientRect(), r = box.querySelector(s).getBoundingClientRect();
     return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
@@ -892,12 +892,48 @@ test('Settings: scrolling never cuts a line at the top of the list', async ({ pa
   }
 });
 
+test('Settings: the bottom of the list never cuts through a text', async ({ page }) => {
+  await openSettings(page);
+  await page.addStyleTag({ content: '.settings-inner { transition: none !important; }' });
+  const cut = () => page.locator('.settings-list').evaluate((box) => {
+    const bottom = box.getBoundingClientRect().bottom, text = document.createRange();
+    return [...box.querySelectorAll('h2, .sname')].filter((el) => {
+      text.selectNodeContents(el);
+      const r = text.getBoundingClientRect();
+      return getComputedStyle(el).visibility === 'visible' && r.top < bottom && r.bottom > bottom;
+    }).map((el) => el.textContent);
+  });
+  const lines = await page.locator('.setting').count();
+  for (const key of ['ArrowDown', 'ArrowUp']) {
+    for (let i = 1; i < lines; i++) {
+      await press(page, key);
+      expect(await cut()).toEqual([]);
+      await expect(page.locator('.setting.focused')).toBeVisible();
+    }
+  }
+});
+
+test('Settings, About: the version, the channel list\'s date, and the legal page', async ({ page }) => {
+  await openSettings(page);
+  await toSetting(page, 'Version');
+  await expect(settingValue(page)).toHaveText('1.0.0');
+  await toSetting(page, 'Channel list');
+  await expect(settingValue(page)).toHaveText('Updated 1 January 2026');
+  await toSetting(page, 'Legal and privacy');
+  await press(page, 'Enter');
+  await expect(screenTitle(page)).toHaveText('Legal and privacy');
+  await expect(page.locator('.screen:visible h2')).toHaveText(['Channels', 'Names and logos', 'Privacy', 'License']);
+  const end = await page.locator('.screen:visible p').last().evaluate((p) => p.getBoundingClientRect().bottom);
+  expect(end).toBeLessThan(1016);                          // all of it above the button hints: it doesn't scroll
+  await press(page, 'Escape');
+  await expect(focused(page)).toContainText('Legal and privacy');
+});
+
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
     ['Preview in channel lists', 'Channel bar stays for', 'CH+ goes to', 'Open the app on', 'Favorites', 'Recent', 'Browse', 'Background light', 'Reset home rows', 'Your country', "Channels that didn't play", 'Get the channel list again', 'Forget off-air channels',
-      'Remember what I watch', 'Clear history', 'Clear favorites', 'Theme', 'Clock', 'Motion', 'Button hints']);
-  await expect(page.locator('.screen:visible .about')).toContainText('Live TV v');
+      'Remember what I watch', 'Clear history', 'Clear favorites', 'Theme', 'Clock', 'Motion', 'Button hints', 'Version', 'Channel list', 'Legal and privacy']);
   await toSetting(page, 'Clock');
   await press(page, 'Enter');
   await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('12-hour');
