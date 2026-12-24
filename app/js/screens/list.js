@@ -33,12 +33,14 @@
     return t;
   }
 
-  // opts: {items, showCountry, onOk(i), emptyText}
+  // opts: {items, showCountry, place, onOk(i), emptyText}
+  // place: the country in the page's title; its flag isn't shown again here.
   function GuidePanel(ctx, opts) {
     var self = this;
     this.ctx = ctx;
     this.o = opts;
     this.items = opts.items;
+    this.place = opts.place;
     this.timer = null;
     this.el = UI.el('div', 'guide');
     this.grid = new UI.VirtualGrid(gridOpts({
@@ -98,7 +100,7 @@
     info.classList.toggle('has-guide', guided);             // known before the guide loads, so nothing jumps
     var title = who.appendChild(UI.el('div', 'title'));
     title.appendChild(UI.el('span', null, ch.n));
-    if (country) title.appendChild(UI.flag(country));
+    if (country && !(this.place && this.place.code === country.code)) title.appendChild(UI.flag(country));
     who.appendChild(UI.el('div', 'sub', category));
     info.appendChild(who);
     var turn = this.infoTurn = (this.infoTurn || 0) + 1, self = this;
@@ -279,7 +281,7 @@
     this.section = type === 'favorites' ? 'favorites' : null;
     this.el = UI.el('div', 'screen list');
     var header = UI.el('div', 'header');
-    var place = ctx.catalog.countryByCode[type === 'country' ? id : this.country];
+    var place = this.place = ctx.catalog.countryByCode[type === 'country' ? id : this.country];
     header.appendChild(UI.title(ctx.catalog.titleFor(type, id, this.country), place, type === 'country' ? '' : ctx.catalog.titleFor(type, id)));
     this.count = UI.el('div', 'count');
     header.appendChild(this.count);
@@ -327,7 +329,7 @@
     var cat = ctx.catalog, hidden = !this.list.length && (cat.byCountry[this.id] || cat.byCategory[this.id]);
     this.panel = new GuidePanel(ctx, {
       items: this.list,
-      showCountry: this.type !== 'country' && !this.country,
+      showCountry: !this.place, place: this.place,
       emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.'
         : hidden ? "Every channel here failed recently. Settings > Channels that didn't play shows them." : 'No channels.',
       onOk: function (i) { self.play(i); }

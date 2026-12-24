@@ -20,8 +20,9 @@
     this.country = country;
     this.section = 'radio';
     this.el = UI.el('div', 'screen list dial');
+    this.place = country ? cat.countryByCode[country] : opts.place;   // the title's flag; not shown again beside the station
     var header = UI.el('div', 'header');
-    header.appendChild(UI.title(country ? cat.titleFor('country', country) : opts.title || 'Radio', country ? cat.countryByCode[country] : opts.place));
+    header.appendChild(UI.title(country ? cat.titleFor('country', country) : opts.title || 'Radio', this.place));
     this.count = header.appendChild(UI.el('div', 'count'));
     this.el.appendChild(header);
 
@@ -143,7 +144,7 @@
     name.dir = 'auto';
     this.title.textContent = '';
     this.title.appendChild(name);
-    this.title.appendChild(UI.flag(this.ctx.catalog.countryByCode[ch.c]));
+    if (!this.place) this.title.appendChild(UI.flag(this.ctx.catalog.countryByCode[ch.c]));
     if (this.ctx.store.isFav(ch.id)) this.title.appendChild(UI.icon('favorites'));
   };
 

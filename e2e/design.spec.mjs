@@ -155,7 +155,7 @@ const STATES = [
   { name: 'Stations, connecting', start: USED, stream: { type: 'tuning' }, go: stations, ready: '.dial.tuning' },
   { name: 'Stations, off-air', start: USED, stream: { type: 'offair', reason: 'gone' }, go: stations, ready: '.dlogo.failed' },
   { name: 'Stations, while another plays', start: USED, stream: { type: 'playing' }, go: async (page) => { await behind(0)(page); await page.evaluate(() => App.ctx.show(new App.Screens.Dial(App.stationsCtx(App.ctx, App.ctx.radio.current), { country: 'IL' }))); await press(page, 'ArrowRight'); }, ready: '.dial .dsub' },
-  { name: 'Stations, a flag that does not come', go: async (page) => { await stations(page); await page.evaluate(() => document.querySelector('.dname .flag').onerror()); }, ready: '.flag-name' },
+  { name: 'Stations, a flag that does not come', go: async (page) => { await listen(0)(page); await page.evaluate(() => document.querySelector('.dname .flag').onerror()); }, ready: '.flag-name' },
   { name: 'Favorites with stations', stream: { type: 'playing' }, go: async (page) => { await section('favorites')(page); await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown'); }, ready: '.pstate.radio' },
   { name: 'Search, radio', stream: { type: 'playing' }, go: async (page) => { await radio(page); await section('search')(page); await type('a', /Radio in Israel · 11/)(page); await press(page, 'ArrowDown'); }, ready: '.side.on' },
   { name: 'Search, a side without results', go: async (page) => { await type('zzz', /Radio in Israel · 0/)(page); await press(page, 'ArrowUp', 'ArrowDown'); }, ready: '.side.focused' },
