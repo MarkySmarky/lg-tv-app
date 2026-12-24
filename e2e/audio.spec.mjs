@@ -14,7 +14,7 @@ const test = base.extend({
     const server = createServer((req, res) => {
       station.asked++; station.open++;
       res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Access-Control-Allow-Origin': '*' });
-      res.write(frames(100));
+      res.write(frames(Number(new URL(req.url, station.url).searchParams.get('burst')) || 1000));   // a burst first, as real stations send
       const more = setInterval(() => res.write(frames(8)), 200);
       res.on('close', () => { clearInterval(more); station.open--; });
     });
@@ -52,3 +52,19 @@ test('an endless MP3 station plays on one connection, with no errors', async ({ 
   await expect.poll(() => station.asked).toBe(3);
   await expect.poll(() => station.open).toBe(1);                       // checking the next station hangs up too
 });
+
+// TEMPORARY: how much sound does this Chromium want before it starts? Removed once CI has answered.
+for (const burst of [100, 200, 400, 1000]) {
+  test(`diagnose: start after a burst of ${burst} frames`, async ({ page, station, browser }) => {
+    await page.route(/^https:/, (r) => r.abort());
+    await page.goto('/');
+    const r = await page.evaluate((u) => new Promise((done) => {
+      const v = document.createElement('video'), t = performance.now(), seen = [];
+      const at = (what) => seen.push(what + ' ' + Math.round(performance.now() - t));
+      for (const e of ['loadedmetadata', 'canplay', 'playing', 'waiting', 'stalled', 'error']) v.addEventListener(e, () => { at(e); if (e === 'playing' || e === 'error') done(seen); });
+      setTimeout(() => done(seen.concat('gave up', 'readyState ' + v.readyState, 'networkState ' + v.networkState)), 20000);
+      v.muted = true; v.src = u; v.play().catch((e) => at(e.name));
+    }), station.url + '?burst=' + burst);
+    console.log(`DIAG ${browser.version()} burst ${burst}: ${r.join(', ')}; asked ${station.asked}`);
+  });
+}
