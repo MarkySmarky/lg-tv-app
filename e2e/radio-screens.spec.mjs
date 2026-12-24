@@ -308,3 +308,16 @@ test('Search opens on radio when coming from Radio, and a side with nothing give
   await page.locator('.search-input').fill('gimel');
   await expect(sides(page).nth(1)).toHaveClass(/on/);
 });
+
+test('Signal\'s Home, which has no side menu, leads to Radio and never plays a station in silence', async ({ page }) => {
+  await open(page, { settings: { autoPinned: 'IL', theme: 'signal' } });
+  await page.evaluate(() => App.ctx.radio.load('IL').then((cat) => App.ctx.store.toggleFav(cat.data.channels[0])));
+  await page.evaluate(() => { App.ctx.goSection('countries'); App.ctx.goSection('home'); });
+  await expect(page.locator('.stage-channels .focused')).toHaveCount(1);
+  await press(page, 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft');
+  await expect(page.locator('.stage-info')).toContainText('Alef');
+  await page.waitForTimeout(600);
+  expect((await played(page)).filter((u) => u.includes('Alef'))).toEqual([]);
+  await page.locator('.stage-links .tile', { hasText: 'Radio' }).click();
+  await expect(title(page)).toHaveText('Radio');
+});

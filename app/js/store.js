@@ -14,7 +14,7 @@
     preview: ['sound', 'silent', 'off'], barSeconds: [6, 3, 10], chUp: ['next', 'previous'],
     startOn: ['home', 'last', 'favorites'], light: ['sun', 'evening', 'plain'], offAir: ['show', 'hide'],
     history: ['on', 'off'], motion: ['on', 'off'], hints: ['on', 'off'],
-    theme: ['sunset', 'ocean', 'aurora', 'velvet', 'black', 'daylight']  // the same ids as theme.js (tested)
+    theme: ['sunset', 'signal', 'ocean', 'aurora', 'velvet', 'black', 'daylight']  // the same ids as theme.js (tested)
   };
 
   // defer(fn): runs fn a little later (default 2 s). Writing localStorage on the TV takes a frame

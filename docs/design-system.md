@@ -10,7 +10,7 @@ What was decided for good, and the test that guards each decision, is in [AGENTS
 
 ## Colours
 
-Every colour is a variable in `app/themes.css`. Each theme sets the same variables, and changes nothing but colours: no picture,
+Every colour is a variable in `app/themes.css`. Each theme sets the same variables, and changes nothing but colours (Signal's own Home is a screen, `app/js/screens/stage.js`, not theme CSS): no picture,
 filter or animation. `app/styles.css`, pages, scripts
 and `platforms/` use the variables and never write a colour themselves.
 
@@ -30,6 +30,7 @@ and `platforms/` use the variables and never write a colour themselves.
 | Logos | `--plate`, `--plate-lit`, `--plate-row`, `--plate-bar`, `--plate-focus`, `--plate-line`, `--logo-line` | What is behind a logo. The same in every theme, because logos are drawn for a light background. |
 | Fixed meaning | `--failed`, `--on-failed`, `--yellow` | An off-air badge and the remote's yellow button. The same in every theme. `--blue` and `--live` are too. |
 | Light | `--light`, `--deep`, `--sun` | The light behind Home and the loading screen: its colour, its darker colour, and where it comes from (`--sun` is a position, so it is in `app/styles.css`). |
+| Frame | `--ring-from`, `--ring-to` | The icon's line round the picture on The Screen, Signal's Home. The same in every theme. |
 | Loading | `--shine` | The glass shine that crosses the icon. |
 
 Text must have a contrast of 4.5 on what it sits on, small print 3. `npm test` works this out for the usual pairs in
@@ -115,7 +116,7 @@ Don't show focus by text colour alone, and don't use the focus colours for anyth
 2. Take the font size, weight and corners from the lists.
 3. Give it a focused state: a ring or a fill.
 4. Animate only `transform` and `opacity`, and check it with Animations off.
-5. Look at it in all six themes, Black and Daylight above all.
+5. Look at it in all seven themes, Black and Daylight above all.
 6. Run `npm test` (the rules on this page) and `npm run e2e` (`e2e/design.spec.mjs` opens every screen in every theme).
    If you added a screen or a style it doesn't show yet, add a state there.
 7. If a rule really has to give, add a line to the exceptions table with the reason, in the same pull request.

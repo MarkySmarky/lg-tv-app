@@ -12,6 +12,7 @@
   --plate-bar: #d9d9d9; --plate-focus: #ffffff; --plate-line: #cacaca; --logo-line: rgba(0, 0, 0, 0.55);
   --yellow: #ffc93c; --blue: #3d8bff; --live: #ff3b4e; --live-text: #ff6b78; --failed: #8a2b2b; --on-failed: #ffffff;
   --over: rgba(14, 14, 14, 0.8); --over-video: rgba(5, 7, 12, 0.85); --track-over: #45464a; --shine: rgba(255, 255, 255, 0.45);
+  --ring-from: #ffe3b0; --ring-to: #f2703c;  /* the icon's own line, round the picture on The Screen */
 }
 
 /* Sunset: charcoal fading to near black, like a screen that is off, and the icon's sunset line.
@@ -42,6 +43,25 @@
 .sky-evening { --light: 244, 170, 124; --deep: 146, 72, 66; }
 .sky-night { --light: 232, 178, 122; --deep: 112, 74, 48; }
 .sky-plain { --light: 200, 200, 200; --deep: 0, 0, 0; }
+
+/* Signal: the app's icon. Its charcoal tile for the page, and its cream-to-coral line for the frame, the focus and the marks.
+   Solid on purpose: glows and see-through layers read as haze on a real TV. It has its own Home (screens/stage.js). */
+.theme-signal {
+  --base: #100e0f; --corner: #1f2023;
+  --night: linear-gradient(155deg, #34353a 0%, #17181b 45%, #100e0f 100%);
+  --ink: 255, 236, 214; --text: #fff8ef; --clock: #fff1dc; --soft: #efe6db; --dim: #e0d6ca;
+  --t1: #f4ede4; --t2: #ebe3d9; --t3: #e6ddd2; --t4: #e2d9ce; --t5: #dfd5ca; --t6: #dbd1c5; --t7: #c4b9ad; --t8: #beb3a7; --t9: #b8ada1;
+  --pane: #2a2b2f; --card: #232428; --lift: linear-gradient(160deg, #3a3b40, #1b1c1f);
+  --button: #2a2b2f; --track: #45464b; --strip: #100e0f; --shadow: 0, 0, 0;
+  --pit: #1b1c1f; --pit-off: #2a1712; --pit-edge: #100e0f;
+  --focus: #ffe3b0; --on-focus: #1c0f08; --on-focus-2: #5c4430; --on-focus-accent: #9c3710;
+  --accent: #ffb57c; --on-accent: #1c0f08; --veil: #100e0f; --on-veil: #ffb57c; --edit: #8fbaff;
+  --brand: linear-gradient(90deg, #ffe3b0 0%, #f2703c 100%);
+  --menu-bg: linear-gradient(165deg, #34353a 0%, #1d1e21 45%, #100e0f 100%);
+  --menu-focus: linear-gradient(90deg, #ffe3b0 0%, #f58a55 100%); --menu-line: #45464b;
+}
+.theme-signal, .theme-signal body { --light: 255, 150, 90; --deep: 138, 54, 29; }
+.theme-signal .home::before, .theme-signal #splash::before { display: none; }
 
 /* Ocean: deep water, lit from above. */
 .theme-ocean {

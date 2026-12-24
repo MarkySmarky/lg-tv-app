@@ -132,12 +132,12 @@
   GuidePanel.prototype.startPreview = function () {
     var ch = this.current(), self = this, tuner = this.ctx.tuner, preview = this.ctx.store.choice('preview');
     if (!ch) return;
-    if (ch.r && preview === 'silent') preview = 'off';   // silent radio is no preview
+    if (ch.r && (preview === 'silent' || this.silent)) preview = 'off';   // silent radio is no preview
     clearTimeout(this.timer);
     if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
     this.previewing = ch.id;
-    tuner.place(PREVIEW);
-    tuner.setMuted(preview === 'silent');
+    tuner.place(this.spot || PREVIEW);
+    tuner.setMuted(this.silent || preview === 'silent');
     tuner.tune(ch, function (st) { self.onState(ch, st); });
   };
 
