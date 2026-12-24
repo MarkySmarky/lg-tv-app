@@ -52,9 +52,13 @@
 
   // What fills the dial the first time: the list it was opened on, or the country's chosen genre.
   Dial.prototype.open = function () {
-    if (this.country) { this.setGenre(this.genre); return; }
-    this.chosen = this.opts.list[this.opts.index];
-    this.fill(this.opts.list);
+    this.opening = true;
+    if (this.country) this.setGenre(this.genre);
+    else {
+      this.chosen = this.opts.list[this.opts.index];
+      this.fill(this.opts.list);
+    }
+    this.opening = false;
   };
 
   Dial.prototype.setGenre = function (i) {
@@ -70,6 +74,7 @@
   Dial.prototype.fill = function (list) {
     this.list = list;
     this.count.textContent = App.Format.channels(this.list.length, true);
+    clearTimeout(this.sideTimer);
     for (var n in this.logos) this.deck.removeChild(this.logos[n]);
     this.logos = {};
     this.el.classList.toggle('bare', !this.list.length);
@@ -93,14 +98,11 @@
 
   // by: how far the dial turned, for its slide.
   Dial.prototype.tuned = function (by) {
-    var self = this, ch = this.current(), i, el;
-    for (i in this.logos) if (Math.abs(i - this.at) > SIDE) { this.deck.removeChild(this.logos[i]); delete this.logos[i]; }
-    for (i = this.at - SIDE; i <= this.at + SIDE; i++) {
-      if (!this.list[i]) continue;
-      if (!this.logos[i]) this.logos[i] = this.deck.appendChild(this.logo(i));
-      el = this.logos[i];
-      el.className = 'dlogo p' + (i - this.at) + (this.ctx.store.isFailed(this.list[i].id) ? ' failed' : '');
-    }
+    var self = this, ch = this.current(), delay = this.opening ? App.config.openDelay : App.config.turnDelay;
+    clearTimeout(this.sideTimer);
+    // Just opened, the middle logo comes first and the others a moment later: a slow TV can't draw them all at once.
+    if (this.opening) { this.drawLogos(0); this.sideTimer = setTimeout(function () { self.drawLogos(SIDE); }, 80); }
+    else this.drawLogos(SIDE);
     if (by && this.tape.animate && this.ctx.store.choice('motion') === 'on') {
       this.tape.animate([{ transform: 'translateX(' + (by > 0 ? STEP : -STEP) + 'px)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     }
@@ -110,8 +112,20 @@
     this.show({ type: 'idle' });
     clearTimeout(this.warmTimer);
     clearTimeout(this.timer);
-    this.warmTimer = setTimeout(function () { self.ctx.warm([ch, self.list[self.at + 1], self.list[self.at - 1]]); }, 150);
-    this.timer = setTimeout(function () { self.startPreview(); }, App.config.previewDelay);
+    this.warmTimer = setTimeout(function () { self.ctx.warm([ch, self.list[self.at + 1], self.list[self.at - 1]]); }, delay - 100);
+    this.timer = setTimeout(function () { self.startPreview(); }, delay);
+  };
+
+  // The logos up to `side` places from the middle one; those further off are taken away.
+  Dial.prototype.drawLogos = function (side) {
+    var i, el;
+    for (i in this.logos) if (Math.abs(i - this.at) > side) { this.deck.removeChild(this.logos[i]); delete this.logos[i]; }
+    for (i = this.at - side; i <= this.at + side; i++) {
+      if (!this.list[i]) continue;
+      if (!this.logos[i]) this.logos[i] = this.deck.appendChild(this.logo(i));
+      el = this.logos[i];
+      el.className = 'dlogo p' + (i - this.at) + (this.ctx.store.isFailed(this.list[i].id) ? ' failed' : '');
+    }
   };
 
   Dial.prototype.logo = function (i) {
@@ -278,6 +292,7 @@
   };
   Dial.prototype.destroy = function () {
     this.wake();
+    clearTimeout(this.sideTimer);
     this.stopPreview();
     if (this.opts.onReturn) this.opts.onReturn(this.at);       // the list follows
   };

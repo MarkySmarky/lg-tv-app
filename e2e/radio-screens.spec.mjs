@@ -147,6 +147,17 @@ test('genres are bands above the dial: Up, then Left and Right; the station stay
   await expect(page.locator('.band.on')).toHaveText('Jazz and soul');
 });
 
+test('opening the dial draws it first: the stream starts a moment later', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { App.config.openDelay = 60000; });
+  await toStations(page);
+  await page.waitForTimeout(600);
+  expect(await played(page)).toEqual([]);
+  await expect(page.locator('.dlogo')).toHaveCount(4);              // the sides follow the middle one
+  await press(page, 'ArrowRight');                                  // turning doesn't wait that long
+  await expect.poll(async () => (await played(page)).length).toBe(1);
+});
+
 test('more genres than fit: the row of genres slides to the chosen one', async ({ page }) => {
   await open(page);
   const tags = ['news', 'pop', 'rock', 'jazz', 'classical', 'house', 'oldies', 'sport', 'religious', 'country', 'hiphop', 'kids', 'folk', 'latin', 'ambient', 'culture'];

@@ -252,7 +252,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .deck { left: 1025px; top: 470px; }
 /* Drawn once at full size, then only moved and scaled. */
 .dlogo { position: absolute; left: -250px; top: -250px; width: 500px; height: 500px; display: flex; align-items: center; justify-content: center;
-  transition: transform var(--move), opacity var(--move); }
+  transition: transform var(--move), opacity var(--move); will-change: transform; }  /* kept drawn while the dial turns */
 .dlogo .plate { width: 300px; height: 300px; border-radius: 38px; }
 .dlogo .ring { opacity: 0; }
 .dlogo.p0 .ring { opacity: 1; }
