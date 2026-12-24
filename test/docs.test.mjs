@@ -52,3 +52,22 @@ test('nobody is sent to install Tizen Studio', () => {
 test('CLAUDE.md points at AGENTS.md', () => {
   assert.equal(read('CLAUDE.md').trim(), '@AGENTS.md');
 });
+
+// "Decisions that stay" in AGENTS.md: | decision | `file`: "test name" |. A decision counts only while its test is there.
+const decisions = (doc) => (doc.split('## Decisions that stay')[1] || '').split('\n## ')[0].split('\n')
+  .filter((l) => /^\|(?! *(Decision|-))/.test(l)).map((line) => ({ line, guards: [...line.matchAll(/`([^`]+)`: "([^"]+)"/g)].map((m) => ({ file: m[1], name: m[2] })) }));
+const unguarded = (doc) => decisions(doc).flatMap(({ line, guards }) => {
+  if (!guards.length) return [`${line}: name the test that guards it, as \`file\`: "test name"`];
+  return guards.filter((g) => !existsSync(new URL('../' + g.file, import.meta.url)) || ![`test('${g.name.replace(/'/g, "\\'")}'`, `test("${g.name}"`].some((t) => read(g.file).includes(t)))
+    .map((g) => `${g.file} has no test "${g.name}". Don't drop the guard of a decision: ask the person first, then update AGENTS.md`);
+});
+
+test('every decision in AGENTS.md is guarded by a test that exists', () => {
+  const table = (row) => `## Decisions that stay\n| Decision | Guard |\n|---|---|\n${row}\n## Next\n| x | y |`;
+  assert.deepEqual(unguarded(table('| a | `test/docs.test.mjs`: "CLAUDE.md points at AGENTS.md" |')), []);
+  assert.equal(unguarded(table('| a | someone remembers |')).length, 1, 'the check itself works: no test named');
+  assert.equal(unguarded(table('| a | `test/docs.test.mjs`: "gone" |')).length, 1, 'the check itself works: no such test');
+  assert.equal(unguarded(table('| a | `test/gone.test.mjs`: "gone" |')).length, 1, 'the check itself works: no such file');
+  assert.ok(decisions(AGENTS).length >= 10, 'AGENTS.md has its table of decisions');
+  assert.deepEqual(unguarded(AGENTS), []);
+});

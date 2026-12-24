@@ -1,7 +1,7 @@
 // Settings: one list in groups. OK steps the focused line to its next choice; clearing wants a second OK.
 (function (App) {
   'use strict';
-  var UI = App.UI;
+  var UI = App.UI, HEIGHT = 836;   // of the list: down to the button hints
 
   function Settings(ctx) {
     this.ctx = ctx;
@@ -17,8 +17,6 @@
     this.inner = UI.el('div', 'settings-inner');
     this.list.appendChild(this.inner);
     this.el.appendChild(this.list);
-    this.about = UI.el('div', 'about');
-    this.el.appendChild(this.about);
     this.items = [];
   }
 
@@ -45,11 +43,10 @@
 
   // [{ id, group, name, value(), ok() }], group by group.
   Settings.prototype.makeItems = function () {
-    var ctx = this.ctx, store = ctx.store, self = this;
+    var ctx = this.ctx, store = ctx.store, self = this, theme = App.Theme.find(store.choice('theme')), black = theme.id === 'black';
     function none() { return ''; }
     function noHistory(row) { return row === 'recent' && store.choice('history') === 'off'; }
-    var rows = [['recent', 'Continue watching'], ['favorites', 'Favorites'], ['categories', 'Categories'], ['countries', 'Countries']]
-      .concat(store.pins().map(function (p) { return ['pin:' + p.type + ':' + p.id, ctx.catalog.titleFor(p.type, p.id)]; }))
+    var rows = [['favorites', 'Favorites'], ['recent', 'Recent'], ['browse', 'Browse']]
       .map(function (r) {
         return { id: r[0], group: 'Home', name: r[1],
           value: function () { return noHistory(r[0]) ? 'History is off' : store.isHidden(r[0]) ? 'Hidden' : 'Shown'; },
@@ -66,17 +63,9 @@
 
       this.choiceItem('Start', 'startOn', 'Open the app on', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
     ].concat(rows, [
-      { id: 'countriesOnHome', group: 'Home', name: 'Countries on Home',
-        value: function () {
-          var az = store.setting('countriesAZ');
-          return store.setting('countriesMixed') ? (az ? 'A–Z' : 'Most channels') : 'Yours & pinned, then ' + (az ? 'A–Z' : 'most channels');
-        },
-        ok: function () {  // OK steps through all four
-          var az = store.setting('countriesAZ');
-          if (az) store.setSetting('countriesMixed', !store.setting('countriesMixed'));
-          store.setSetting('countriesAZ', !az);
-        } },
-      this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
+      black ? { id: 'light', group: 'Home', name: 'Background light', value: function () { return 'Off in Black'; },
+        ok: function () { UI.toast('The Black theme has no background light'); } }
+        : this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
       { id: 'resetHome', group: 'Home', name: 'Reset home rows', value: none,
         ok: function () { store.resetHome(); UI.toast('Home rows reset'); } },
 
@@ -103,15 +92,23 @@
       this.clearItem('clearFavorites', 'Clear favorites', function () { return store.favorites().length + ' saved'; },
         function () { store.clearFavorites(); }, 'Favorites cleared'),
 
+      { id: 'theme', group: 'Display', name: 'Theme', value: function () { return theme.name; }, ok: function () { ctx.openThemes(); } },
       { id: 'clock', group: 'Display', name: 'Clock',
         value: function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
         ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } },
       this.choiceItem('Display', 'motion', 'Motion', { on: 'On', off: 'Off' }, ctx.tick),
-      this.choiceItem('Display', 'hints', 'Button hints', { on: 'On', off: 'Off' }, ctx.tick)
+      this.choiceItem('Display', 'hints', 'Button hints', { on: 'On', off: 'Off' }, ctx.tick),
+
+      { id: 'version', group: 'About', name: 'Version', value: function () { return App.config.version; }, ok: none },
+      { id: 'list', group: 'About', name: 'Channel list',
+        value: function () {
+          return 'Updated ' + new Date(ctx.catalog.data.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        }, ok: none },
+      { id: 'legal', group: 'About', name: 'Legal and privacy', value: none, ok: function () { ctx.openLegal(); } }
     ]);
   };
 
-  // Make the lines, keeping the focus on the same one: choosing a country can add a line above it.
+  // Make the lines, keeping the focus on the same one.
   Settings.prototype.build = function () {
     var self = this, was = this.items[this.index], group = '';
     this.items = this.makeItems();
@@ -132,20 +129,22 @@
 
   Settings.prototype.refresh = function () {
     this.items.forEach(function (it) { it.val.textContent = it.value(); });
-    this.about.textContent = 'Live TV v' + App.config.version + ' · channel list from ' +
-      String(this.ctx.catalog.data.updated).slice(0, 10) + ' · channels by iptv-org';
   };
 
   // Scrolls no more than needed, always to the start of a line; a group's first line brings its title along.
+  // The list ends above a line that would be cut through its text.
   Settings.prototype.focus = function (i) {
     function start(it) { return (it.title || it.el).offsetTop; }
-    var it = this.items[i], to = it.el.offsetTop + it.el.offsetHeight;
-    var top = Math.max(Math.min(this.top, start(it)), to - this.list.clientHeight);
+    var it = this.items[i], to = it.el.offsetTop + it.el.offsetHeight + 16;
+    var top = Math.max(Math.min(this.top, start(it)), to - HEIGHT);
     this.items[this.index].el.classList.remove('focused');
     this.index = i;
     it.el.classList.add('focused');
     this.top = start(this.items.find(function (x) { return start(x) >= top; }));
     this.inner.style.transform = 'translateY(' + -this.top + 'px)';
+    var end = this.top + HEIGHT - 68;   // a line's text ends 62px down
+    var cut = this.items.find(function (x) { return x.el.offsetTop > end; });
+    this.list.style.height = (cut ? Math.min(start(cut) - this.top, HEIGHT) : HEIGHT) + 'px';
   };
 
   Settings.prototype.onShow = function () {

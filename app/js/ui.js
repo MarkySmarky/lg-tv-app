@@ -23,7 +23,9 @@
     right: 'M9 5l7 7-7 7',
     up: 'M5 15l7-7 7 7',
     down: 'M5 9l7 7 7-7',
+    check: 'M5 12.5l4.5 4.5L19 7.5',
     updown: 'M6 9l6-6 6 6M6 15l6 6 6-6',
+    leftright: 'M9 6l-6 6 6 6M15 6l6 6-6 6',
     // Channel categories, by iptv-org id.
     animation: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 12v.5M9.5 7.8v.5M14.5 7.8v.5',
     auto: 'M3 16v-4l2-1 2-5h10l2 5 2 1v4zM5 11h14M6 16v3M18 16v3M7 13.5h1M16 13.5h1',
@@ -145,8 +147,8 @@
     return t;
   }
 
-  function countryTile(country, store) {
-    var t = el('div', 'tile country');
+  // A country's flag; its code until the flag loads.
+  function flagArt(country) {
     var art = el('div', 'art');
     var code = el('div', 'initials', country.code);
     art.appendChild(code);
@@ -156,7 +158,21 @@
     img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
     img.src = flagUrl(country.code);
     art.appendChild(img);
+    return art;
+  }
+  function iconArt(name) { var art = el('div', 'art'); art.appendChild(icon(name)); return art; }
+
+  // Home's Browse: a circle (flagArt or iconArt) with its name under it.
+  function roundTile(name, art, cls) {
+    var t = el('div', 'tile round' + (cls ? ' ' + cls : ''));
     t.appendChild(art);
+    t.appendChild(el('div', 'name', name));
+    return t;
+  }
+
+  function countryTile(country, store) {
+    var t = el('div', 'tile country');
+    t.appendChild(flagArt(country));
     t.appendChild(el('div', 'name', country.name));
     t.appendChild(el('div', 'sub', App.Format.channels(country.count)));
     if (store.isPinned('country', country.code)) t.appendChild(favBadge('pin'));
@@ -379,6 +395,7 @@
 
   App.UI = {
     el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
+    flagArt: flagArt, iconArt: iconArt, roundTile: roundTile,
     actionTile: actionTile, plate: plate, where: where, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
   };
 })(window.App = window.App || {});

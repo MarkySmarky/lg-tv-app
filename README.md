@@ -26,13 +26,16 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 - **Countries and categories together:** in a country's list, press **▶** for its *Categories*, to see just its News or
   Kids; in a category's list, press **▶** for *Countries*, to see just one country.
 - **Remote, pointer or touch:** arrows, LG's pointer and wheel, or swipes and taps on a car screen all move the same way.
+- **A calm Home:** your *Favorites*, what you watched lately (*Recent*), and *Browse* for the countries and
+  categories you pinned. One screen, each channel once, starting on the channel you watched last.
 - **Favorites and pins:** the Yellow button stars a channel, or pins a country or category to Home.
-- **Your own Home:** press Blue on a Home row to move it up or down or hide it. Settings → *Reset home
-  rows* brings everything back.
+- **Your own Home:** press Blue on Home to put your favorites in order, or to move or hide a row. Settings →
+  *Reset home rows* brings everything back.
 - **Your country first:** your country leads Countries and each category; the TV's language setting
-  picks it, and Settings → *Your country* changes it. On Home, pinned
-  countries come next, then those with the most channels; Settings → *Countries on Home* changes the
-  order: most channels or A–Z, with yours and the pinned ones first or among the rest.
+  picks it, and Settings → *Your country* changes it. Until you
+  have favorites or watched something, Home starts with its channels.
+- **Six themes:** Sunset, Ocean, Aurora, Velvet, Black (for OLED screens and dark rooms) and Daylight (for bright rooms).
+  Settings → *Theme* shows them side by side, and OK applies one at once, everywhere in the app.
 - **Make it yours:** Settings covers watching (preview sound, channel bar, CH+ direction), what the app opens
   on, Home's rows and background light, hiding channels that didn't play, watching history, and the clock,
   motion and button hints.
@@ -162,8 +165,8 @@ The quickest way needs no computer: see [Install on Android](#install-on-android
 | **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories, Settings). |
 | **▶ Right** in a channel list | In a country, its categories; in a category, its countries. |
 | **OK** on a previewed channel | Full screen, without re-tuning. |
-| **Yellow** | Favorite a channel, or pin a country or category to Home. Your own country is pinned for you the first time; **Yellow** on its card in the Countries row unpins it, and it stays unpinned. |
-| **Blue** on Home | Edit the focused row: **▲/▼** move it, **Yellow** hides it (a pinned row is unpinned), **OK** or **Back** finishes. Settings → *Reset home rows* brings hidden rows back. |
+| **Yellow** | Favorite a channel, or pin a country or category to Home. Your own country is pinned for you the first time; **Yellow** on its circle in Browse unpins it, and it stays unpinned. |
+| **Blue** on Home | Edit the focused row: **▲/▼** move it, **◀/▶** move the focused favorite, **Yellow** hides the row, **OK** or **Back** finishes. Settings → *Reset home rows* brings hidden rows back. |
 | **CH+ / CH-** while watching | Next or previous channel. |
 | **Arrows** or **OK** while watching | Show the channel bar: logos along the bottom, with what's on now and next where there's a guide. **◀/▶** pick, **OK** plays. |
 | **Number buttons** while watching | Go to that channel number (1 then 1 = channel 11). |
@@ -233,7 +236,7 @@ stations that publish them. A stream removed from iptv-org (for example after a 
 [iptv-org](https://github.com/iptv-org/iptv#legal)) disappears from every TV at its next refresh.
 Some streams only work in their own country. This project is not affiliated with LG Electronics,
 Samsung Electronics, Google, Amazon or iptv-org. Channel names and logos belong to their owners. Use it where
-watching these streams is allowed.
+watching these streams is allowed. The app says this too: Settings → *Legal and privacy*.
 
 ## License
 

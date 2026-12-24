@@ -151,7 +151,7 @@ function buildCatalog(raw, opts = {}) {
   // The list as JSON text, refusing a suspiciously small one (iptv-org having a bad moment).
   function catalogResult(catalog, minChannels) {
     var n = catalog.channels.length;
-    if (n < minChannels) throw new Error('iptv-org gave only ' + n + ' channels; keeping the current list');
+    if (n < minChannels) throw new Error('got only ' + n + ' channels; keeping the current list');
     return { json: JSON.stringify(catalog), channels: n, updated: catalog.updated };
   }
 

@@ -99,17 +99,12 @@
       .map(function (c) { return { code: c.code, name: c.name, flag: c.flag, count: count[c.code] }; });
   };
 
-  // Home: the TV's own country, pinned ones and those with the most channels, up to limit.
-  // Settings changes only their order: countriesAZ (by name), countriesMixed (own and pinned not first).
-  Catalog.prototype.homeCountries = function (localCode, limit) {
-    var mine = this.countrySections(localCode).mine;
-    function byCount(a, b) { return b.count - a.count; }
-    var order = this.store.setting('countriesAZ') ? function (a, b) { return a.name.localeCompare(b.name); } : byCount;
-    var rest = this.data.countries
-      .filter(function (c) { return mine.indexOf(c) === -1; })
-      .sort(byCount)
-      .slice(0, Math.max(0, limit - mine.length));
-    return this.store.setting('countriesMixed') ? mine.concat(rest).sort(order) : mine.concat(rest.sort(order));
+  // Home's Recent row: what was watched lately and isn't in the Favorites row already.
+  Catalog.prototype.homeRecent = function (limit) {
+    var store = this.store, favsShown = !store.isHidden('favorites');
+    return this.idsToChannels(store.recent())
+      .filter(function (ch) { return !favsShown || !store.isFav(ch.id); })
+      .slice(0, limit);
   };
 
   Catalog.prototype.search = function (query, limit) {

@@ -13,7 +13,8 @@
   var CHOICES = {
     preview: ['sound', 'silent', 'off'], barSeconds: [6, 3, 10], chUp: ['next', 'previous'],
     startOn: ['home', 'last', 'favorites'], light: ['sun', 'evening', 'plain'], offAir: ['show', 'hide'],
-    history: ['on', 'off'], motion: ['on', 'off'], hints: ['on', 'off']
+    history: ['on', 'off'], motion: ['on', 'off'], hints: ['on', 'off'],
+    theme: ['sunset', 'ocean', 'aurora', 'velvet', 'black', 'daylight']  // the same ids as theme.js (tested)
   };
 
   // defer(fn): runs fn a little later (default 2 s). Writing localStorage on the TV takes a frame
@@ -65,6 +66,7 @@
     return i === -1;
   };
   Store.prototype.favorites = function () { return this.d.favorites.slice(); };
+  Store.prototype.setFavorites = function (ids) { this.d.favorites = ids.slice(); this.save(); };  // a new order
 
   function pinIndex(pins, type, id) {
     for (var i = 0; i < pins.length; i++) if (pins[i].type === type && pins[i].id === id) return i;
@@ -75,14 +77,15 @@
     var i = pinIndex(this.d.pins, type, id);
     if (i !== -1) { this.d.pins.splice(i, 1); this.save(); return false; }
     this.d.pins.push({ type: type, id: id });
-    this.showRow('pin:' + type + ':' + id);  // asked for, so not hidden from an earlier time; saves too
+    this.showRow('browse');  // where pins show: asked for, so not hidden from an earlier time; saves too
     return true;
   };
   // The person's own country, pinned for them. Once per country, so that unpinning it lasts.
   Store.prototype.autoPin = function (code) {
     if (this.d.settings.autoPinned === code) return;
     this.d.settings.autoPinned = code;
-    if (this.isPinned('country', code)) this.save(); else this.togglePin('country', code);
+    if (!this.isPinned('country', code)) this.d.pins.push({ type: 'country', id: code });
+    this.save();
   };
   Store.prototype.pins = function () { return this.d.pins.slice(); };
 
@@ -141,8 +144,7 @@
     }
   };
 
-  // On/off settings: h12 (12-hour clock), countriesAZ and
-  // countriesMixed (order of Home's countries, see Catalog.homeCountries). All off by default.
+  // On/off settings: h12 (12-hour clock), off by default.
   // Home rows: their order and which are hidden (written at once, like pins).
   Store.prototype.homeOrder = function () { return this.d.home.order.slice(); };
   Store.prototype.setHomeOrder = function (keys) { this.d.home.order = keys.slice(); this.save(); };
@@ -163,6 +165,11 @@
     this.d.settings[k] = all[(all.indexOf(this.choice(k)) + 1) % all.length];
     this.save();
     return this.d.settings[k];
+  };
+  Store.prototype.setChoice = function (k, v) {
+    if (CHOICES[k].indexOf(v) === -1) return;
+    this.d.settings[k] = v;
+    this.save();
   };
   // The country picked in Settings ('' = guess from the TV).
   Store.prototype.country = function () {

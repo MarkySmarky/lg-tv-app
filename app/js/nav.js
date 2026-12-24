@@ -48,8 +48,10 @@
     return saved.concat(keys.filter(function (k) { return saved.indexOf(k) === -1; }));
   }
 
-  // Swap key with its nearest neighbour among the rows shown (hidden or empty ones don't count).
+  // Swap key with its nearest neighbour among those shown (hidden or empty ones don't count, nor
+  // ones that aren't in keys). For Home's rows, and for the favorites (up = left, down = right).
   function moveKey(keys, key, dir, shown) {
+    shown = shown.filter(function (k) { return keys.indexOf(k) !== -1; });
     var out = keys.slice(), other = shown[shown.indexOf(key) + (dir === 'up' ? -1 : 1)];
     if (!other || shown.indexOf(key) === -1) return out;
     var i = out.indexOf(key), j = out.indexOf(other);

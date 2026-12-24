@@ -232,6 +232,8 @@
       tick: tick,
       back: function () { if (stack.length > 1) pop(); },
       openSearch: function () { push(new S.Search(ctx)); },
+      openThemes: function () { push(new S.Themes(ctx)); },
+      openLegal: function () { push(new S.Legal()); },
       // Settings asked for a fresh list: build it and show it now.
       refreshList: function () { return buildFromIptv().then(function (r) { waiting = r.json; applyWaiting(); }); },
       toggleFav: function (ch) {
@@ -292,7 +294,7 @@
       }, function () { return null; });
     }).then(function (data) {
       if (data) return data;
-      say('Getting the channel list from iptv-org…');
+      say('Getting the channel list…');
       return buildFromIptv().then(function (r) { return Src.parse(r.json); });
     }).then(function (data) {
       starting = false;
@@ -302,15 +304,17 @@
       var splash = document.getElementById('splash');
       splash.className = 'out';                      // fade away, then leave the page for good
       setTimeout(function () { splash.style.display = 'none'; }, 450);
-      push(new S.Home(ctx));
+      var home = new S.Home(ctx);
+      push(home);
       var last = ctx.catalog.listFor('recent');
       var open = ctx.store.choice('startOn');
-      if (open === 'last' && last.length) ctx.play(last, 0);
+      if (open === 'last' && last.length) home.play(last, 0);
       else if (open === 'favorites' && ctx.catalog.listFor('favorites').length) ctx.openList('favorites');
       setTimeout(maybeRefresh, App.config.refreshDelayMs);
     }).catch(function (err) {
       starting = false; failed = true;
-      say('Could not get the channel list (' + err.message + '). Check that the TV is online. Press OK to try again.', true);
+      console.warn('No channel list:', err.message);   // not on screen: it can hold the address
+      say('Could not get the channel list. Check that the TV is online. Press OK to try again.', true);
     });
   }
 
