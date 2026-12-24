@@ -14,6 +14,7 @@
   ];
 
   function SideMenu(el, onSelect) {
+    // items: what the menu holds, in the order on screen. keys: what each one opens.
     var self = this;
     this.el = el;
     this.onSelect = onSelect;
@@ -21,6 +22,7 @@
     this.index = 0;
     this.section = null;
     this.items = [];
+    this.keys = [];
     el.className = 'menu';
     var brand = UI.el('div', 'menu-brand');
     var logo = UI.el('div', 'menu-logo');
@@ -33,27 +35,35 @@
     words.appendChild(UI.el('div', 'menu-ver', 'v' + App.config.version));
     brand.appendChild(words);
     el.appendChild(brand);
-    ITEMS.forEach(function (it, i) {
-      var mi = UI.el('div', 'mi');
+    ITEMS.forEach(function (it) {
+      var mi = self.add(it[0]);
       mi.appendChild(UI.icon(it[0]));
       mi.appendChild(UI.el('span', 'label', it[1]));
-      mi.addEventListener('mouseenter', function () { if (!self.isOpen) self.open(self.section); self.focus(i); });
-      mi.addEventListener('click', function () { self.select(i); });
       el.appendChild(mi);
       self.items.push(mi);
+      self.keys.push(it[0]);
     });
     el.addEventListener('mouseleave', function () { if (self.isOpen) self.close(); });
   }
 
-  // The station of ctx.bar, under the sections. null: none. Its logo is loaded once.
+  // A menu item, with its pointer handlers. It finds its own place, which moves when the station joins.
+  SideMenu.prototype.add = function (key) {
+    var self = this, mi = UI.el('div', 'mi');
+    mi.addEventListener('mouseenter', function () { if (!self.isOpen) self.open(self.section); self.focus(self.items.indexOf(mi)); });
+    mi.addEventListener('click', function () { self.select(self.items.indexOf(mi)); });
+    return mi;
+  };
+
+  // The station of ctx.bar, on top of the sections. null: none. Its logo is loaded once.
   SideMenu.prototype.setRadio = function (ch, on) {
-    var mi = this.items[ITEMS.length], self = this;
+    var mi = this.items[this.keys.indexOf('station')];
     if (!ch) return;
     if (!mi) {
-      mi = this.el.appendChild(UI.el('div', 'mi'));
-      mi.addEventListener('mouseenter', function () { if (!self.isOpen) self.open(self.section); self.focus(ITEMS.length); });
-      mi.addEventListener('click', function () { self.select(ITEMS.length); });
-      this.items.push(mi);
+      mi = this.add('station');
+      this.el.insertBefore(mi, this.items[0]);
+      this.items.unshift(mi);
+      this.keys.unshift('station');
+      this.index++;                                      // the same item stays focused
     }
     if (this.radio !== ch.id) {
       this.radio = ch.id;
@@ -66,8 +76,7 @@
   };
 
   SideMenu.prototype.keyIndex = function (key) {
-    for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i][0] === key) return i;
-    return 0;
+    return Math.max(0, this.keys.indexOf(key || 'home'));
   };
 
   // section: the current screen's menu item (or null). visible: false hides the strip (player).
@@ -75,7 +84,7 @@
     this.section = section;
     this.el.style.display = visible === false ? 'none' : '';
     for (var i = 0; i < this.items.length; i++) {
-      this.items[i].classList.toggle('current', !!ITEMS[i] && ITEMS[i][0] === section);
+      this.items[i].classList.toggle('current', this.keys[i] === section);
     }
   };
 
@@ -99,7 +108,7 @@
 
   SideMenu.prototype.select = function (i) {
     this.close();
-    this.onSelect(ITEMS[i] ? ITEMS[i][0] : 'station');
+    this.onSelect(this.keys[i]);
   };
 
   SideMenu.prototype.onAction = function (a) {

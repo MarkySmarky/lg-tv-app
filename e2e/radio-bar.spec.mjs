@@ -106,7 +106,10 @@ test('the menu opens the station from any screen, and Back returns there', async
   await open(page);
   await home(page);
   await section(page, 'categories');
-  await press(page, 'ArrowLeft', ...Array(8).fill('ArrowDown'));
+  await press(page, 'ArrowLeft');
+  await expect(page.locator('#menu .mi.focused')).toContainText('Categories');     // opens where you are, as before
+  await expect(page.locator('#menu .mi').first()).toHaveText('Now playing');        // on top, above Home
+  await press(page, ...Array(8).fill('ArrowUp'));
   await expect(page.locator('#menu .mi.focused')).toHaveText('Now playing');
   await press(page, 'Enter');
   await expect(page.locator('.player.radio .msg span')).toHaveText('Alef');

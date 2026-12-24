@@ -143,7 +143,7 @@ const STATES = [
   { name: 'Home, radio stopped', go: (page) => page.evaluate(() => App.ctx.bar.stop()), ready: '#radiobar.stopped' },
   { name: 'Home, on the stopped station', go: keys('ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft'), ready: '.stopped .rb-open.focused' },
   { name: 'Home, the station went off-air', stream: { type: 'offair', reason: 'gone' }, go: behind(0), ready: '#radiobar.gone' },
-  { name: 'Menu with a station', stream: { type: 'playing' }, go: async (page) => { await behind(0)(page); await press(page, 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', ...Array(7).fill('ArrowDown')); }, ready: '.menu.open .onair.focused' },
+  { name: 'Menu with a station', stream: { type: 'playing' }, go: async (page) => { await behind(0)(page); await press(page, 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', ...Array(8).fill('ArrowUp')); }, ready: '.menu.open .onair.focused' },
   { name: 'List while the radio plays', start: USED, stream: { type: 'playing' }, go: async (page) => { await behind(0)(page); await list('country', 'IL')(page); }, ready: '.pstate.idle .note' },
   { name: 'The Screen, radio playing', start: { ...USED, settings: { ...USED.settings, theme: 'signal' } }, stream: { type: 'playing' }, go: behind(0), ready: '#radiobar.on-stage.playing' },
   { name: 'The Screen, on the player', go: keys('ArrowUp'), ready: '.rb-play.focused' },
