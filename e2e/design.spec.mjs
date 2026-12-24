@@ -1,0 +1,276 @@
+// The design gate: every screen, in every state, works in all six themes. It fails when
+//  - a screen (App.Screens) or a coloured rule (styles.css, themes.css) is shown by no state below,
+//  - a text can't be read on what is really behind it, or the focus can't be seen.
+// Added a screen or a style? Add a state to STATES that shows it. The measuring is in design-probe.mjs.
+import sharp from 'sharp';
+import { test, expect, press, catalog } from './fixtures.mjs';
+import { probe } from './design-probe.mjs';
+
+const NOW = new Date('2026-12-23T18:21:00Z');
+const svg = (w, h, fill) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${fill}"/></svg>`;
+const LOGO = 'data:image/svg+xml,' + encodeURIComponent(svg(200, 80, '#0a6cff'));
+const WITH_LOGO = ['kan.il', 'f24.fr', 'erste.de', 'tv.br'], WITH_FLAG = ['il', 'fr'];   // the others show what stands in for them
+const LIST = { ...catalog, channels: catalog.channels.map((c) => ({ ...c, l: WITH_LOGO.includes(c.id) ? LOGO : '' })) };
+
+// What the TV remembers when the app starts.
+const USED = {
+  favorites: ['kan.il', 'f24.fr', 'geo.de'], recent: ['i24.il', 'tv.br'], pins: [{ type: 'country', id: 'IL' }, { type: 'category', id: 'news' }],
+  failed: { 'tv.br': { at: NOW.getTime(), why: 'gone' }, 'gone.il': { at: NOW.getTime(), why: 'gone' } },
+  settings: { autoPinned: 'IL', barSeconds: 10 },
+};
+const hiding = (...rows) => ({ ...USED, home: { order: [], hidden: rows } });
+
+// ----- how to reach things -----
+const keys = (...k) => (page) => press(page, ...k);
+const section = (name) => (page) => page.evaluate((n) => App.ctx.goSection(n), name);
+const list = (type, id) => (page) => page.evaluate(([t, i]) => App.ctx.openList(t, i), [type, id]);
+const watch = (id) => (page) => page.evaluate((i) => {
+  const all = App.ctx.catalog.data.channels;
+  App.ctx.play(all, all.findIndex((c) => c.id === i), null, 'All');
+}, id);
+const toast = (text) => (page) => page.evaluate((t) => App.UI.toast(t), text);
+const type = (text, shows) => async (page) => {
+  await page.locator('.search-input').fill(text);
+  await expect(page.locator('.screen:visible .count')).toHaveText(shows);
+};
+
+// THE LIST: every screen in every state, in the order they are visited.
+//   start: open the app anew with this remembered (without it, a state carries on from the one above)
+//   stream: what the channels do from here on, and list: what the channel list does
+//   go: how to get there; ready: something that is on the page once it is there
+const STATES = [
+  { name: 'Splash, loading', start: null, list: 'hangs', ready: '#splash' },
+  { name: 'Splash, no connection', start: null, list: 'fails', ready: '#splash.waiting' },
+
+  { name: 'Home, first run', start: null },
+  { name: 'Home, first run, See all', go: keys('ArrowRight', 'ArrowRight', 'ArrowRight'), ready: '.tile.action.focused' },
+  { name: 'Home, every row hidden', start: hiding('favorites', 'recent', 'browse') },
+  { name: 'Home, a favorite in Recent', start: { ...hiding('favorites'), recent: ['kan.il', 'i24.il'] } },
+  { name: 'Home, no logo and no flag', start: { ...USED, recent: ['gone.il', 'tv.br'], pins: [{ type: 'country', id: 'DE' }] }, ready: '.failed .art:not(.has-logo)' },
+  { name: 'Home', start: USED },
+  { name: 'Home, in Recent', go: keys('ArrowDown') },
+  { name: 'Home, in Browse', go: keys('ArrowDown') },
+  { name: 'Home, editing rows', go: keys('b'), ready: '.row.editing' },
+  { name: 'Menu, on the open section', go: keys('b', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft'), ready: '.menu.open' },
+  { name: 'Menu, on another section', go: keys('ArrowDown') },
+
+  { name: 'List, before the preview', start: USED, stream: { type: 'idle' }, go: list('category', 'news'), ready: '.pstate.idle' },
+  { name: 'List, on a button', go: keys('ArrowUp'), ready: '.button.focused' },
+  { name: 'List, tuning', start: USED, stream: { type: 'tuning' }, go: list('category', 'news'), ready: '.pstate.tuning' },
+  { name: 'List, playing', start: USED, stream: { type: 'playing' }, go: list('country', 'IL'), ready: '.pstate.playing' },
+  { name: 'List, buffering', start: USED, stream: { type: 'buffering', note: 'Buffering…' }, go: list('country', 'FR'), ready: '.pstate.buffering' },
+  { name: 'List, off-air', start: USED, stream: { type: 'offair', reason: 'gone' }, go: list('country', 'IL'), ready: '.pstate.offair' },
+  { name: 'Favorites', stream: { type: 'playing' }, go: section('favorites'), ready: '.pstate.playing' },
+
+  { name: 'Favorites, empty', start: null, go: section('favorites'), ready: '.guide.bare .empty' },
+  { name: 'Countries', start: USED, go: section('countries'), ready: '.mine .focused' },
+  { name: 'Countries, in A–Z', go: keys('ArrowDown'), ready: '.az .on' },
+  { name: 'Countries, on a pinned one', go: keys('ArrowRight', 'ArrowRight', 'ArrowRight') },
+  { name: 'Countries, choosing yours', go: (page) => page.evaluate(() => App.ctx.openCountries(() => {})) },
+  { name: 'Categories', go: section('categories'), ready: '.tile.category.focused' },
+  { name: 'Categories, on a pinned one', go: keys('ArrowRight') },
+  { name: 'Categories, picking a country', go: keys('ArrowUp'), ready: '.picker.focused' },
+
+  { name: 'Search, empty', stream: { type: 'playing' }, go: section('search'), ready: '.search-input.focused' },
+  { name: 'Search, no results', go: type('zzz', '0 channels') },
+  { name: 'Search, results', go: type('n', /[1-9] channels/), ready: '.search .found .tile.category' },
+  { name: 'Search, on a country', go: keys('ArrowDown'), ready: '.found .tile.country.focused' },
+  { name: 'Search, on a category', go: keys(...Array(6).fill('ArrowRight')), ready: '.found .tile.category.focused' },
+  { name: 'Search, on a channel', go: keys('ArrowDown'), ready: '.search.in-list .pstate.playing' },
+
+  { name: 'Settings', go: section('settings'), ready: '.setting.focused' },
+  { name: 'Settings, end', go: keys(...Array(30).fill('ArrowDown')) },
+  { name: 'Settings, 12-hour clock', go: keys('ArrowUp', 'ArrowUp', 'Enter'), ready: '#clock small' },
+  { name: 'Theme', go: (page) => page.evaluate(() => App.ctx.openThemes()), ready: '.themes-screen .badge' },
+  { name: 'Theme, on another one', go: keys('ArrowRight') },
+  { name: 'Toast', go: toast('Added Kan 11 to Favorites'), ready: '#toast.show' },
+
+  { name: 'Player, tuning', start: USED, stream: { type: 'tuning' }, go: watch('kan.il'), ready: '.state.tuning' },
+  { name: 'Player, bar while tuning', go: keys('ArrowUp'), ready: '.strip .spinner' },
+  { name: 'Player, tuning without a logo', start: USED, stream: { type: 'tuning', source: 2 }, go: watch('i24.il'), ready: '.state.tuning' },
+  { name: 'Player, off-air', start: USED, stream: { type: 'offair', reason: 'geo' }, go: watch('geo.de'), ready: '.obtn.focused' },
+  { name: 'Player, off-air, next button', go: keys('ArrowRight') },
+  { name: 'Player, off-air with a logo', start: USED, stream: { type: 'offair', reason: 'down' }, go: watch('kan.il'), ready: '.obtn.focused' },
+  { name: 'Player, buffering', start: USED, stream: { type: 'buffering', note: 'Buffering…' }, go: watch('kan.il'), ready: '.buffer-badge' },
+  { name: 'Player, bar with programmes', start: USED, stream: { type: 'playing' }, go: async (page) => { await watch('kan.il')(page); await press(page, 'ArrowUp'); }, ready: '.scard.now' },
+  { name: 'Player, bar on another channel', go: keys('ArrowRight') },
+  { name: 'Player, toast', go: async (page) => { await press(page, 'Escape'); await toast('No channel 7 in this list')(page); }, ready: '#toast.show' },
+];
+
+// Coloured selectors no state can show, and why. One that gets shown, or is gone, must leave this list.
+const EXCEPTIONS = {};
+
+// Opens states, measures them, and says what is wrong.
+class Gate {
+  constructor({ states = STATES, exceptions = EXCEPTIONS } = {}) {
+    Object.assign(this, { states, exceptions, low: new Map(), blank: [], covered: new Set(), shown: new Set(), measured: 0, texts: 0, focused: 0 });
+  }
+
+  async walk(page) {
+    let channels = 'comes';
+    await page.clock.setFixedTime(NOW);
+    await page.addInitScript(probe);
+    await page.route('**/data/catalog.json', (r) => channels === 'hangs' ? null : channels === 'fails' ? r.abort() : r.fulfill({ json: LIST }));
+    await page.route('https://flagcdn.com/**', (r) => WITH_FLAG.includes(/(\w+)\.png/.exec(r.request().url())[1])
+      ? r.fulfill({ contentType: 'image/svg+xml', body: svg(160, 107, '#ffffff') }) : r.abort());
+    await page.route('https://pictures.test/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg(360, 202, '#ffffff') }));
+    for (const s of this.states) {
+      await test.step(s.name, async () => {
+        if (s.start !== undefined) {
+          channels = s.list || 'comes';
+          await page.addInitScript((saved) => { localStorage.setItem('livetv.v1', JSON.stringify(saved || {})); }, s.start);   // the last one added wins
+          await page.goto('/');
+          if (!s.list) { await expect(page.locator('.home .focused')).toHaveCount(1); await page.evaluate(prepare, NOW.getTime()); }
+        }
+        if (s.stream) await page.evaluate((st) => { window.__stream = st; }, s.stream);
+        if (s.go) await s.go(page);
+        if (s.ready) await expect(page.locator(s.ready).filter({ visible: true }).first(), `the state "${s.name}" shows ${s.ready}`).toBeVisible();
+        await this.look(page, s.name);
+      });
+    }
+  }
+
+  async look(page, state) {
+    await page.evaluate(() => window.__design.settled());
+    const r = await page.evaluate(() => window.__design.measure());
+    this.measured += r.measured; this.texts += r.texts; this.focused += r.focused;
+    if (!r.measured) this.blank.push(state);
+    r.covered.forEach((s) => this.covered.add(s));
+    r.shown.forEach((s) => this.shown.add(s));
+    for (const l of r.low) {   // the same thing in many states or lights is one problem: its worst
+      const key = [l.theme, l.what, l.name].join(), was = this.low.get(key);
+      if (!was || l.got < was.got) this.low.set(key, { ...l, state });
+    }
+  }
+
+  // One line per problem.
+  async problems(page) {
+    const { screens, selectors } = await page.evaluate(() => ({ screens: window.__design.screens(), selectors: window.__design.selectors() }));
+    const lines = Array.from(this.low.values(), (l) => [l.theme + (l.sky ? ' (' + l.sky + ')' : ''), l.state, l.what + ' ' + l.name,
+      'contrast ' + l.got.toFixed(2), 'needs ' + l.need].join(' | '));
+    for (const s of this.blank) lines.push(`state "${s}" | no text could be measured | check how STATES in e2e/design.spec.mjs reaches it`);
+    for (const s of screens) if (!this.shown.has(s)) lines.push(`screen App.Screens.${s} | in no state | add one that opens it to STATES in e2e/design.spec.mjs`);
+    for (const s of selectors) if (!this.covered.has(s) && !this.exceptions[s]) lines.push(`style "${s}" | in no state | add a state that shows it to STATES in e2e/design.spec.mjs, or delete the dead rule`);
+    for (const s of Object.keys(this.exceptions)) {
+      if (this.covered.has(s)) lines.push(`exception "${s}" | a state shows it now | delete it from EXCEPTIONS in e2e/design.spec.mjs`);
+      else if (!selectors.includes(s)) lines.push(`exception "${s}" | no such coloured rule | delete it from EXCEPTIONS in e2e/design.spec.mjs`);
+    }
+    return lines;
+  }
+}
+
+// In the page, once Home is there: no fading splash, a programme guide, and streams that do as the state says.
+function prepare(now) {
+  document.getElementById('splash').style.display = 'none';
+  App.config.previewDelay = 1;
+  const video = document.getElementById('video'), tuner = App.ctx.tuner;
+  window.__stream = { type: 'idle' };
+  tuner.tune = (channel, answer) => {
+    const st = window.__stream;
+    if (st.type === 'playing' || st.type === 'buffering') video.setAttribute('src', 'data:,'); else video.removeAttribute('src');
+    if (st.type !== 'idle') answer({ channel, source: 1, total: 2, ...st });
+  };
+  tuner.stop = tuner.hush = () => video.removeAttribute('src');
+  const at = (minutes) => new Date(now + minutes * 60000).toISOString();
+  const picture = { '16x9': [{ templateUrl: '//pictures.test/{width:1}x{height:1}' }] };
+  const shows = [[-120, -60, 'Morning World'], [-60, -20, 'The Kitchen', picture], [-20, 40, 'Evening News'], [40, 90, 'Deep Sea', picture], [90, 150, 'Late Film']]
+    .map(([from, till, title, images]) => ({ since: at(from), till: at(till), title, images }));
+  App.Epg.ids['kan.il'] = 1;
+  App.Epg.lookup = (id, answer) => answer(id === 'kan.il' ? App.Epg.nowNext(shows, now) : null);
+}
+
+test('every screen and every coloured style works in all six themes', async ({ page }) => {
+  test.setTimeout(120000);   // for a slow CI machine; here it takes seconds
+  const gate = new Gate();
+  await gate.walk(page);
+  const problems = await gate.problems(page);
+  test.info().annotations.push({ type: 'measured', description: `${gate.states.length} states, ${gate.texts} texts, ${gate.measured} text measurements, ${gate.focused} focused things` });
+  expect(problems.length, '\n' + problems.join('\n') + '\n').toBe(0);
+});
+
+// ----- the gate itself: each check must see what it is there for -----
+const only = (name) => STATES.filter((s) => s.name === name);
+const about = (lines, words) => lines.filter((l) => l.includes(words));
+
+// Home, then something wrong with it: the lines the gate has about that.
+async function spoil(page, wrong, arg, options) {
+  const gate = new Gate({ states: only('Home'), ...options });
+  await gate.walk(page);
+  expect(Array.from(gate.low.values()), 'Home is fine before').toEqual([]);
+  await page.evaluate(wrong, arg);
+  await gate.look(page, 'self-test');
+  return gate.problems(page);
+}
+const addHtml = (html) => document.body.insertAdjacentHTML('beforeend', '<div style="position: absolute; left: 300px; top: 300px; z-index: 50; font-size: 20px; background: #202020">' + html + '</div>');
+const addStyle = (css) => { document.head.appendChild(document.createElement('style')).textContent = css; };
+
+test('self-test: a text that can\'t be read is reported, whatever makes it so; a readable one is not', async ({ page }) => {
+  const lines = await spoil(page, addHtml, `<style>#panel::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #eeeeee; } #panel b { position: relative; }</style>
+    <p id="fine" style="color: #ffffff">fine</p>
+    <p id="colour" style="color: #444444">colour</p>
+    <p id="faded" style="color: #ffffff; opacity: 0.2">faded</p>
+    <p id="light-end" style="color: #ffffff; background: linear-gradient(90deg, #000000, #ffffff)">light end</p>
+    <p id="brand" style="background: linear-gradient(90deg, #ffffff, #303030); -webkit-background-clip: text; -webkit-text-fill-color: transparent">brand</p>
+    <p id="over-picture"><img src="largeIcon.png" style="position: absolute; width: 300px; height: 60px"><b style="position: relative; color: #ffffff">over a picture</b></p>
+    <div id="panel" style="position: relative; color: #ffffff"><b>panel</b></div>`);
+  for (const id of ['#colour', '#faded', '#light-end', '#brand', '#over-picture', '#panel']) expect(about(lines, id).length, id + ' in all six themes').toBe(6);
+  expect(about(lines, '#fine')).toEqual([]);
+  expect(about(lines, '#colour')[0]).toMatch(/^sunset \(sky-\w+\) \| self-test \| text #colour "colour" \| contrast 1\.\d\d \| needs 4\.5$/);
+});
+
+for (const [what, css] of [['no', 'none'], ['a faint', '0 0 0 8px rgba(128, 128, 128, 0.2)']]) {
+  test(`self-test: ${what} focus ring is reported`, async ({ page }) => {
+    const lines = about(await spoil(page, addStyle, `.row.channels .tile.card.focused .art { box-shadow: ${css} !important; }`), ' | focus ');
+    expect(lines.length).toBe(6);
+    expect(lines[5]).toMatch(/^daylight \(sky-\w+\) \| self-test \| focus \.track > \.tile.*focused "[^|]+" \| contrast [01]\.\d\d \| needs 3$/);
+  });
+}
+
+test('self-test: a coloured rule and a screen that no state shows are reported, with what to do', async ({ page }) => {
+  const lines = await spoil(page, () => {
+    const styles = Array.from(document.styleSheets).find((s) => /styles\.css$/.test(s.href));
+    styles.insertRule('.home h1, .nowhere .extra::before { color: var(--t1); }');
+    styles.insertRule('.no-colour { width: 10px; }');
+    App.Screens.Extra = function () {};
+    App.Screens.Extra.prototype.onAction = function () {};
+    App.Screens.extraHelper = function () {};
+  });
+  expect(lines).toContain('style ".nowhere .extra::before" | in no state | add a state that shows it to STATES in e2e/design.spec.mjs, or delete the dead rule');
+  expect(lines).toContain('screen App.Screens.Extra | in no state | add one that opens it to STATES in e2e/design.spec.mjs');
+  for (const fine of ['".home h1"', '.no-colour', 'extraHelper', 'GuidePanel', 'App.Screens.Home']) expect(about(lines, fine)).toEqual([]);
+});
+
+test('self-test: an exception that is no longer needed is reported', async ({ page }) => {
+  const lines = await spoil(page, () => {}, null, { exceptions: { '.home .row': 'shown', '.gone': 'deleted', '.obtn': 'really not shown here' } });
+  expect(about(lines, 'exception')).toEqual([
+    'exception ".home .row" | a state shows it now | delete it from EXCEPTIONS in e2e/design.spec.mjs',
+    'exception ".gone" | no such coloured rule | delete it from EXCEPTIONS in e2e/design.spec.mjs',
+  ]);
+  expect(about(lines, '".obtn"')).toEqual([]);
+});
+
+// The probe works out what is behind a text; a screenshot without the text shows what really is.
+test('self-test: what the probe says is behind each text is what the browser draws', async ({ page }) => {
+  const gate = new Gate({ states: STATES.filter((s) => ['Home', 'List, on a button', 'Player, off-air', 'Player, bar with programmes'].includes(s.name) || s.name === 'List, before the preview') });
+  const off = [];
+  let points = 0;
+  gate.look = async (page, state) => {
+    await page.evaluate(() => window.__design.settled());
+    for (const theme of ['sunset', 'daylight']) {
+      await page.evaluate((t) => { App.Theme.apply(t); document.body.className = 'sky-dawn'; }, theme);
+      const backs = await page.evaluate(() => window.__design.backs());
+      const hide = await page.addStyleTag({ content: '* { -webkit-text-fill-color: transparent !important; } .icon { visibility: hidden !important; } .menu-name { background: none !important; }' });
+      const { data, info } = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      await hide.evaluate((e) => e.remove());
+      for (const b of backs) {
+        const at = (Math.floor(b.y) * info.width + Math.floor(b.x)) * 3, real = Array.from(data.subarray(at, at + 3));
+        const near = (v, i) => v >= Math.min(...b.backs.map((c) => c[i])) - 6 && v <= Math.max(...b.backs.map((c) => c[i])) + 6;
+        points++;
+        if (!real.every(near)) off.push([theme, state, b.name, 'drawn ' + real, 'worked out ' + b.backs.map((c) => c.slice(0, 3).map(Math.round)).join(' or ')].join(' | '));
+      }
+    }
+  };
+  await gate.walk(page);
+  expect(points).toBeGreaterThan(500);
+  expect(off).toEqual([]);
+});

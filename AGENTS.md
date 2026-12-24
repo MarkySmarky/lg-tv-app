@@ -59,6 +59,10 @@ Never uninstall the app from a TV to "fix" an install: that deletes the person's
 
 - App code (`app/`, `platforms/*/platform.js`) runs on old TV browsers: **ES2017 only**, classic
   `<script>` files (no modules, no bundler), no inline scripts. `npm test` checks all of this.
+- Anything drawn on screen follows [docs/design-system.md](docs/design-system.md): colours live **only** in `app/themes.css`, and font
+  sizes, weights, corners, motion and filters come from its lists. A new variable goes in every theme, a theme changes nothing but
+  colours, and text must stay readable in all six. Two gates check it: `npm test` (the rules) and `npm run e2e`
+  (`e2e/design.spec.mjs`: every screen in every theme). A failure says what to do; don't loosen the check to get past it.
 - TV-brand code lives **only** in `platforms/<brand>/`. `app/` never mentions a brand (tested).
 - **Never change an existing app id** (LG `com.family.livetv`; Samsung `LiveTVapp1.LiveTV`): a new
   id installs a second app with empty favorites.
@@ -68,6 +72,33 @@ Never uninstall the app from a TV to "fix" an install: that deletes the person's
 - No personal details (names, emails, home addresses/IPs, exact TV serials) in code, docs or tests;
   record fixtures with ids, MACs and addresses blanked.
 - Tests first: write the failing test, watch it fail, then the code.
+- **Speed and size limits** (`e2e/performance.spec.mjs`): make the change fit. Ask the person before raising one, and give the
+  reason in the pull request.
+- **Commits** use the identity in this repo's git config (a GitHub no-reply address), never a work address. A new clone starts
+  with the computer's own identity: check `git config user.email` before the first commit. Merge only when the person says so.
+- **Several sessions at once:** each works in its own git worktree and never edits, commits or stashes in another's. They share
+  `.git/config` and port 8765: don't change the first, and run e2e or perf only when the port is free (never stop a process you
+  didn't start).
+
+## Decisions that stay
+
+The person decided these. Don't undo one, or change its test to get past it, without asking them first. A new decision gets a row
+here and a test that guards it (`npm test` checks that every test named here exists).
+
+| Decision | Guarded by |
+|---|---|
+| Six themes: Sunset (the default), Ocean, Aurora, Velvet, Black, Daylight. TVs remember these ids: never rename one. | `test/theme.test.mjs`: "six themes, the same ones in theme.js, the store and themes.css" |
+| A theme covers everything on screen, and new screens and styles work in all six. | `e2e/design.spec.mjs`: "every screen and every coloured style works in all six themes" |
+| Colours live only in `themes.css`, and every theme sets the same ones. | `test/theme.test.mjs`: "colours are written only in themes.css", `test/theme.test.mjs`: "every theme sets the same variables" |
+| OK applies a theme at once and it lasts. The next start shows it from the first paint. | `e2e/themes.spec.mjs`: "OK applies a theme at once, the focus stays, and it is there after a restart", `e2e/themes.spec.mjs`: "the saved theme is set before the page draws anything" |
+| Daylight stays dark around a picture. | `e2e/themes.spec.mjs`: "Daylight is light everywhere but around a picture" |
+| Black has no background light. | `e2e/themes.spec.mjs`: "Black has no background light, and its setting says so" |
+| A channel's own colour is only a background, never text, a line or the focus. | `test/design.test.mjs`: "a channel's own colour is only ever a background: never text, a line, the focus or another variable" |
+| Only `transform` and `opacity` animate, and nothing is blurred: slow TVs must stay smooth. | `test/design.test.mjs`: "motion: transitions and keyframes change only transform and opacity", `test/design.test.mjs`: "no blur, and filters only where the document allows them" |
+| Every theme is as fast as the first. | `e2e/performance.spec.mjs`: "themes" |
+| The app works on a 2018 TV, and draws its icons. | `test/compat.test.mjs`: "styles use only what the oldest TV engine has", `test/compat.test.mjs`: "no symbol characters on screen: icons are drawn" |
+| App ids never change. | `test/build.test.mjs`: "the app ids never change" |
+| Every pull request runs all three checks, and none can be skipped. | `test/ci.test.mjs`: "the merge gate runs every scenario and the performance checks on each pull request" |
 
 ## Commands
 
