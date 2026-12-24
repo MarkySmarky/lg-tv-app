@@ -484,6 +484,10 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 }
 .pstate .msg { font-size: 30px; margin-top: 24px; color: var(--t1); }
 .pstate .note { font-size: 22px; margin-top: 10px; color: var(--t6); }
+.radio-is { display: flex; align-items: center; justify-content: center; margin-top: 24px; font-size: 30px; font-weight: 700; color: var(--t1); }
+.radio-is .station { margin-left: 8px; white-space: nowrap; }
+.stop-radio { display: flex; align-items: center; margin-top: 22px; font-size: 24px; padding: 11px 26px; }
+.red-key { width: 22px; height: 22px; margin-right: 12px; border-radius: 50%; background: var(--live); }
 .pstate.offair .msg { margin-top: 0; font-weight: 700; }
 .buffer-badge {
   position: absolute; right: 24px; top: 24px; display: flex; align-items: center;
