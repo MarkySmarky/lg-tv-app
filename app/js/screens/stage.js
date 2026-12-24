@@ -6,7 +6,7 @@
   var CHANNELS = 20;
   // The frame on screen, px. The picture sits EDGE inside it; the frame's round corners cover the picture's square ones.
   var RING = { left: 730, top: 56, width: 1100, height: 633 }, EDGE = 16, ROUND = 52;
-  var LINKS = [['favorites', 'Favorites'], ['countries', 'Countries'], ['categories', 'Categories'], ['search', 'Search'], ['settings', 'Settings']];
+  var LINKS = [['favorites', 'Favorites'], ['countries', 'Countries'], ['categories', 'Categories'], ['radio', 'Radio'], ['search', 'Search'], ['settings', 'Settings']];
 
   function Stage(ctx) {
     var self = this;

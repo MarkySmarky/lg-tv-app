@@ -145,7 +145,7 @@
   GuidePanel.prototype.startPreview = function () {
     var ch = this.current(), self = this, tuner = this.ctx.tuner, preview = this.ctx.store.choice('preview');
     if (!ch || this.held()) return;
-    if (ch.r && preview === 'silent') preview = 'off';   // silent radio is no preview
+    if (ch.r && (preview === 'silent' || this.silent)) preview = 'off';   // silent radio is no preview
     clearTimeout(this.timer);
     if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
     this.previewing = ch.id;
