@@ -24,6 +24,16 @@ for (const id of brands()) {
   }
 }
 
+test('every picture the README shows is in the repo, and npm run screenshots draws it', async () => {
+  const shown = [...README.matchAll(/<img src="(docs\/[^"]+)"/g)].map((m) => m[1]);
+  const { OUTPUTS } = await import('../scripts/screenshots.mjs');
+  assert.ok(shown.length >= 2);
+  for (const file of shown) assert.ok(existsSync(new URL('../' + file, import.meta.url)), file);
+  assert.deepEqual([...shown].sort(), [...OUTPUTS].sort());
+  assert.ok(JSON.parse(read('package.json')).scripts.screenshots, 'npm run screenshots');
+  assert.ok(AGENTS.includes('npm run screenshots'), 'AGENTS.md tells agents how to redraw them');
+});
+
 test('README and AGENTS.md link the architecture diagrams', () => {
   assert.ok(README.includes('docs/architecture.md'));
   assert.ok(AGENTS.includes('docs/architecture.md'));

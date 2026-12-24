@@ -28,7 +28,7 @@ export const catalog = {
 // URL containing "dead" -> 'error', "hang" -> nothing, "stall" -> 'playing' then 'waiting' for good
 // (reloading it never plays again), anything else -> 'playing'.
 // Real decoding is verified on the TV itself.
-function mediaStub() {
+export function mediaStub() {
   window.__closed = false;
   window.close = function () { window.__closed = true; };
   window.__played = [];

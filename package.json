@@ -9,6 +9,7 @@
     "build": "node scripts/build.mjs",
     "catalog": "node scripts/build-catalog.mjs",
     "serve": "node scripts/build.mjs browser && node scripts/serve.mjs 8080 dist/browser",
+    "screenshots": "node scripts/screenshots.mjs",
     "tv": "node scripts/tv.mjs",
     "deploy": "node scripts/tv.mjs install lg",
     "deploy:samsung": "node scripts/tv.mjs install samsung --tv $SAMSUNG_TV"
