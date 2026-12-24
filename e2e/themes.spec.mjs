@@ -51,7 +51,7 @@ test('OK applies a theme at once, the focus stays, and it is there after a resta
   await expect(focused(page)).toContainText('Ocean');
   await press(page, 'Escape');
   await expect(title(page)).toHaveText('Settings');
-  await expect(page.locator('.setting.focused')).toHaveText(/Theme\s*Ocean/);
+  await expect(page.locator('.setting.focused .sval')).toHaveText('Ocean');
   await page.reload();
   await expect(html(page)).toHaveClass('theme-ocean');
   await openThemes(page);

@@ -3,6 +3,29 @@
   'use strict';
   var UI = App.UI, HEIGHT = 836;   // of the list: down to the button hints
 
+  // The second line of each setting, by its id. A line without one explains itself.
+  var HELP = {
+    preview: "Plays the channel you're on while you browse a list",
+    barSeconds: 'How long the bar stays on screen after you change channel',
+    chUp: 'CH- goes the other way',
+    startOn: 'What you see first',
+    favorites: 'Channels you starred',
+    recent: 'Channels you watched lately',
+    browse: 'Countries and categories',
+    light: 'The soft glow behind Home',
+    resetHome: 'Shows every row again, in the original order',
+    country: 'Its channels come first',
+    offAir: 'Show or hide channels that failed recently',
+    refresh: 'Gets the newest channels now',
+    forget: 'Clears the "didn\'t play" marks',
+    history: 'Fills the Recent row on Home',
+    clearHistory: 'Empties the Recent row',
+    clearFavorites: 'Removes every star',
+    theme: "The app's colours",
+    motion: 'Turn off if the app feels slow',
+    hints: 'The help line at the bottom of the screen'
+  };
+
   function Settings(ctx) {
     this.ctx = ctx;
     this.section = 'settings';
@@ -46,7 +69,7 @@
     var ctx = this.ctx, store = ctx.store, self = this, theme = App.Theme.find(store.choice('theme')), black = theme.id === 'black';
     function none() { return ''; }
     function noHistory(row) { return row === 'recent' && store.choice('history') === 'off'; }
-    var rows = [['favorites', 'Favorites'], ['recent', 'Recent'], ['browse', 'Browse']]
+    var rows = [['favorites', 'Favorites row'], ['recent', 'Recent row'], ['browse', 'Browse row']]
       .map(function (r) {
         return { id: r[0], group: 'Home', name: r[1],
           value: function () { return noHistory(r[0]) ? 'History is off' : store.isHidden(r[0]) ? 'Hidden' : 'Shown'; },
@@ -58,10 +81,10 @@
       });
     return [
       this.choiceItem('Watching', 'preview', 'Preview in channel lists', { sound: 'With sound', silent: 'Silent', off: 'Off' }),
-      this.choiceItem('Watching', 'barSeconds', 'Channel bar stays for', { 6: '6 seconds', 3: '3 seconds', 10: '10 seconds' }),
-      this.choiceItem('Watching', 'chUp', 'CH+ goes to', { next: 'Next channel', previous: 'Previous channel' }),
+      this.choiceItem('Watching', 'barSeconds', 'Show the channel name for', { 6: '6 seconds', 3: '3 seconds', 10: '10 seconds' }),
+      this.choiceItem('Watching', 'chUp', 'CH+ button goes to', { next: 'Next channel', previous: 'Previous channel' }),
 
-      this.choiceItem('Start', 'startOn', 'Open the app on', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
+      this.choiceItem('Start', 'startOn', 'When the app opens, show', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
     ].concat(rows, [
       black ? { id: 'light', group: 'Home', name: 'Background light', value: function () { return 'Off in Black'; },
         ok: function () { UI.toast('The Black theme has no background light'); } }
@@ -76,7 +99,7 @@
         },
         ok: function () { ctx.openCountries(function (c) { ctx.setCountry(c.code); ctx.back(); }); } },
       this.choiceItem('Lists', 'offAir', "Channels that didn't play", { show: 'Shown', hide: 'Hidden' }),
-      { id: 'refresh', group: 'Lists', name: 'Get the channel list again',
+      { id: 'refresh', group: 'Lists', name: 'Update the channel list',
         value: function () { return self.busy ? 'Getting it…' : ''; },
         ok: function () {
           if (self.busy) return;
@@ -84,7 +107,7 @@
           ctx.refreshList().then(function () { UI.toast('Channel list updated'); }, function () { UI.toast('Could not get the list. Is the TV online?'); })
             .then(function () { self.busy = false; self.refresh(); });
         } },
-      { id: 'forget', group: 'Lists', name: 'Forget off-air channels', value: none,
+      { id: 'forget', group: 'Lists', name: 'Try failed channels again', value: none,
         ok: function () { store.clearOffAir(); UI.toast('Every channel will be tried again'); } },
 
       this.choiceItem('History', 'history', 'Remember what I watch', { on: 'On', off: 'Off' }),
@@ -96,7 +119,7 @@
       { id: 'clock', group: 'Display', name: 'Clock',
         value: function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
         ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } },
-      this.choiceItem('Display', 'motion', 'Motion', { on: 'On', off: 'Off' }, ctx.tick),
+      this.choiceItem('Display', 'motion', 'Animations', { on: 'On', off: 'Off' }, ctx.tick),
       this.choiceItem('Display', 'hints', 'Button hints', { on: 'On', off: 'Off' }, ctx.tick),
 
       { id: 'version', group: 'About', name: 'Version', value: function () { return App.config.version; }, ok: none },
@@ -118,7 +141,9 @@
       if (it.group !== group) it.title = self.inner.appendChild(UI.el('h2', null, it.group));
       group = it.group;
       it.el = UI.el('div', 'setting');
-      it.el.appendChild(UI.el('span', 'sname', it.name));
+      var text = it.el.appendChild(UI.el('div'));
+      text.appendChild(UI.el('div', 'sname', it.name));
+      if (HELP[it.id]) text.appendChild(UI.el('div', 'shelp', HELP[it.id]));
       it.val = it.el.appendChild(UI.el('span', 'sval'));
       it.el.addEventListener('click', function () { if (i !== self.index) self.armed = null; self.focus(i); self.onAction('ok'); });
       self.inner.appendChild(it.el);
@@ -142,7 +167,7 @@
     it.el.classList.add('focused');
     this.top = start(this.items.find(function (x) { return start(x) >= top; }));
     this.inner.style.transform = 'translateY(' + -this.top + 'px)';
-    var end = this.top + HEIGHT - 68;   // a line's text ends 62px down
+    var end = this.top + HEIGHT - 98;   // a line's text ends 92px down
     var cut = this.items.find(function (x) { return x.el.offsetTop > end; });
     this.list.style.height = (cut ? Math.min(start(cut) - this.top, HEIGHT) : HEIGHT) + 'px';
   };

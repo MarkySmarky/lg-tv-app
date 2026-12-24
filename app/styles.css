@@ -522,11 +522,13 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .settings-inner { position: relative; transition: transform var(--move); }
 .settings-list h2 { height: 64px; padding: 24px 0 0 40px; font-size: 20px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); }
 .setting {
-  display: flex; align-items: center; height: 84px; padding: 0 40px; margin-bottom: 10px;
+  display: flex; align-items: center; height: 108px; padding: 0 40px; margin-bottom: 10px;
   border-radius: 20px; background: var(--pane); box-shadow: var(--edge); font-size: 34px;
 }
+.setting .shelp { margin-top: 4px; font-size: 24px; font-weight: 500; color: var(--t6); }
 .setting .sval { margin-left: auto; color: var(--t6); }
 .setting.focused { background: var(--focus); color: var(--on-focus); font-weight: 800; }
+.setting.focused .shelp { color: var(--on-focus-2); }
 .setting.focused .sval { color: var(--on-focus-accent); }
 .legal h2 { margin-top: 36px; font-size: 32px; font-weight: 700; color: var(--text); }
 .legal p { width: 1300px; margin-top: 10px; font-size: 28px; line-height: 40px; color: var(--t3); }
@@ -590,7 +592,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .home .row.editing h2 { color: var(--edit); }
 .home .row.editing h2::after { content: ''; display: inline-block; width: 22px; height: 22px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='M6 9l6-6 6 6M6 15l6 6 6-6'/%3E%3C/svg%3E") no-repeat; margin-left: 12px; vertical-align: -4px; }
 
-/* Settings: Motion off (what says "working" still turns), Button hints off. */
+/* Settings: Animations off (what says "working" still turns), Button hints off. */
 .still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
 .still .spinner { animation: spin 0.8s linear infinite !important; }
 .still .loadbar i { animation: loadsweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite !important; }
