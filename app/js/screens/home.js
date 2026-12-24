@@ -147,6 +147,7 @@
   Home.prototype.onFocus = function (item) {
     var ctx = this.ctx;
     clearTimeout(this.warmTimer);
+    ctx.bar.drop();
     if (item.ch) this.warmTimer = setTimeout(function () { ctx.warm([item.ch]); }, WARM_DELAY);
     if (this.hintsFor !== this.hintKey()) this.showHints();
   };
@@ -249,7 +250,7 @@
     if (a === 'blue') { if (!this.row().fixed) { this.editing = true; this.showEditing(); } return true; }
     if (a === 'ok') { this.rows.current().ok(); return true; }
     if (a === 'fav') { this.rows.current().fav(); this.onShow(); return true; }
-    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') return this.rows.move(a) || a !== 'left';
+    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') return this.rows.move(a) || (a !== 'left' && a !== 'up');
     return false;
   };
 

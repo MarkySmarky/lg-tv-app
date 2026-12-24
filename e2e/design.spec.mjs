@@ -57,6 +57,12 @@ const listen = (i, thenDo) => async (page) => {
   await page.evaluate((n) => { const l = App.ctx.radio.current.data.channels; App.ctx.play(l, n); }, i);
   if (thenDo) await thenDo(page);
 };
+// The radio plays on, and Home is back.
+const behind = (i) => async (page) => {
+  await radio(page);
+  await page.evaluate((n) => App.ctx.bar.take(App.ctx.radio.current.data.channels, n, true), i);
+  await section('home')(page);
+};
 
 // THE LIST: every screen in every state, in the order they are visited.
 //   start: open the app anew with this remembered (without it, a state carries on from the one above)
@@ -130,20 +136,34 @@ const STATES = [
   { name: 'Radio, in the country', go: keys('ArrowDown') },
   { name: 'Radio, in Countries', go: keys('ArrowDown'), ready: '.tile.round.focused' },
   { name: 'Home with a station', go: section('home') },
-  { name: 'Radio, every country', go: async (page) => { await radio(page); await press(page, 'ArrowDown', 'ArrowDown', ...Array(6).fill('ArrowRight'), 'Enter'); }, ready: '.countries-screen .focused' },
-  { name: 'Stations, playing', go: stations, ready: '.dial .dlogo.p0' },
+  { name: 'Home, radio playing', start: USED, stream: { type: 'playing' }, go: behind(0), ready: '#radiobar.playing' },
+  { name: 'Home, on the station', go: keys('ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft'), ready: '.rb-open.focused' },
+  { name: 'Home, on the player\'s button', go: keys('ArrowRight'), ready: '.rb-prev.focused' },
+  { name: 'Home, radio connecting', stream: { type: 'tuning' }, go: behind(1), ready: '#radiobar.tuning' },
+  { name: 'Home, radio stopped', go: (page) => page.evaluate(() => App.ctx.bar.stop()), ready: '#radiobar.stopped' },
+  { name: 'Home, on the stopped station', go: keys('ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft'), ready: '.stopped .rb-open.focused' },
+  { name: 'Home, the station went off-air', stream: { type: 'offair', reason: 'gone' }, go: behind(0), ready: '#radiobar.gone' },
+  { name: 'Menu with a station', stream: { type: 'playing' }, go: async (page) => { await behind(0)(page); await press(page, 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', ...Array(7).fill('ArrowDown')); }, ready: '.menu.open .onair.focused' },
+  { name: 'List while the radio plays', start: USED, stream: { type: 'playing' }, go: async (page) => { await behind(0)(page); await list('country', 'IL')(page); }, ready: '.pstate.idle .note' },
+  { name: 'The Screen, radio playing', start: { ...USED, settings: { ...USED.settings, theme: 'signal' } }, stream: { type: 'playing' }, go: behind(0), ready: '#radiobar.on-stage.playing' },
+  { name: 'The Screen, on the player', go: keys('ArrowUp'), ready: '.rb-play.focused' },
+  { name: 'The Screen, radio stopped', go: keys('Enter'), ready: '#radiobar.on-stage.stopped' },
+  { name: 'Radio, every country', start: USED, stream: { type: 'playing' }, go: async (page) => { await radio(page); await press(page, 'ArrowDown', 'ArrowDown', ...Array(6).fill('ArrowRight'), 'Enter'); }, ready: '.countries-screen .focused' },
+  { name: 'Stations, playing', start: USED, stream: { type: 'playing' }, go: stations, ready: '.dial .dlogo.p0' },
   { name: 'Stations, a favorite further on', go: keys('ArrowRight', 'ArrowRight', 'ArrowRight', 'y'), ready: '.dname .icon' },
   { name: 'Stations, on the genres', go: keys('ArrowUp'), ready: '.bands.active' },
-  { name: 'Stations, connecting', stream: { type: 'tuning' }, go: stations, ready: '.dial.tuning' },
-  { name: 'Stations, off-air', stream: { type: 'offair', reason: 'gone' }, go: stations, ready: '.dlogo.failed' },
+  { name: 'Stations, connecting', start: USED, stream: { type: 'tuning' }, go: stations, ready: '.dial.tuning' },
+  { name: 'Stations, off-air', start: USED, stream: { type: 'offair', reason: 'gone' }, go: stations, ready: '.dlogo.failed' },
+  { name: 'Stations, while another plays', start: USED, stream: { type: 'playing' }, go: async (page) => { await behind(0)(page); await page.evaluate(() => App.ctx.show(new App.Screens.Dial(App.stationsCtx(App.ctx, App.ctx.radio.current), 'IL'))); await press(page, 'ArrowRight'); }, ready: '.dial .dsub' },
   { name: 'Stations, a flag that does not come', go: async (page) => { await stations(page); await page.evaluate(() => document.querySelector('.dname .flag').onerror()); }, ready: '.flag-name' },
-  { name: 'Stations, none to show', go: async (page) => { await radio(page); await page.evaluate(() => { const s = App.ctx.store; s.setChoice('offAir', 'hide'); App.ctx.radio.current.data.channels.forEach((c) => s.markFailed(c.id, 'gone')); }); await page.evaluate(() => App.ctx.show(new App.Screens.Dial(App.stationsCtx(App.ctx, App.ctx.radio.current), 'IL'))); }, ready: '.dial.bare .dname' },
   { name: 'Favorites with stations', stream: { type: 'playing' }, go: async (page) => { await section('favorites')(page); await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown'); }, ready: '.pstate.radio' },
   { name: 'Search, radio', stream: { type: 'playing' }, go: async (page) => { await radio(page); await section('search')(page); await type('a', /Radio in Israel · 11/)(page); await press(page, 'ArrowDown'); }, ready: '.side.on' },
   { name: 'Search, a side without results', go: async (page) => { await type('zzz', /Radio in Israel · 0/)(page); await press(page, 'ArrowUp', 'ArrowDown'); }, ready: '.side.focused' },
+  { name: 'Stations, none to show', start: USED, go: async (page) => { await radio(page); await page.evaluate(() => { const s = App.ctx.store; s.setChoice('offAir', 'hide'); App.ctx.radio.current.data.channels.forEach((c) => s.markFailed(c.id, 'gone')); }); await page.evaluate(() => App.ctx.show(new App.Screens.Dial(App.stationsCtx(App.ctx, App.ctx.radio.current), 'IL'))); }, ready: '.dial.bare .dname' },
   { name: 'Now playing, connecting', start: USED, stream: { type: 'tuning' }, go: listen(0), ready: '.player.radio .state.tuning' },
   { name: 'Now playing', start: USED, stream: { type: 'playing' }, go: listen(0), ready: '.player.radio .msg .icon' },
   { name: 'Now playing, station bar', go: keys('ArrowUp', 'ArrowRight'), ready: '.radio .strip' },
+  { name: 'Now playing, stopped', go: keys('Escape', 'Enter'), ready: '.radio .state.paused' },
   { name: 'Now playing, no logo', start: USED, stream: { type: 'buffering', note: 'Buffering…' }, go: listen(1), ready: '.radio .initials .icon' },
   { name: 'Now playing, off-air', start: USED, stream: { type: 'offair', reason: 'gone' }, go: listen(0), ready: '.radio .obtn.focused' },
   { name: 'Now playing, resting', start: USED, stream: { type: 'playing' }, go: listen(0, (page) => page.evaluate(() => { App.config.restAfter = 1; App.ctx.back(); App.ctx.play(App.ctx.radio.current.data.channels, 0); })), ready: '.rest' },

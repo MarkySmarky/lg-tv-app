@@ -131,7 +131,7 @@ test('the dial plays the station under the needle; fast turning plays only the l
   await expect(page.locator('.dial .dname .icon')).toHaveCount(1);
   await press(page, 'Escape');
   await expect(names(page, 'Your stations')).toContainText(['Vav']);
-  await expect.poll(() => page.evaluate(() => document.getElementById('video').paused)).toBe(true);
+  expect(await page.evaluate(() => document.getElementById('video').paused)).toBe(false);   // it plays on
 });
 
 test('genres are bands above the dial: Up, then Left and Right; the station stays when it has the genre', async ({ page }) => {

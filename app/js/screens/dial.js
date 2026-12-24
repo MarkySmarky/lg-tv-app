@@ -53,7 +53,7 @@
     return this.tape.appendChild(e);
   };
 
-  Dial.prototype.current = function () { return this.list[this.at]; };
+  Dial.prototype.current = function () { return this.list && this.list[this.at]; };   // no list until first shown
 
   // Also what fills the dial the first time.
   Dial.prototype.setGenre = function (i) {
@@ -105,7 +105,7 @@
     }
     this.renderTitle();
     if (this.previewing && this.previewing !== ch.id) { this.ctx.tuner.hush(); this.previewing = null; }
-    if (this.previewing) return;
+    if (this.previewing || this.held()) return;
     this.show({ type: 'idle' });
     clearTimeout(this.warmTimer);
     clearTimeout(this.timer);
@@ -136,15 +136,28 @@
     var ch = this.current(), words = [(App.radioGenres || {})[ch.k[0]]];
     this.el.classList.toggle('tuning', st.type === 'tuning');
     this.logos[this.at].classList.toggle('failed', this.ctx.store.isFailed(ch.id));
-    words.push(st.type === 'tuning' ? 'Connecting…' : st.type === 'buffering' ? st.note : st.type === 'offair' ? App.Format.offAirShort(st.reason)
+    words.push(st.type === 'tuning' ? 'Connecting…' : st.type === 'buffering' || (st.type === 'idle' && st.note) ? st.note : st.type === 'offair' ? App.Format.offAirShort(st.reason)
       : this.ctx.store.isFailed(ch.id) && st.type === 'idle' ? 'May be off-air' : '');
     this.sub.textContent = words.filter(Boolean).join(' · ');
   };
 
+  // ctx.bar may hold the preview back (the radio plays on, or was stopped): then the line under the name says so.
+  Dial.prototype.held = function () {
+    var ch = this.current(), st = ch && this.ctx.bar.holds(ch, true);
+    if (!st) return false;
+    clearTimeout(this.timer);
+    clearTimeout(this.warmTimer);
+    if (this.ctx.bar.on) this.previewing = null;    // the tuner is the radio's now: nothing here to stop or hush
+    this.show(st);
+    return true;
+  };
+
+  Dial.prototype.onRadio = function () { this.held(); };
+
   Dial.prototype.startPreview = function () {
     var self = this, ch = this.current(), tuner = this.ctx.tuner, store = this.ctx.store;
     clearTimeout(this.timer);
-    if (!ch) return;
+    if (!ch || this.held()) return;
     if (store.choice('preview') !== 'sound') { this.previewing = null; tuner.stop(); return; }   // silent radio is no preview
     this.previewing = ch.id;
     tuner.setMuted(false);
