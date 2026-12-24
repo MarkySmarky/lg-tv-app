@@ -8,12 +8,14 @@ TV models, and translations.
   pass is in [platforms/README.md](platforms/README.md), and the big picture is in
   [docs/architecture.md](docs/architecture.md).
 - **Changing how something looks:** the colours, sizes and motion to use are in [docs/design-system.md](docs/design-system.md). `npm test` checks them.
+- **Changed what a screen or button does?** Redraw the README's pictures: `npm run screenshots`.
 - **Before a pull request:** `npm test && npm run e2e && npm run perf`. GitHub runs the same checks on every pull
   request, plus a build of every brand.
 - **Tested on a real TV:** say which model and OS version in the pull request. Automatic tests
   imitate TVs, but only a real TV proves it.
 - **Broken or missing channel?** The channel list comes from iptv-org: report it at
-  <https://github.com/iptv-org/iptv/issues>. Every install picks up their fix the next day.
+  <https://github.com/iptv-org/iptv/issues>. Every install picks up their fix the next day. Radio stations come
+  from [Radio Browser](https://www.radio-browser.info), where anyone can add or correct one.
 
 ## For maintainers: make the checks required
 

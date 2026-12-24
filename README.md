@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Live TV: thousands of live channels from around the world, as a real app on your smart TV (LG webOS, Samsung Tizen, Android TV)" width="100%">
+  <img src="docs/screenshots/hero.png" alt="Live TV: live TV channels and radio stations from around the world, as a real app on your smart TV (LG webOS, Samsung Tizen)" width="100%">
 </p>
 
 <p align="center">
@@ -8,18 +8,28 @@
   <img alt="Samsung Tizen 4+" src="https://img.shields.io/badge/Samsung-Tizen%204%2B-1428a0.svg">
   <img alt="Android 7+ (experimental)" src="https://img.shields.io/badge/Android-7%2B%20(experimental)-3ddc84.svg">
   <a href="https://github.com/iptv-org/iptv"><img alt="Channels: iptv-org" src="https://img.shields.io/badge/channels-iptv--org-ffb020.svg"></a>
+  <a href="https://www.radio-browser.info"><img alt="Radio: Radio Browser" src="https://img.shields.io/badge/radio-Radio%20Browser-2a9d8f.svg"></a>
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-success.svg">
 </p>
 
-Live TV turns the community-maintained [iptv-org](https://github.com/iptv-org/iptv) channel list into a
-TV app you install on your own TV (LG, Samsung, Android TV, Google TV, Fire TV) or Android car head unit, so you don't have to use the TV's web browser. Pick a country or a
-category, rest on a channel to preview it, press OK for full screen, and use CH+/CH- to zap. It has no
-account, no ads and no tracking. It is plain JavaScript that runs on TV engines as old as 2018.
+Live TV is a free app for live TV **and radio** that you install on your own TV (LG, Samsung, Android TV, Google
+TV, Fire TV) or Android car head unit, so you don't have to use the TV's web browser. Channels come from the
+community-maintained [iptv-org](https://github.com/iptv-org/iptv) list and radio stations from
+[Radio Browser](https://www.radio-browser.info). Pick a country, rest on a channel to preview it, press OK for
+full screen and use CH+/CH- to zap, or tune a station on the radio dial and keep browsing while it plays. It has
+no account, no ads and no tracking. It is plain JavaScript that runs on TV engines as old as 2018.
 
 ## Features
 
 - **About 10,000 channels**, grouped by country and category (News, Kids, Movies, Music…).
 - **Remote-first:** arrows, OK, Back, CH+/CH- and the coloured buttons. The LG Magic Remote pointer works too; on a Fire TV remote, ⏩/⏪ change channel and Menu favorites.
+- **Radio, in its own section:** a country's stations on a dial you tune with **◀ ▶**, by genre too, your own
+  stations first. **OK** plays the station right there, and the screen rests after two minutes without a button so
+  that a still picture doesn't burn into it. Favorites hold channels and stations together.
+- **Radio while you browse:** press Back and the station plays on. Its player sits at the top of Home and the Radio
+  page: **▲** reaches it, OK stops or plays, and CH+ and CH− change station. A TV can play only one thing at a time,
+  so TV previews then show which station is playing, and the red button stops it. Opening a TV channel in full
+  screen stops it too, until you start it again.
 - **Instant preview:** rest on a channel in a list and it starts playing, with sound, beside the list.
 - **Copes with unreliable streams:** it tries each channel's other sources, recovers from stalls without
   re-tuning, and says clearly when a channel is off-air, with *Next channel*, *Try again* and *Back*.
@@ -39,11 +49,6 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 - **Make it yours:** Settings covers watching (preview sound, channel bar, CH+ direction), what the app opens
   on, Home's rows and background light, hiding channels that didn't play, watching history, and the clock,
   animations and button hints. Each line says what it does.
-- **Radio, in its own section:** a country's stations on a dial you tune with **◀ ▶**, by genre too, your own stations first. **OK** plays the station right there, and the screen
-  goes dark after two minutes without a button so that a still picture doesn't burn into it. Favorites hold channels and stations together.
-- **Radio while you browse:** press Back and the station plays on. Its player sits at the top of Home and the Radio page: **▲** reaches
-  it, OK stops or plays, and CH+ and CH− change station. While it plays, a TV preview has no video and says why: the red button stops the radio. Opening a TV channel in full
-  screen stops it too, until you start it again.
 - **Search** across all channels, and the stations of one country: press **▶** to change between TV and radio.
 - **Always current, straight from the source:** the TV downloads the channel list from iptv-org's
   public API itself, in the background, about twice a day. This project hosts no channel list.
@@ -158,7 +163,7 @@ The quickest way needs no computer: see [Install on Android](#install-on-android
 ## Using it
 
 <p align="center">
-  <img src="docs/screenshots/remote.png" alt="The remote: arrows move, OK opens, Left opens the side menu, Yellow favorites, Blue edits Home rows or returns to the last channel, CH+/CH- change channel, numbers jump to a channel, Back goes back" width="880">
+  <img src="docs/screenshots/remote.png" alt="The remote: arrows move and tune the radio, OK opens or plays, Left opens the side menu, Red stops the radio, Yellow favorites, Blue edits Home rows or returns to the last channel, CH+/CH- change channel or station, numbers jump to a channel, Back goes back" width="880">
 </p>
 
 <details>
@@ -167,16 +172,21 @@ The quickest way needs no computer: see [Install on Android](#install-on-android
 | Remote | What it does |
 |---|---|
 | Arrows + **OK** | Move and open. Resting on a channel in a list plays it in the preview box. |
-| **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories, Settings). |
+| **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories, Radio, Settings). |
 | **▶ Right** in a channel list | In a country, its categories; in a category, its countries. |
 | **OK** on a previewed channel | Full screen, without re-tuning. |
-| **Yellow** | Favorite a channel, or pin a country or category to Home. Your own country is pinned for you the first time; **Yellow** on its circle in Browse unpins it, and it stays unpinned. |
+| **◀ ▶** on the radio dial | Tune through the stations. **▲** reaches the genres. |
+| **OK** on the radio dial | Play or stop the station under the needle. |
+| **Red** | On a TV preview that says the radio is playing: stop the radio. |
+| **Yellow** | Favorite a channel or station, or pin a country or category to Home. Your own country is pinned for you the first time; **Yellow** on its circle in Browse unpins it, and it stays unpinned. |
 | **Blue** on Home | Edit the focused row: **▲/▼** move it, **◀/▶** move the focused favorite, **Yellow** hides the row, **OK** or **Back** finishes. Settings → *Reset home rows* brings hidden rows back. |
 | **CH+ / CH-** while watching | Next or previous channel. |
+| **▲** above the first row of Home or Radio | Reach the radio player, while a station plays. |
 | **Arrows** or **OK** while watching | Show the channel bar: logos along the bottom, with what's on now and next where there's a guide. **◀/▶** pick, **OK** plays. |
 | **Number buttons** while watching | Go to that channel number (1 then 1 = channel 11). |
 | **Blue** while watching | Back to the channel you watched before. |
 | **CH+ / CH-** in a list | Page up or down. On Countries, jump to the next or previous letter. |
+| **CH+ / CH-** on the radio dial or player | Change station (on a long dial, jump ten). |
 | **Back** | Go back. Press it twice on Home to exit. |
 
 </details>
@@ -189,6 +199,7 @@ npm test            # unit, contract, installer and docs tests (and an ES2017 ch
 npm run e2e         # Playwright: drives the app in Chromium, using the keyboard as the remote
 npm run perf        # speed and size limits, on a slowed-down Chromium
 npm run serve       # preview at http://localhost:8080 (use a 1920x1080 window)
+npm run screenshots # redraw the README's pictures from the app, with invented channels and stations
 npm run build -- <brand>   # dist/<brand>/: the app packaged for one TV brand
 npm run catalog     # build app/data/catalog.json from iptv-org (not committed) and print what was filtered out and why
 npm run tv -- find | doctor | install | remote   # see "Install it on your TV"
@@ -212,6 +223,7 @@ More diagrams (channel data, app layers, install flow): [docs/architecture.md](d
 |---|---|
 | `app/` | The TV app, the same on every TV: classic scripts (ES modules and `fetch` don't work from `file://` on TVs), native HLS playback, a virtualised channel grid, fallback across each channel's stream sources. |
 | `platforms/<brand>/` | Everything brand-specific: remote keys and exit (`platform.js`), the app manifest (`files/`), finding and installing on that TV (`installer.mjs`). Contract: [platforms/README.md](platforms/README.md). |
+| `scripts/screenshots.mjs`, `scripts/screenshots/` | Draw the README's pictures: the real app, driven like a remote, showing invented channels and stations. |
 | `tools/radio-test/` | Not part of the app: a test page to find out what radio plays on a real TV. [How to run it](tools/radio-test/README.md). |
 | `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
 | `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.6 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
@@ -231,7 +243,8 @@ specific TV models. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Broken or missing channel?** The channel list comes from iptv-org. Report it to
 [iptv-org/iptv](https://github.com/iptv-org/iptv/issues), and every Live TV install picks up the fix
-the next day.
+the next day. **Radio stations** come from Radio Browser, where anyone can
+[add or correct a station](https://www.radio-browser.info).
 
 ## Disclaimer
 

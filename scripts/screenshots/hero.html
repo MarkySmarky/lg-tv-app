@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 840px; overflow: hidden; background: transparent; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #fff; }
+  main { position: relative; width: 1600px; height: 840px; overflow: hidden; border-radius: 32px; perspective: 2600px;
+    background: radial-gradient(ellipse 620px 420px at 140px 800px, #4a2414 0%, transparent 70%), #080911; }
+  .icon { position: absolute; left: 80px; top: 134px; width: 100px; height: 100px; filter: drop-shadow(0 0 28px rgba(245, 158, 11, .35)); }
+  h1 { position: absolute; left: 80px; top: 262px; font-size: 112px; line-height: 1; letter-spacing: -2px; }
+  p { position: absolute; left: 80px; top: 396px; width: 480px; font-size: 30px; line-height: 38px; color: #b9c0d4; }
+  ul { position: absolute; left: 80px; top: 566px; display: flex; gap: 12px; list-style: none; padding: 0; }
+  li { padding: 9px 18px; border: 1px solid #343846; border-radius: 24px; background: #171a26; font-size: 20px; }
+  figure { position: absolute; border: 10px solid #1b1d29; border-radius: 16px; background: #1b1d29; box-shadow: 0 30px 70px rgba(0, 0, 0, .65); }
+  img.shot { display: block; width: 100%; border-radius: 8px; }
+  .tv { left: 590px; top: 62px; width: 930px; transform: rotateY(-7deg) rotate(-1.5deg); }
+  .dial { left: 560px; top: 506px; width: 500px; border-width: 6px; transform: rotate(-4deg); }
+  .full { left: 1076px; top: 530px; width: 470px; border-width: 6px; transform: rotate(3deg); }
+</style>
+<main>
+  <img class="icon" src="icon.svg" alt="">
+  <h1>Live TV</h1>
+  <p>Live TV channels and radio stations from around the world, as a real app on your smart TV.</p>
+  <ul><li>LG webOS</li><li>Samsung Tizen</li></ul>
+  <figure class="tv"><img class="shot" src="home.png" alt=""></figure>
+  <figure class="dial"><img class="shot" src="dial.png" alt=""></figure>
+  <figure class="full"><img class="shot" src="player.png" alt=""></figure>
+</main>

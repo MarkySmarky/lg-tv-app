@@ -19,7 +19,7 @@ waiting on the person, `1` anything else.
      to say it's done, then run doctor again.
 4. `npm run tv -- install <brand> --tv <ip> --json`. It runs the checks again, builds, installs and
    launches. Running it again later updates the app and keeps their favorites.
-5. Ask the person to open a country and play a channel.
+5. Ask the person to open a country and play a channel, then to open **Radio** and play a station.
 
 Brand notes:
 - **LG** (`platforms/lg/`): the person needs a free LG developer account and the Developer Mode app
@@ -55,6 +55,15 @@ Brand notes:
 
 Never uninstall the app from a TV to "fix" an install: that deletes the person's favorites.
 
+## Radio, for agents changing the code
+
+- One `<video>` element plays everything, and a TV plays one stream at a time (tried on an LG, webOS 5:
+  [tools/radio-test/](tools/radio-test/README.md)). While `ctx.bar.on`, no screen may use the tuner: ask `ctx.bar` first.
+- The list: `app/js/radio-build.js` (what is kept) and `radio-source.js` (fetch and cache, one country at a time).
+  Screens: `screens/radio.js` and `screens/dial.js`. The player that plays on: `radio-bar.js`.
+- A station has the shape of a TV channel with `r: 1`, so reuse the TV screens before writing a radio copy.
+- Tests: `test/radio.test.mjs`, `e2e/radio*.spec.mjs`. They answer for Radio Browser themselves; never call it from a test.
+
 ## Rules for changing the code
 
 - App code (`app/`, `platforms/*/platform.js`) runs on old TV browsers: **ES2017 only**, classic
@@ -67,6 +76,8 @@ Never uninstall the app from a TV to "fix" an install: that deletes the person's
 - **Never change an existing app id** (LG `com.family.livetv`; Samsung `LiveTVapp1.LiveTV`): a new
   id installs a second app with empty favorites.
 - Secrets (certificate passwords, passphrases, tokens) never in logs, output or the repo.
+- **Pictures in the README** are drawn by `npm run screenshots`, never taken by hand: change what a screen or a button
+  does, then redraw and commit them. Only invented channels and stations, never a real broadcaster's name or logo.
 - **No channel list in the repo and nothing published**: TVs download it from iptv-org, and radio stations from Radio Browser, themselves.
   Don't commit `app/data/`, and don't add a job that hosts a list.
 - No personal details (names, emails, home addresses/IPs, exact TV serials) in code, docs or tests;
@@ -119,6 +130,7 @@ npm run e2e                  # Playwright: the app in Chromium, keyboard as the 
 npm run perf                 # speed and size limits with a full-size invented list (e2e/performance.spec.mjs)
 npm run serve                # preview at http://localhost:8080 (1920x1080)
 npm run build -- <brand>     # dist/<brand>/
+npm run screenshots          # redraw docs/screenshots/ (scripts/screenshots.mjs)
 npm run catalog              # build app/data/catalog.json from iptv-org (never commit it)
 npm run tv -- find | doctor | install | remote
 ```
@@ -131,14 +143,14 @@ app, …). Out of scope: Roku (not a web platform) and TVs whose apps load from 
 
 1. Copy the closest folder: `cp -R platforms/samsung platforms/<brand>` (or `lg`).
 2. `brand.json`: name, os, minVersion; `status: "experimental"` until tested on a real TV.
-3. `platform.js`: set `id` to the folder name; map the remote's Back, CH+/CH- and colour keys;
+3. `platform.js`: set `id` to the folder name; map the remote's Back, CH+/CH- and colour keys (red stops the radio);
    `registerKeys`, `exit`, `onResume` for that TV.
 4. `files/`: the TV's app manifest. Never reuse another brand's app id format blindly.
 5. `installer.mjs`: `detect`, `checks`, `install` (and `remote` if the TV has a network remote).
    Record a real answer from the TV into `fixtures/` and test against it with fake `run`/`net`.
 6. `npm test` until the `platforms/<brand>` group is green. The contract is in
    [platforms/README.md](platforms/README.md); if you need a new hook, that's its own small PR first.
-7. Test on a real TV with `npm run tv -- install <brand> --tv <ip>`; then set `status: "supported"`,
+7. Test on a real TV with `npm run tv -- install <brand> --tv <ip>`, TV and radio both; then set `status: "supported"`,
    add the model to `testedModels` and a row to the README's Supported TVs table, and list it here.
 8. Open a pull request with the TV model and OS version you tested on.
 

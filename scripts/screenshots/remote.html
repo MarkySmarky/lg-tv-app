@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1600px; height: 980px; overflow: hidden; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #e9edf6;
+    background: radial-gradient(ellipse 800px 560px at 800px 420px, #171e33, #0d1019 100%); }
+  .body { position: absolute; left: 660px; top: 60px; width: 280px; height: 860px; border-radius: 140px 140px 70px 70px; background: linear-gradient(#333846, #1a1d26); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+  .key { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: linear-gradient(#484e5e, #2b2f3b); box-shadow: 0 4px 10px rgba(0, 0, 0, .45); font-weight: bold; color: #dbe0ea; }
+  svg { position: absolute; left: 0; top: 0; }
+  dl > div { position: absolute; width: 520px; }
+  dt { font-size: 30px; font-weight: bold; margin-bottom: 8px; }
+  dd { font-size: 21px; line-height: 29px; color: #b3bacb; }
+  .left { left: 40px; text-align: right; }
+  .right { left: 1050px; }
+  dt i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 10px; vertical-align: 3px; }
+</style>
+<div class="body"></div>
+<div class="key" style="left:700px;top:130px;width:44px;height:44px">&#x23FB;</div>
+<div class="key" style="left:688px;top:210px;width:44px;height:26px;border-radius:13px;background:#d23b3b"></div>
+<div class="key" style="left:744px;top:210px;width:44px;height:26px;border-radius:13px;background:#2fa24f"></div>
+<div class="key" style="left:800px;top:210px;width:44px;height:26px;border-radius:13px;background:#f5b814"></div>
+<div class="key" style="left:856px;top:210px;width:44px;height:26px;border-radius:13px;background:#3b76dc"></div>
+<div class="key" style="left:690px;top:310px;width:220px;height:220px;background:linear-gradient(#2d313d,#1c1f29)"></div>
+<div class="key" style="left:740px;top:360px;width:120px;height:120px;font-size:32px">OK</div>
+<div class="key" style="left:690px;top:590px;width:70px;height:70px;font-size:30px">&#x21A9;</div>
+<div class="key" style="left:840px;top:590px;width:70px;height:190px;border-radius:35px;flex-direction:column;justify-content:space-between;padding:18px 0;font-size:30px"><span>+</span><span style="font-size:14px;color:#8b93a6">CH</span><span>&minus;</span></div>
+<svg width="1600" height="980" viewBox="0 0 1600 980" fill="#9aa3b5">
+  <path d="M802 322l10 18h-20zM802 518l10-18h-20zM703 420l18-10v20zM901 420l-18-10v20z"/>
+  <g stroke="#f5b814" stroke-width="2" fill="none" opacity=".75">
+    <path d="M575 322h217M575 420h135M575 625h150M575 826h145M820 223h216M860 420h176M910 685h126"/>
+    <path stroke="#3b76dc" d="M878 236v72h158"/>
+    <path stroke="#d23b3b" d="M710 210v-95h326"/>
+  </g>
+  <g fill="#f5b814"><circle cx="792" cy="322" r="6"/><circle cx="710" cy="420" r="6"/><circle cx="725" cy="625" r="6"/><circle cx="720" cy="826" r="6"/><circle cx="820" cy="223" r="6"/><circle cx="860" cy="420" r="6"/><circle cx="910" cy="685" r="6"/></g>
+  <circle cx="878" cy="236" r="6" fill="#3b76dc"/><circle cx="710" cy="212" r="6" fill="#d23b3b"/>
+</svg>
+<div id="numbers"></div>
+<dl>
+  <div class="left" style="top:302px"><dt>Arrows</dt><dd>Move around. Resting on a channel previews it. On the radio dial, Left and Right tune.</dd></div>
+  <div class="left" style="top:420px"><dt>&#9664; Left</dt><dd>At the edge: open the side menu. While watching, any arrow shows the channel bar.</dd></div>
+  <div class="left" style="top:588px"><dt>Back</dt><dd>Go back. A radio station keeps playing. Press it twice on Home to exit.</dd></div>
+  <div class="left" style="top:780px"><dt>1 2 3 Numbers</dt><dd>While watching: type a channel number to jump to it: 1 then 1 is channel 11.</dd></div>
+  <div class="right" style="top:94px"><dt><i style="background:#d23b3b"></i>Red</dt><dd>Stop the radio when a TV preview says it is playing.</dd></div>
+  <div class="right" style="top:196px"><dt><i style="background:#f5b814"></i>Yellow</dt><dd>Favorite a channel or station, or pin to Home.</dd></div>
+  <div class="right" style="top:292px"><dt><i style="background:#3b76dc"></i>Blue</dt><dd>On Home: edit rows (move or hide them). While watching: back to the last channel.</dd></div>
+  <div class="right" style="top:402px"><dt>OK</dt><dd>Open. On a previewed channel: full screen, no re-tuning. While watching: the channel bar. On the radio dial: play or stop.</dd></div>
+  <div class="right" style="top:647px"><dt>CH+ / CH&minus;</dt><dd>Next or previous channel, or radio station. In a list: page up or down; on Countries, jump a letter.</dd></div>
+</dl>
+<script>
+  // The number pad: 1 to 9 in three columns, 0 under the middle one.
+  '1234567890'.split('').forEach(function (d, i) {
+    var k = document.createElement('div');
+    k.className = 'key';
+    k.textContent = d;
+    k.style.cssText = 'width:44px;height:28px;border-radius:14px;font-size:16px;left:' + (i === 9 ? 778 : 720 + (i % 3) * 58) + 'px;top:' + (812 + Math.floor(i / 3) * 30) + 'px';
+    document.getElementById('numbers').appendChild(k);
+  });
+</script>
