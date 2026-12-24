@@ -2,7 +2,7 @@
 import { test, expect, press } from './fixtures.mjs';
 
 const saved = { recent: ['kan.il', 'f24.fr'], settings: { theme: 'signal' } };
-const name = (page) => page.locator('.stage:visible .stage-info .title');
+const name = (page) => page.locator('.stage:visible .stage-info .title > span').first();
 const src = (page) => page.evaluate(() => document.getElementById('video').getAttribute('src') || '');
 
 test.beforeEach(async ({ page }) => {

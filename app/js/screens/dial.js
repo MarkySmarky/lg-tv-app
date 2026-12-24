@@ -30,7 +30,7 @@
     });
     this.inBands = false;
 
-    this.stage = this.el.appendChild(UI.el('div', 'stage'));
+    this.deck = this.el.appendChild(UI.el('div', 'deck'));
     this.logos = {};     // place in the list -> element
     this.title = this.el.appendChild(UI.el('div', 'dname'));
     this.sub = this.el.appendChild(UI.el('div', 'dsub'));
@@ -65,7 +65,7 @@
     this.bands.style.transform = 'translateX(' + Math.min(0, BANDS - 160 - b.offsetLeft - b.offsetWidth) + 'px)';
     this.list = g.id ? cat.listFor('category', g.id, this.country) : cat.listFor('country', this.country);
     this.count.textContent = App.Format.channels(this.list.length, true);
-    for (var n in this.logos) this.stage.removeChild(this.logos[n]);
+    for (var n in this.logos) this.deck.removeChild(this.logos[n]);
     this.logos = {};
     this.el.classList.toggle('bare', !this.list.length);
     this.at = Math.max(0, this.list.indexOf(this.chosen));    // the station you tuned to stays, if it has this genre
@@ -89,10 +89,10 @@
   // by: how far the dial turned, for its slide.
   Dial.prototype.tuned = function (by) {
     var self = this, ch = this.current(), i, el;
-    for (i in this.logos) if (Math.abs(i - this.at) > SIDE) { this.stage.removeChild(this.logos[i]); delete this.logos[i]; }
+    for (i in this.logos) if (Math.abs(i - this.at) > SIDE) { this.deck.removeChild(this.logos[i]); delete this.logos[i]; }
     for (i = this.at - SIDE; i <= this.at + SIDE; i++) {
       if (!this.list[i]) continue;
-      if (!this.logos[i]) this.logos[i] = this.stage.appendChild(this.logo(i));
+      if (!this.logos[i]) this.logos[i] = this.deck.appendChild(this.logo(i));
       el = this.logos[i];
       el.className = 'dlogo p' + (i - this.at) + (this.ctx.store.isFailed(this.list[i].id) ? ' failed' : '');
     }

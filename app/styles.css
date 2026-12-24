@@ -263,14 +263,14 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
   background: radial-gradient(900px 620px at 50% 42%, rgba(var(--light), 0.3), rgba(var(--light), 0)),
     radial-gradient(1500px 1000px at 50% 42%, rgba(var(--deep), 0.45), rgba(var(--deep), 0)); }
 .sky-plain .dial::before { display: none; }
-.dial .header, .bandbox, .stage, .dname, .dsub, .scale { position: absolute; }
+.dial .header, .bandbox, .deck, .dname, .dsub, .scale { position: absolute; }
 .dial .header { left: 200px; right: 90px; top: 50px; }
 .bandbox { left: 160px; top: 144px; width: 1730px; overflow: hidden; }
 .bands { position: relative; display: flex; transition: transform var(--move); }
 .band { padding: 8px 24px; margin-right: 4px; border-radius: 28px; font-size: 26px; font-weight: 600; line-height: 34px; color: var(--t2); white-space: nowrap; flex-shrink: 0; }
 .band.on { background: rgba(var(--ink), 0.16); color: var(--text); }
 .bands.active .band.on { background: var(--focus); color: var(--on-focus); }
-.stage { left: 1025px; top: 452px; }
+.deck { left: 1025px; top: 452px; }
 /* Drawn once at full size, then only moved and scaled. */
 .dlogo { position: absolute; left: -250px; top: -250px; width: 500px; height: 500px; display: flex; align-items: center; justify-content: center;
   transition: transform var(--move), opacity var(--move); }
@@ -285,6 +285,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .dlogo.p-3 { transform: translateX(-740px) scale(0.34); opacity: 0.3; }
 .dlogo.p3 { transform: translateX(740px) scale(0.34); opacity: 0.3; }
 .dial.tuning .dlogo:not(.p0) .ring { animation: none; }   /* only the tuned station sends waves */
+.dlogo .initials .icon { color: var(--text); }
 .dlogo.failed .plate { opacity: 0.45; }
 .dname { left: 225px; top: 700px; width: 1600px; height: 70px; display: flex; align-items: center; justify-content: center;
   font-size: 60px; font-weight: 800; letter-spacing: -1px; line-height: 70px; }
@@ -303,7 +304,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
   color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dst.on { width: 264px; margin-left: -132px; color: var(--text); font-size: 26px; font-weight: 800; }
 .needle { position: absolute; left: 861px; top: 0; width: 6px; height: 84px; border-radius: 3px; background: var(--accent); }
-.dial.bare .stage, .dial.bare .scale { visibility: hidden; }
+.dial.bare .deck, .dial.bare .scale { visibility: hidden; }
 .dial.bare .dname { font-size: 32px; font-weight: 500; letter-spacing: 0; color: var(--t2); }
 
 /* The resting screen: dark, and little on it, which moves every minute. */
@@ -712,7 +713,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .stage-info.long .title { font-size: 60px; letter-spacing: -2px; line-height: 1.1; }
 .stage-info.has-guide .title { font-size: 60px; letter-spacing: -2px; line-height: 1.1; max-height: 132px; }
 .stage-info .sub { display: flex; align-items: center; margin-top: 20px; font-size: 28px; color: var(--t4); }
-.stage-info .sub .where { font-size: 28px; color: var(--t4); padding: 0 12px 0 0; }
+.stage-info .flag { vertical-align: middle; }
 .stage-info .onnow { margin-top: 32px; }
 .stage-info .onnow .now { display: block; }
 .stage-info .onnow .show { text-align: left; }
