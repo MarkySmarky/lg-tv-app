@@ -37,7 +37,7 @@ const toStations = async (page) => {
   await toRadio(page);
   await expect(focused(page)).toContainText('Alef');
   await press(page, ...right(8), 'Enter');
-  await expect(title(page)).toHaveText('Israel');
+  await expect(title(page)).toHaveAccessibleName('Israel');
 };
 
 test('the menu and Home both open Radio, which shows the country\'s stations', async ({ page }) => {
@@ -202,15 +202,78 @@ test('the flag stands beside the name in the previews, and the country\'s name o
   await open(page);
   const flag = page.locator('.screen:visible .flag'), inWords = page.locator('.screen:visible .flag-name');
   await page.route('https://flagcdn.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"/>' }));
-  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  await page.evaluate(() => App.ctx.openList('category', 'news'));
   await expect(page.locator('.preview-info .title .flag')).toHaveCount(1);
   await expect(page.locator('.preview-info')).not.toContainText('Israel');
   await press(page, 'Escape');
   await toStations(page);
-  await expect(page.locator('.dname .flag')).toHaveCount(1);
+  await page.evaluate(() => App.ctx.play(App.ctx.radio.current.data.channels, 0));   // a dial with no country in its title
+  await expect(title(page)).toHaveText('Radio');
+  await expect(page.locator('.screen:visible .dname .flag')).toHaveCount(1);
   await expect(inWords).toHaveCount(0);
   await flag.evaluate((f) => f.onerror());
   await expect(inWords).toHaveText('Israel');
+});
+
+test('page titles show a country as its flag, and its name only when the flag cannot be had', async ({ page }) => {
+  await open(page);
+  await page.route('https://flagcdn.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"/>' }));
+  const flag = title(page).locator('img'), is = async (words, alt) => {
+    await expect(title(page)).toHaveText(words);
+    await expect(flag).toHaveAttribute('alt', alt);
+    await expect(flag).toHaveAttribute('src', /flagcdn/);
+  };
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  await is('', 'Israel');
+  await flag.evaluate((f) => f.onerror());
+  await expect(title(page)).toHaveText('Israel');
+  await expect(flag).toHaveCount(0);
+  await page.evaluate(() => App.ctx.openList('category', 'news', 'FR'));
+  await is('News', 'France');
+  const word = await title(page).locator('span').boundingBox(), box = await flag.boundingBox();
+  expect(box.x - word.x - word.width).toBe(24);
+  await flag.evaluate((f) => f.onerror());
+  await expect(title(page)).toHaveText('News · France');
+  await press(page, 'Escape', 'Escape');
+
+  await page.evaluate(() => App.ctx.show(new App.Screens.Stations(App.ctx, App.ctx.catalog.countryByCode.FR)));
+  await expect(page.locator('.dial')).toBeVisible();
+  await is('', 'France');
+  await press(page, 'Escape');
+  await toRadio(page);                                     // a station from the country's row: the same title on its dial
+  await names(page, 'Israel').first().click();
+  await expect(page.locator('.dial')).toBeVisible();
+  await is('', 'Israel');
+});
+
+test('a page with a flag in its title does not repeat that flag below it', async ({ page }) => {
+  await open(page);
+  await page.route('https://flagcdn.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"/>' }));
+  const flags = page.locator('.screen:visible img[src*="flagcdn"]'), once = async (name) => {
+    await expect(title(page).locator('img')).toHaveAttribute('alt', name);
+    await expect(flags).toHaveCount(1);
+  };
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  await expect(page.locator('.preview-info .title')).toHaveText('Kan 11');
+  await once('Israel');
+  await press(page, 'ArrowDown');
+  await expect(page.locator('.preview-info .title')).toHaveText('i24 News');
+  await once('Israel');
+  await title(page).locator('img').evaluate((f) => f.onerror());   // in words, it is not repeated either
+  await expect(page.locator('.preview-info')).not.toContainText('Israel');
+  await expect(flags).toHaveCount(0);
+  await press(page, 'Escape');
+  await page.evaluate(() => App.ctx.openList('category', 'news', 'FR'));
+  await expect(page.locator('.preview-info .title')).toHaveText('France 24');
+  await once('France');
+  await press(page, 'Escape');
+  await toStations(page);
+  await expect(now(page)).toHaveText('Alef');
+  await once('Israel');
+  await press(page, 'Escape');
+  await press(page, 'ArrowLeft', 'Enter');                 // a station in the country's row on Radio
+  await expect(page.locator('.dial')).toBeVisible();
+  await once('Israel');
 });
 
 test('another country: from All countries, and then it is on the page', async ({ page }) => {

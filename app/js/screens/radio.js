@@ -58,13 +58,13 @@
 
   Radio.prototype.countryName = function () { return this.ctx.catalog.titleFor('country', this.code); };
 
-  Radio.prototype.stationItems = function (list, title) {
+  Radio.prototype.stationItems = function (list, place) {   // place: the country they are all from
     var ctx = this.ctx, self = this;
     return list.map(function (ch, i) {
       return {
         id: ch.id, ch: ch, yellow: ctx.store.isFav(ch.id) ? 'Remove favorite' : 'Favorite',
-        make: function () { return UI.channelTile(ch, ctx.store, { showCountry: !title, country: ctx.catalog.countryByCode[ch.c], card: true }); },
-        ok: function () { ctx.play(list, i, null, title); },
+        make: function () { return UI.channelTile(ch, ctx.store, { showCountry: !place, country: ctx.catalog.countryByCode[ch.c], card: true }); },
+        ok: function () { ctx.play(list, i, null, place && place.name, place); },
         fav: function () { ctx.toggleFav(ch); self.refresh(); }
       };
     });
@@ -74,7 +74,7 @@
     var self = this, code = this.code, name = this.countryName(), items, list;
     if (this.cat) {
       list = this.cat.listFor('country', code);
-      items = this.stationItems(list, name).slice(0, SHOWN);
+      items = this.stationItems(list, this.ctx.catalog.countryByCode[code]).slice(0, SHOWN);
       if (items.length) items.push({
         make: function () { return UI.actionTile('See all', App.Format.channels(list.length, true), 'more'); },
         ok: function () { stationsCtx(self.ctx, self.cat).openList('country', code); }
@@ -194,7 +194,7 @@
     this.section = 'radio';
     this.el = UI.el('div', 'screen list');
     var header = UI.el('div', 'header'), box = UI.el('div', 'waiting');
-    header.appendChild(UI.el('h1', null, country.name));
+    header.appendChild(UI.title(country.name, country));
     this.el.appendChild(header);
     this.msg = box.appendChild(UI.el('div'));
     this.bar = box.appendChild(UI.loadbar());

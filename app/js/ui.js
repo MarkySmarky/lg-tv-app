@@ -154,6 +154,20 @@
     return f;
   }
 
+  // A page's title. A country in it is its flag, after the words before it (lead) if there are any.
+  // The whole title in words when the flag can't be had.
+  function title(words, country, lead) {
+    if (!country) return el('h1', null, words);
+    var h = el('h1', 'with-flag'), f = new Image();
+    if (lead) h.appendChild(el('span', null, lead));
+    f.className = 'title-flag';
+    f.alt = country.name;
+    f.onerror = function () { h.className = ''; h.textContent = words; };
+    f.src = flagUrl(country.code);
+    h.appendChild(f);
+    return h;
+  }
+
   // "flag · country name" line, for lists that mix countries.
   // radio: marks a station among TV channels.
   function where(country, radio) {
@@ -443,6 +457,6 @@
   App.UI = {
     el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
     flagArt: flagArt, iconArt: iconArt, roundTile: roundTile,
-    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, where: where, flag: flag, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
+    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
   };
 })(window.App = window.App || {});
