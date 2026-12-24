@@ -11,8 +11,7 @@
     { id: 'aacp', name: 'AAC+ (HE-AAC)', url: REF + 'ref-64k-heaacv1-stereo' },
     { id: 'aacp2', name: 'AAC+ v2', url: REF + 'ref-64k-heaacv2-stereo' },
     { id: 'hls-aac', name: 'HLS, AAC', url: REF + 'ref-128k-aaclc-stereo/hls.m3u8' },
-    { id: 'hls-mp3', name: 'HLS, MP3', url: REF + 'ref-128k-mp3-stereo/hls.m3u8' },
-    { id: 'hls-fmp4', name: 'HLS, AAC in MP4', url: 'https://hls.somafm.com/hls/groovesalad/128k/program.m3u8' }
+    { id: 'hls-mp3', name: 'HLS, MP3', url: REF + 'ref-128k-mp3-stereo/hls.m3u8' }
   ];
   var ROWS = [{ id: 'all', name: 'Test all formats', run: function () { runFormats(FORMATS); } }]
     .concat(FORMATS.map(function (f) { return { id: f.id, name: f.name, run: function () { runFormats([f]); } }; }))

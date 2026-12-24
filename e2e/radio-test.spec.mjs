@@ -58,15 +58,15 @@ const title = (page) => page.locator('#title');
 
 test('all formats: asks after each one, and the list shows every result, also after a restart', async ({ page }) => {
   await key(page, 'Enter');
-  for (let i = 1; i <= 8; i++) {
+  for (let i = 1; i <= 7; i++) {
     await expect(title(page)).toHaveText('Do you hear music?');
     await key(page, ...(i === 3 ? ['ArrowDown', 'Enter'] : ['Enter']));    // the third one is silent
   }
   await expect(title(page)).toHaveText('Choose a test');
-  await expect(page.locator('.result .good')).toHaveCount(7);
+  await expect(page.locator('.result .good')).toHaveCount(6);
   await expect(row(page, 'AAC')).toContainText('Silent');
   await page.reload();
-  await expect(page.locator('.result .good')).toHaveCount(7);
+  await expect(page.locator('.result .good')).toHaveCount(6);
 });
 
 test('a format only the audio player can play says so, and one that nothing plays is told from a station that is down', async ({ page }) => {
@@ -140,7 +140,7 @@ test('leave and come back: a TV that closed the app is noticed at the next start
 test('everything fits on the screen with the longest results', async ({ page }) => {
   await page.evaluate(() => {
     const d = 'video: never started, audio: never started', results = {};
-    ['mp3', 'mp3-http', 'aac', 'aacp', 'aacp2', 'hls-aac', 'hls-mp3', 'hls-fmp4'].forEach((id) => { results[id] = { how: 'bad', words: 'Does not play', detail: d }; });
+    ['mp3', 'mp3-http', 'aac', 'aacp', 'aacp2', 'hls-aac', 'hls-mp3'].forEach((id) => { results[id] = { how: 'bad', words: 'Does not play', detail: d }; });
     results['saver-video'] = results['saver-audio'] = { how: 'unsure', words: 'Saver, radio on', detail: 'at about 12:34, app hidden at 12:30, app shown at 12:34' };
     results.leave = { how: 'good', words: 'Goes on after Play', detail: 'away 100 s, player moved 100 s, silent while away' };
     localStorage.setItem('radio-test', JSON.stringify({ results }));

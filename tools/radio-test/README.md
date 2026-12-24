@@ -71,7 +71,6 @@ photo of the list: it holds every result. Closing the app keeps them.
 | AAC+ v2 | | |
 | HLS, AAC | | |
 | HLS, MP3 | | |
-| HLS, AAC in MP4 | | |
 | Screen saver, video player: came on after, radio went on? | | |
 | Screen saver, audio player: came on after, radio went on? | | |
 | Leave: radio heard while away? | | |
@@ -85,6 +84,6 @@ Remove **Radio test** from the TV like any other app. Take care to pick the blue
 
 - `node tools/radio-test/run.mjs serve` shows the page at <http://localhost:8090> on a computer. What plays there, or in the TV's
   own web browser, says little about an installed app: only the installed test counts.
-- The sound comes from [Radio Mast's reference streams](https://www.radiomast.io/reference-streams), made for testing players,
-  and one [SomaFM test stream](https://hls.somafm.com). The addresses are at the top of `page/radio.js`.
+- The sound comes from [Radio Mast's reference streams](https://www.radiomast.io/reference-streams), made for testing players.
+  The addresses are at the top of `page/radio.js`.
 - The app plays radio only while a test runs, and sends nothing anywhere. Results stay on the TV.
