@@ -64,12 +64,20 @@
     this.cache = {};
   }
 
-  Probe.prototype.get = function (url, timeoutMs) {
+  // audio: a radio station can be one endless sound file, whose answer never finishes. Its first
+  // bytes are proof enough, and hanging up then leaves the station's connection to the player.
+  Probe.prototype.get = function (url, timeoutMs, audio) {
     var xhr = this.xhr();
     return new Promise(function (done) {
       function finish(status) { done({ status: status, text: status ? xhr.responseText : '', at: xhr.responseURL || url }); }
       xhr.open('GET', url, true);
       xhr.timeout = timeoutMs;
+      if (audio) xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 3 || xhr.status < 200 || xhr.status > 299) return;
+        if (!/^\s*[^\s#<]/.test(xhr.responseText)) return;   // nothing yet, a playlist or a web page: read on
+        done({ status: xhr.status, stream: true });
+        xhr.abort();
+      };
       xhr.onload = function () { finish(xhr.status); };
       xhr.onerror = function () { finish(0); };
       xhr.ontimeout = function () { done({ status: 0, text: '', timedOut: true }); };
@@ -77,7 +85,7 @@
     });
   };
 
-  Probe.prototype.check = function (url, timeoutMs) {
+  Probe.prototype.check = function (url, timeoutMs, audio) {
     var self = this, hit = this.cache[url];
     if (hit && (!hit.at || this.now() - hit.at <= CACHE_MS)) return hit.promise;
     var t0 = this.now(), entry = { at: 0 };
@@ -85,12 +93,12 @@
       var e = this.cache[u];
       if (e.at && t0 - e.at > CACHE_MS) delete this.cache[u];
     }
-    entry.promise = this.get(url, timeoutMs).then(function (res) {
+    entry.promise = this.get(url, timeoutMs, audio).then(function (res) {
       var r = {
         url: url, status: res.status, ms: self.now() - t0, target: null, holdBack: null,
-        kind: res.timedOut ? 'transient' : classify(res.status, res.text)
+        kind: res.stream ? 'alive' : res.timedOut ? 'transient' : classify(res.status, res.text), stream: !!res.stream
       };
-      if (r.kind !== 'alive') return r;
+      if (r.kind !== 'alive' || r.stream) return r;
       var p = parse(res.text, res.at || url);                       // after any redirect
       r.target = p.target; r.holdBack = p.holdBack;
       if (!p.master || !p.variant) return r;
@@ -115,7 +123,7 @@
   // All URLs at once. Resolves with one result per URL (in order; unanswered ones 'pending') as
   // soon as the best-ranked URL is known to be alive, or when every URL has answered.
   // onUpdate(results), if given, hears each answer as it comes in.
-  Probe.prototype.race = function (urls, timeoutMs, onUpdate) {
+  Probe.prototype.race = function (urls, timeoutMs, onUpdate, audio) {
     var self = this;
     return new Promise(function (done) {
       var out = urls.map(function (u) { return { url: u, kind: 'pending' }; }), finished = false;
@@ -130,7 +138,7 @@
       }
       if (!urls.length) { finished = true; done([]); return; }
       urls.forEach(function (u, i) {
-        self.check(u, timeoutMs).then(function (r) {
+        self.check(u, timeoutMs, audio).then(function (r) {
           out[i] = r;
           if (onUpdate && !finished) onUpdate(out.slice());
           settle();
@@ -139,8 +147,8 @@
     });
   };
 
-  Probe.prototype.warm = function (urls, timeoutMs) {
-    for (var i = 0; i < urls.length; i++) this.check(urls[i], timeoutMs || 4000);
+  Probe.prototype.warm = function (urls, timeoutMs, audio) {
+    for (var i = 0; i < urls.length; i++) this.check(urls[i], timeoutMs || 4000, audio);
   };
 
   Probe.classify = classify;

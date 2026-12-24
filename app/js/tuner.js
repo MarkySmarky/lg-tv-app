@@ -5,7 +5,7 @@
 (function (App) {
   'use strict';
 
-  var DEFAULTS = { startTimeout: 12000, probedStartMs: 8000, probeMs: 4000, stallDelay: 600, stuckMs: 10000, liveOffset: 16,
+  var DEFAULTS = { startTimeout: 12000, probedStartMs: 8000, radioStartMs: 20000, probeMs: 4000, stallDelay: 600, stuckMs: 10000, liveOffset: 16,
     pollMs: 250, stallMs: 1500, seekGraceMs: 8000, rungMs: 1000, driftCooldownMs: 5000 };
   // Order to try URLs in, by what the probe found. Missing kinds are never tried.
   var RANK = { alive: 0, unprobed: 1, unknown: 1, pending: 1, transient: 2 };
@@ -23,7 +23,7 @@
     this.channel = null;
     this.listener = null;
     this.idx = 0;
-    this.order = [];           // [{u, kind, target, holdBack}] URLs to try, best first
+    this.order = [];           // [{u, kind, target, holdBack, stream}] URLs to try, best first
     this.tuneId = 0;           // bumped on every tune/stop: late probe answers are ignored
     this.noted = {};           // URLs whose probe failure is already in memory, this tune
     this.probeOut = false;     // the check of this tune's URLs has not finished
@@ -86,6 +86,7 @@
   // which just plays). Waiting for the check first cost ~0.5 s a channel on the TV (up to 2.8 s).
   // The check still saves the 12 s a dead URL would take <video> to give up on: its answers
   // drop a dead or blocked URL the moment they come in, and order the fallbacks.
+  // Audio mode: channel.r marks a radio station, sound only.
   Tuner.prototype.tune = function (channel, listener) {
     if (this.channel && channel.id === this.channel.id && LIVE[this.state.type]) {
       this.listener = listener;
@@ -105,7 +106,7 @@
     var known = channel.s.map(function (st) { return probe && probe.known ? probe.known(st.u) : null; });
     var all = channel.s.map(function (st, i) {
       var r = known[i];
-      return r ? { u: st.u, kind: r.kind, target: r.target || null, holdBack: r.holdBack || null, i: i } : { u: st.u, kind: 'unprobed', i: i };
+      return r ? { u: st.u, kind: r.kind, target: r.target || null, holdBack: r.holdBack || null, stream: r.stream, i: i } : { u: st.u, kind: 'unprobed', i: i };
     });
     this.order = this.sortOrder(all.filter(function (o) { return RANK[o.kind] !== undefined; }));
     if (!probe) { this.load(null); return; }
@@ -116,7 +117,7 @@
     var urls = this.order.concat(all.filter(function (o) { return RANK[o.kind] === undefined; })).map(function (o) { return o.u; });
     probe.race(urls, this.opt('probeMs'), function (r) {
       if (my === self.tuneId) self.useProbe(r, false);
-    }).then(function (r) {
+    }, channel.r).then(function (r) {
       if (my !== self.tuneId) return;
       self.probeOut = false;
       self.useProbe(r, true);
@@ -139,7 +140,7 @@
     if (this.verdictDue) { if (final) this.offAir(); return; }
     function withAnswer(o) {
       var r = byUrl[o.u];
-      return r ? { u: o.u, kind: r.kind, target: r.target || null, holdBack: r.holdBack || null, i: o.i } : o;
+      return r ? { u: o.u, kind: r.kind, target: r.target || null, holdBack: r.holdBack || null, stream: r.stream, i: o.i } : o;
     }
     var cur = withAnswer(this.order[this.idx]);
     var rest = this.sortOrder(this.order.slice(this.idx + 1).map(withAnswer).filter(function (o) { return RANK[o.kind] !== undefined; }));
@@ -196,7 +197,8 @@
     else this.emit({ type: 'tuning', channel: ch, source: this.idx + 1, total: this.order.length });
     this.timer = this.timers.set(function () {
       if (my === self.attempt) self.advance();
-    }, note ? this.opt('stuckMs') : src.kind === 'alive' ? this.opt('probedStartMs') : this.opt('startTimeout'));
+    }, ch.r ? this.opt('radioStartMs')               // an LG takes 10.6 s to start an endless MP3
+      : note ? this.opt('stuckMs') : src.kind === 'alive' ? this.opt('probedStartMs') : this.opt('startTimeout'));
   };
 
   Tuner.prototype.advance = function () {
@@ -226,11 +228,16 @@
     this.reconnected = true;
   };
 
+  // True for one endless sound file (a radio station with no playlist): it has no live window, and a
+  // jump could make its server start over.
+  Tuner.prototype.endless = function () { return !!(this.order[this.idx] || {}).stream; };
+
   // [start, end] of a live stream's window, or null for recorded video / unknown.
   Tuner.prototype.liveWindow = function () {
     var v = this.video, s = v.seekable;
-    if (v.duration !== Infinity || !s || !s.length) return null;
-    return [s.start(s.length - 1), s.end(s.length - 1)];
+    if (v.duration !== Infinity || !s || !s.length || this.endless()) return null;
+    var end = s.end(s.length - 1);
+    return end === Infinity ? null : [s.start(s.length - 1), end];   // Chromium, for an endless file
   };
 
   // Play a little behind live: the TV can only buffer what the server has already published,
@@ -359,6 +366,7 @@
   Tuner.prototype.rung = function () {
     var v = this.video, t = v.currentTime, b = v.buffered, w = this.liveWindow(), i;
     this.stall.lastRung = this.stall.ms;
+    if (this.endless()) return;                      // only waiting or reconnecting helps
     var ahead = 0, gapTo = null;
     for (i = 0; b && i < b.length; i++) {
       if (b.start(i) <= t + 0.05 && b.end(i) > t) ahead = b.end(i) - t;

@@ -202,9 +202,9 @@
       diag: diag,
       // Check these channels' URLs in the background, so tuning to them starts on a live one.
       warm: function (channels) {
-        var urls = [];
-        channels.forEach(function (ch) { if (ch) ch.s.forEach(function (st) { urls.push(st.u); }); });
-        probe.warm(urls, App.config.probeMs || 4000);
+        channels.forEach(function (ch) {
+          if (ch) probe.warm(ch.s.map(function (st) { return st.u; }), App.config.probeMs || 4000, ch.r);
+        });
       },
       catalog: null,
       // Radio stations, one country at a time: nothing is asked for until Radio is opened.
