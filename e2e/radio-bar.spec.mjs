@@ -106,7 +106,10 @@ test('the menu opens the station from any screen, and Back returns there', async
   await open(page);
   await home(page);
   await section(page, 'categories');
-  await press(page, 'ArrowLeft', ...Array(8).fill('ArrowDown'));
+  await press(page, 'ArrowLeft');
+  await expect(page.locator('#menu .mi.focused')).toContainText('Categories');     // opens where you are, as before
+  await expect(page.locator('#menu .mi').first()).toHaveText('Now playing');        // on top, above Home
+  await press(page, ...Array(8).fill('ArrowUp'));
   await expect(page.locator('#menu .mi.focused')).toHaveText('Now playing');
   await press(page, 'Enter');
   await expect(page.locator('.player.radio .msg span')).toHaveText('Alef');
@@ -119,7 +122,7 @@ test('TV lists don\'t preview while the radio plays; a TV channel in full screen
   await home(page);
   const src = await sound(page), n = await played(page);
   await page.evaluate(() => App.ctx.openList('country', 'IL'));
-  await expect(page.locator('.pstate')).toContainText('The radio plays until then');
+  await expect(page.locator('.pstate')).toContainText('Radio is playing: Alef');
   await press(page, 'ArrowDown', 'ArrowUp');
   await page.waitForTimeout(700);
   expect(await sound(page)).toBe(src);
@@ -136,6 +139,53 @@ test('TV lists don\'t preview while the radio plays; a TV channel in full screen
   expect(await sound(page)).toBe('');
   await page.evaluate(() => App.ctx.bar.toggle());
   await expect(bar(page)).toHaveClass('playing');
+});
+
+// While the radio is on, a TV preview says why it has no picture, and the red button (or a click) stops the radio.
+const radioOn = (page) => page.evaluate(() => App.ctx.bar.on);
+
+test('a TV preview says that the radio plays; red stops it and the preview starts at once', async ({ page }) => {
+  await open(page);
+  await home(page);
+  const radio = await sound(page);
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  await expect(page.locator('.preview .pstate')).toContainText('Radio is playing: Alef');
+  await expect(page.locator('.preview .stop-radio')).toHaveText('Stop radio');
+  await page.evaluate(() => App.ctx.bar.onState({ type: 'buffering' }));           // a radio hiccup: the box keeps its words
+  await expect(page.locator('.preview .stop-radio')).toHaveCount(1);
+  expect(await sound(page)).toBe(radio);
+  await press(page, 'r');
+  await expect(page.locator('.pstate')).toHaveClass(/playing/);
+  await expect(page.locator('.stop-radio')).toHaveCount(0);
+  expect(await radioOn(page)).toBe(false);
+  expect(await sound(page)).toContain('kan');
+  await section(page, 'home');
+  await expect(bar(page)).toHaveClass('stopped');                                  // only the person starts it again
+});
+
+test('Stop radio also works with a pointer, and in Search', async ({ page }) => {
+  await open(page);
+  await home(page);
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  await page.locator('.stop-radio').click();
+  await expect(page.locator('.pstate')).toHaveClass(/playing/);
+  expect(await radioOn(page)).toBe(false);
+  await page.evaluate(() => { App.ctx.bar.play(); App.ctx.goSection('search'); });
+  await page.locator('.search-input').fill('Kan');
+  await press(page, 'ArrowDown');
+  while (!(await page.locator('.search.in-list').count())) await press(page, 'ArrowDown');
+  await expect(page.locator('.search .stop-radio')).toBeVisible();
+  await press(page, 'r');
+  await expect(page.locator('.search .pstate')).toHaveClass(/playing/);
+});
+
+test('a station that goes off-air while a TV list is open gives the picture back', async ({ page }) => {
+  await open(page);
+  await home(page);
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  await expect(page.locator('.stop-radio')).toBeVisible();
+  await page.evaluate(() => App.ctx.bar.onState({ type: 'offair', reason: 'down' }));
+  await expect(page.locator('.pstate')).toHaveClass(/playing/);
 });
 
 test('Now playing: OK stops and plays; stopped, it stays stopped on Home', async ({ page }) => {
@@ -249,7 +299,7 @@ test('Signal\'s Home: the player sits beside the picture, which stays off until 
   await page.waitForTimeout(700);
   expect(await sound(page)).toBe(src);
   expect(await played(page)).toBe(n);
-  await expect(page.locator('.stage .pstate')).toContainText('The radio plays until then');
+  await expect(page.locator('.stage .pstate')).toContainText('Radio is playing: Alef');
   await toBar(page);
   await press(page, 'Enter');
   await expect(bar(page)).toHaveClass(/stopped/);

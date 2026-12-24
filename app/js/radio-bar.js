@@ -27,10 +27,11 @@
 
   // May ch be previewed? null: yes. Otherwise the state to show in its place. radio: the list is in the Radio section.
   // While the radio is on the sound is its own; once stopped, only the person starts it again.
+  // station: the one playing, when a TV channel is held back: the preview names it and offers to stop it.
   P.holds = function (ch, radio) {
     var last = this.channel(), same = !!last && ch.id === last.id;
-    if (this.on) return { type: same ? this.st.type : 'idle', channel: ch,
-      note: same ? this.st.note : ch.r ? 'Press OK to play this station.' : 'Press OK to watch. The radio plays until then.' };
+    if (this.on && !ch.r) return { type: 'idle', channel: ch, station: last, note: 'So there is no picture. Press OK to watch.' };
+    if (this.on) return { type: same ? this.st.type : 'idle', channel: ch, note: same ? this.st.note : 'Press OK to play this station.' };
     if (ch.r && last && (same || !radio)) return { type: 'idle', channel: ch, note: 'Press OK to play this station.' };
     return null;
   };

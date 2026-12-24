@@ -191,6 +191,9 @@
   GuidePanel.prototype.showState = function (st) {
     var p = this.pstate, ch = st.channel;
     p.className = 'pstate ' + st.type + (ch.r ? ' radio' : '');
+    var key = st.station ? ch.id + ' ' + st.station.id : '';
+    if (key && key === this.radioBox) return;              // the same words: a radio hiccup draws nothing again
+    this.radioBox = key;
     if (ch.r && st.type !== 'offair') { this.showStation(st); return; }
     this.disc = '';
     p.innerHTML = '';
@@ -198,7 +201,9 @@
     // Idle shows the tuning card already, so the logo doesn't jump from full-box to card.
     if (st.type === 'idle') {
       mid.appendChild(UI.plate(ch, 'mini lit', true));
+      if (st.station) mid.appendChild(radioLine(st.station));
       if (st.note) mid.appendChild(UI.el('div', 'note', st.note));
+      if (st.station) mid.appendChild(this.stopButton());
     }
     if (st.type === 'tuning') {
       mid.appendChild(UI.plate(ch, 'mini lit', true));
@@ -214,6 +219,40 @@
       p.appendChild(b);
     }
     p.appendChild(mid);
+  };
+
+  // "Radio is playing: <station>", with the player's sound bars.
+  function radioLine(station) {
+    var line = UI.el('div', 'radio-is playing'), waves = line.appendChild(UI.el('div', 'waves'));
+    for (var i = 0; i < 4; i++) waves.appendChild(UI.el('i'));
+    line.appendChild(UI.el('span', null, 'Radio is playing: '));
+    line.appendChild(UI.el('span', 'station', station.n)).dir = 'auto';
+    return line;
+  }
+
+  GuidePanel.prototype.stopButton = function () {
+    var self = this, b = UI.el('div', 'button stop-radio');
+    b.appendChild(UI.el('i', 'red-key'));
+    b.appendChild(UI.el('span', null, 'Stop radio'));
+    b.addEventListener('click', function () { self.stopRadio(); });
+    return b;
+  };
+
+  // The red button, or a click on the line that says so: the radio stops and the preview starts at once.
+  GuidePanel.prototype.stopRadio = function () {
+    if (!this.radioBox) return false;
+    this.ctx.bar.stop();                                   // onRadio() follows, and takes the words away
+    this.startPreview();
+    return true;
+  };
+
+  // The radio played, stopped or changed. A preview it held back comes once it is off.
+  GuidePanel.prototype.radioChanged = function () {
+    var held = !!this.radioBox;
+    if (!this.held() && held && !this.ctx.bar.on) {
+      this.radioBox = '';
+      this.focusChanged();
+    }
   };
 
   // Radio: the logo stays through every state, so that it isn't loaded again.
@@ -347,7 +386,7 @@
       [['CH+/CH−', 'Page'], ['', 'Favorite', 'yellow'], ['Back', 'Back']]));
   };
 
-  ChannelList.prototype.onRadio = function () { this.panel.held(); };
+  ChannelList.prototype.onRadio = function () { this.panel.radioChanged(); };
 
   ChannelList.prototype.onHide = function () { clearTimeout(this.panel.timer); };
 
@@ -356,6 +395,7 @@
   };
 
   ChannelList.prototype.onAction = function (a) {
+    if (a === 'red') return this.panel.stopRadio();
     if (this.inHeader) {
       if (a === 'ok') { this.buttons[this.bi].ok(); return true; }
       if (a === 'down') { this.focusList(); return true; }

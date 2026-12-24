@@ -119,8 +119,7 @@
   Stage.prototype.onRadio = function () {
     var bar = this.ctx.bar;
     this.el.classList.toggle('with-radio', bar.shown());
-    if (this.rows && !this.held() && this.wasOn && !bar.on) this.focusChanged();
-    this.wasOn = bar.on;
+    if (this.rows) this.radioChanged();
   };
 
   // GuidePanel's: the name, the country, what is on now and what comes next.
@@ -165,6 +164,7 @@
 
   Stage.prototype.onAction = function (a) {
     var item = this.rows.current();
+    if (a === 'red') return this.stopRadio();
     if (a === 'ok') { item.ok(); return true; }
     if (a === 'fav' && item.ch) {
       this.ctx.toggleFav(item.ch);

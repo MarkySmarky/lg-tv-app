@@ -13,12 +13,15 @@
     { id: 'hls-aac', name: 'HLS, AAC', url: REF + 'ref-128k-aaclc-stereo/hls.m3u8' },
     { id: 'hls-mp3', name: 'HLS, MP3', url: REF + 'ref-128k-mp3-stereo/hls.m3u8' }
   ];
+  // A TV channel stands in for Live TV's preview: a picture with sound of its own, which the test mutes.
+  var VIDEO = 'https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8';
   var ROWS = [{ id: 'all', name: 'Test all formats', run: function () { runFormats(FORMATS); } }]
     .concat(FORMATS.map(function (f) { return { id: f.id, name: f.name, run: function () { runFormats([f]); } }; }))
     .concat([
       { id: 'saver-video', name: 'Screen saver, video player', run: function () { runSaver('saver-video', 'video'); } },
       { id: 'saver-audio', name: 'Screen saver, audio player', run: function () { runSaver('saver-audio', 'audio'); } },
       { id: 'leave', name: 'Leave and come back', run: runLeave },
+      { id: 'both', name: 'Radio with silent video', run: runBoth },
       { id: 'clear', name: 'Clear results', run: clearResults }
     ]);
 
@@ -32,7 +35,8 @@
   var ask = null;        // { options: [[label, fn]], at } while a question is up
   var anyKey = null;     // while the screen saver test waits: called on the next button
   var visible = null;    // called with true/false when the TV hides or shows the app
-  var media = null;      // the element playing now
+  var media = null;      // the element started last
+  var under = null;      // the radio, while a second element plays beside it
   var ticker = null;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -129,9 +133,12 @@
   // ---------- playing ----------
 
   function stopMedia() {
-    if (!media) return;
-    var m = media;
-    media = null;
+    [media, under].forEach(drop);
+    media = under = null;
+  }
+
+  function drop(m) {
+    if (!m) return;
     m.pause();
     m.removeAttribute('src');
     m.load();
@@ -139,9 +146,10 @@
   }
 
   // Playing means that the player's clock moves: some TVs say 'playing' and then stay silent.
-  // done({ ok, ms, why })
-  function play(url, kind, done) {
-    stopMedia();
+  // done({ ok, ms, why }). beside: keep what plays now, and play this one muted next to it.
+  function play(url, kind, done, beside) {
+    if (beside) under = media;
+    else stopMedia();
     var m = media = document.createElement(kind), t0 = Date.now(), from = null, over = false, mine = run;
     function finish(r) {
       if (over) return;
@@ -157,6 +165,7 @@
       if (from !== null && m.currentTime - from >= T.moved) finish({ ok: true, ms: Date.now() - t0 - T.moved * 1000 });
       else if (Date.now() - t0 > T.start) finish({ ok: false, why: from === null ? 'never started' : 'stood still' });
     }, 200);
+    m.muted = !!beside;
     $('player').appendChild(m);
     m.setAttribute('src', url);
     m.load();
@@ -312,6 +321,64 @@
         last = now;
       }, T.tick);
     });
+  }
+
+  // ---------- 4. radio with silent video ----------
+
+  // Is the element's clock still moving? Looks over one settle time.
+  function moving(m, done) {
+    var from = m.currentTime, mine = run;
+    setTimeout(function () { if (mine === run) done(!m.paused && m.currentTime - from >= T.moved); }, T.settle);
+  }
+
+  // Can Live TV show a silent preview while the radio plays? First with the radio in an audio player, then, if that
+  // does not work, in a second video player. TVs may report that both play and still keep one silent: so it asks.
+  function runBoth() {
+    var mine = ++run, f = FORMATS[2], kinds = ['audio', 'video'], failed = [];
+    function attempt(i, words) {
+      stopMedia();
+      if (i === kinds.length) { result('both', 'bad', words, failed.join(', ')); home(); return; }
+      var kind = kinds[i], player = kind + ' player';
+      function no(as, why) { failed.push(player + ': ' + why); attempt(i + 1, as); }
+      function notTested(why) { result('both', 'unsure', 'Not tested', why); home(); }
+      panel('Radio with silent video', 'Starting the radio', '', 'Wait for the music, then the picture.\n\nBack stops the test.');
+      play(f.url, kind, function (r) {
+        if (!r.ok) { if (i) no(words, 'radio did not start'); else notTested(f.name + ' did not play: ' + r.why); return; }
+        var radio = media;
+        panel('Radio with silent video', 'Adding the picture', '', 'The music should go on.\n\nBack stops the test.');
+        play(VIDEO, 'video', function (r2) {
+          if (!r2.ok) {                                  // the TV's doing, or a video that nothing plays?
+            play(VIDEO, 'video', function (alone) {
+              if (alone.ok) no('One at a time', 'video did not start beside the radio');
+              else notTested('the test video did not play: ' + alone.why);
+            });
+            return;
+          }
+          change();
+        }, true);
+        // A preview moves from channel to channel: take the picture away, put a new one, and see that both go on.
+        function change() {
+          drop(media);
+          media = radio;
+          under = null;
+          play(VIDEO, 'video', function (r3) {
+            if (!r3.ok) { no('One at a time', 'the next video did not start'); return; }
+            var video = media;
+            moving(radio, function (music) {
+              if (mine !== run) return;
+              if (!music || video.paused) { no('One at a time', music ? 'video stopped' : 'radio stopped'); return; }
+              question('Picture and music?', 'A moving picture, and the radio, both at once.', [
+                ['Yes, both', function () { result('both', 'good', 'Both play', 'radio in the ' + player + ', video muted'); home(); }],
+                ['Picture, no music', function () { no('Video only', 'no music heard'); }],
+                ['Music, no picture', function () { no('Radio only', 'no picture seen'); }],
+                ['Neither', function () { no('Neither plays', 'nothing seen or heard'); }]
+              ]);
+            });
+          }, true);
+        }
+      });
+    }
+    attempt(0, '');
   }
 
   // ---------- remote ----------
