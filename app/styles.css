@@ -253,6 +253,59 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .waiting { padding: 60px 0; font-size: 32px; color: var(--t4); }
 .row.channels .track .tile.wide { width: 700px; }
 .tile.wide .loadbar { margin: 24px 0 0 18px; }
+/* The flag beside a name. */
+.flag { width: 48px; height: 32px; margin-left: 22px; border-radius: 4px; object-fit: cover; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(var(--ink), 0.2); }
+.flag-name { margin-left: 22px; font-size: 26px; font-weight: 500; color: var(--t2); flex-shrink: 0; }
+
+/* A country's stations as a dial. The middle is at 1025px: halfway between the menu and the right edge. */
+.screen.dial { background: var(--night) var(--base); }
+.dial::before { content: ''; position: absolute; left: 130px; top: 0; width: 1790px; height: 1016px;
+  background: radial-gradient(900px 620px at 50% 42%, rgba(var(--light), 0.3), rgba(var(--light), 0)),
+    radial-gradient(1500px 1000px at 50% 42%, rgba(var(--deep), 0.45), rgba(var(--deep), 0)); }
+.sky-plain .dial::before { display: none; }
+.dial .header, .bandbox, .stage, .dname, .dsub, .scale { position: absolute; }
+.dial .header { left: 200px; right: 90px; top: 50px; }
+.bandbox { left: 160px; top: 144px; width: 1730px; overflow: hidden; }
+.bands { position: relative; display: flex; transition: transform var(--move); }
+.band { padding: 8px 24px; margin-right: 4px; border-radius: 28px; font-size: 26px; font-weight: 600; line-height: 34px; color: var(--t2); white-space: nowrap; flex-shrink: 0; }
+.band.on { background: rgba(var(--ink), 0.16); color: var(--text); }
+.bands.active .band.on { background: var(--focus); color: var(--on-focus); }
+.stage { left: 1025px; top: 452px; }
+/* Drawn once at full size, then only moved and scaled. */
+.dlogo { position: absolute; left: -250px; top: -250px; width: 500px; height: 500px; display: flex; align-items: center; justify-content: center;
+  transition: transform var(--move), opacity var(--move); }
+.dlogo .plate { width: 300px; height: 300px; border-radius: 38px; }
+.dlogo .ring { opacity: 0; }
+.dlogo.p0 .ring { opacity: 1; }
+.dlogo.p0 .ring.r2 { opacity: 0.5; }
+.dlogo.p-1 { transform: translateX(-330px) scale(0.63); opacity: 0.85; }
+.dlogo.p1 { transform: translateX(330px) scale(0.63); opacity: 0.85; }
+.dlogo.p-2 { transform: translateX(-560px) scale(0.46); opacity: 0.55; }
+.dlogo.p2 { transform: translateX(560px) scale(0.46); opacity: 0.55; }
+.dlogo.p-3 { transform: translateX(-740px) scale(0.34); opacity: 0.3; }
+.dlogo.p3 { transform: translateX(740px) scale(0.34); opacity: 0.3; }
+.dial.tuning .dlogo:not(.p0) .ring { animation: none; }   /* only the tuned station sends waves */
+.dlogo.failed .plate { opacity: 0.45; }
+.dname { left: 225px; top: 700px; width: 1600px; height: 70px; display: flex; align-items: center; justify-content: center;
+  font-size: 60px; font-weight: 800; letter-spacing: -1px; line-height: 70px; }
+.dname span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dname .icon { width: 40px; height: 40px; margin-left: 20px; fill: currentColor; color: var(--accent); }
+.dsub { left: 225px; top: 772px; width: 1600px; text-align: center; font-size: 28px; line-height: 36px; color: var(--t2); }
+.scale { left: 160px; top: 828px; width: 1730px; height: 164px; border-radius: 28px; overflow: hidden;
+  background: rgba(var(--ink), 0.06); border: 1px solid rgba(var(--ink), 0.14); border-top-color: rgba(var(--light), 0.75); }
+.tape { position: absolute; left: -96px; top: 0; width: 1920px; height: 162px; }
+/* The ticks: beside the names, not behind them. */
+.tape::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 52px;
+  background: linear-gradient(90deg, var(--t4) 2px, transparent 2px) -1px 0 / 240px 52px repeat-x,
+    linear-gradient(90deg, var(--t6) 2px, transparent 2px) 119px 0 / 240px 32px repeat-x,
+    linear-gradient(90deg, rgba(var(--ink), 0.3) 2px, transparent 2px) -1px 0 / 20px 18px repeat-x; }
+.dst { position: absolute; top: 96px; width: 210px; margin-left: -105px; text-align: center; font-size: 24px; font-weight: 600; line-height: 34px;
+  color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dst.on { width: 264px; margin-left: -132px; color: var(--text); font-size: 26px; font-weight: 800; }
+.needle { position: absolute; left: 861px; top: 0; width: 6px; height: 84px; border-radius: 3px; background: var(--accent); }
+.dial.bare .stage, .dial.bare .scale { visibility: hidden; }
+.dial.bare .dname { font-size: 32px; font-weight: 500; letter-spacing: 0; color: var(--t2); }
+
 /* The resting screen: dark, and little on it, which moves every minute. */
 .player.radio.resting { background: var(--base); }
 .resting .state { visibility: hidden; }
@@ -440,16 +493,15 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .buffer-badge .spinner { width: 28px; height: 28px; border-width: 4px; margin-right: 12px; }
 .preview-info { position: absolute; left: 770px; top: 800px; width: 1120px; height: 194px; padding: 0 32px;
   border-radius: 0 0 24px 24px; display: flex; flex-direction: column; justify-content: center; }
-.preview-info .title { font-size: 48px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview-info .title { font-size: 48px; font-weight: 800; line-height: 1.15; display: flex; align-items: center; }
+.preview-info .title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview-info.has-guide .flag { width: 33px; height: 22px; margin-left: 14px; }
 .preview-info .sub { font-size: 26px; color: var(--t5); margin-top: 8px; display: flex; align-items: center; flex-shrink: 0; }
-.preview-info .sub .where { font-size: 26px; color: var(--t5); padding: 0 14px 0 0; }
-.preview-info .sub .where .mini-flag { width: 30px; height: 20px; }
 /* With a guide the channel shrinks to one line and the programme takes the room. */
 .preview-info.has-guide { justify-content: flex-start; padding-top: 16px; }
 .preview-info.has-guide .who { display: flex; align-items: center; }
 .preview-info.has-guide .title { font-size: 26px; font-weight: 600; line-height: 34px; color: var(--accent); margin-right: 18px; }
 .preview-info.has-guide .sub { font-size: 22px; margin-top: 0; }
-.preview-info.has-guide .sub .where { font-size: 22px; }
 .onnow { margin-top: 4px; }
 .onnow .show { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .onnow .now { display: flex; align-items: baseline; justify-content: space-between; }

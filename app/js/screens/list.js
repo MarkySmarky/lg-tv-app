@@ -95,11 +95,10 @@
     var guided = !!App.Epg.ids[ch.id], who = UI.el('div', 'who');
     info.innerHTML = '';
     info.classList.toggle('has-guide', guided);             // known before the guide loads, so nothing jumps
-    who.appendChild(UI.el('div', 'title', ch.n));
-    var sub = UI.el('div', 'sub');
-    if (country) sub.appendChild(UI.where(country));
-    sub.appendChild(UI.el('span', null, category ? (country ? '· ' : '') + category : ''));
-    who.appendChild(sub);
+    var title = who.appendChild(UI.el('div', 'title'));
+    title.appendChild(UI.el('span', null, ch.n));
+    if (country) title.appendChild(UI.flag(country));
+    who.appendChild(UI.el('div', 'sub', category));
     info.appendChild(who);
     var turn = this.infoTurn = (this.infoTurn || 0) + 1, self = this;
     if (!guided) return;
@@ -222,7 +221,7 @@
   function ChannelList(ctx, type, id, country, from) {
     var self = this;
     this.ctx = ctx; this.type = type; this.id = id; this.country = country || null;
-    this.section = ctx.stations ? 'radio' : type === 'favorites' ? 'favorites' : null;
+    this.section = type === 'favorites' ? 'favorites' : null;
     this.el = UI.el('div', 'screen list');
     var header = UI.el('div', 'header');
     header.appendChild(UI.el('h1', null, ctx.catalog.titleFor(type, id, this.country)));
@@ -239,16 +238,15 @@
     }
     // Narrow a country to a category, or a category to a country: a button, or ▶ from any row.
     // A narrowed list has no button: ▶ goes back to the picker it came from.
-    var genres = ctx.stations ? 'Genres' : 'Categories';
     this.narrow = null;      // what ▶ does
     this.narrowName = '';
     if (this.country) {
-      this.narrowName = from || genres;
+      this.narrowName = from || 'Categories';
       this.narrow = function () { ctx.back(); };
     } else if (type === 'country' && ctx.catalog.categoriesIn(id).length) {
-      this.narrowName = genres;
+      this.narrowName = 'Categories';
       this.narrow = function () { self.panel.stopPreview(); ctx.openCategories(id); };
-      UI.label(button('', this.narrow), 'categories', genres);
+      UI.label(button('', this.narrow), 'categories', 'Categories');
     } else if (type === 'category' && ctx.catalog.countriesIn(id).length) {
       this.narrowName = 'Countries';
       this.narrow = function () {
@@ -258,7 +256,7 @@
       UI.label(button('', this.narrow), 'countries', 'Countries');
     }
     this.pinBtn = null;
-    if ((type === 'country' || type === 'category') && !ctx.stations) this.pinBtn = button('', function () { self.togglePin(); });
+    if (type === 'country' || type === 'category') this.pinBtn = button('', function () { self.togglePin(); });
     this.el.appendChild(header);
     this.inHeader = false;
     this.resumed = false;
@@ -269,13 +267,13 @@
     var ctx = this.ctx, self = this;
     if (this.panel) { this.panel.stopPreview(); this.el.removeChild(this.panel.el); }
     this.list = ctx.catalog.listFor(this.type, this.id, this.country);
-    this.count.textContent = App.Format.channels(this.list.length, ctx.stations);
+    this.count.textContent = App.Format.channels(this.list.length);
     var cat = ctx.catalog, hidden = !this.list.length && (cat.byCountry[this.id] || cat.byCategory[this.id]);
     this.panel = new GuidePanel(ctx, {
       items: this.list,
       showCountry: this.type !== 'country' && !this.country,
       emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.'
-        : hidden ? 'Every ' + (ctx.stations ? 'station' : 'channel') + " here failed recently. Settings > Channels that didn't play shows them." : 'No channels.',
+        : hidden ? "Every channel here failed recently. Settings > Channels that didn't play shows them." : 'No channels.',
       onOk: function (i) { self.play(i); }
     });
     this.el.appendChild(this.panel.el);
@@ -327,7 +325,7 @@
     }
     this.resumed = false;
     if (this.inHeader) this.focusHeader(this.bi);
-    UI.hints([['OK', this.ctx.stations ? 'Now playing' : 'Full screen'], ['left', 'Menu']].concat(this.narrow ? [['right', this.narrowName]] : [],
+    UI.hints([['OK', 'Full screen'], ['left', 'Menu']].concat(this.narrow ? [['right', this.narrowName]] : [],
       [['CH+/CH−', 'Page'], ['', 'Favorite', 'yellow'], ['Back', 'Back']]));
   };
 

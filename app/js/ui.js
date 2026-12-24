@@ -99,7 +99,7 @@
 
   // imgur refuses TV browsers (429), so its logos ship in the install (scripts/fetch-logos.mjs).
   function logoSrc(ch) {
-    return /imgur\.com/.test(ch.l) ? 'data/logos/' + String(ch.id).replace(/[^\w.-]/g, '_') + '.webp' : ch.l;
+    return /imgur\.com/.test(ch.l) && !ch.r ? 'data/logos/' + String(ch.id).replace(/[^\w.-]/g, '_') + '.webp' : ch.l;
   }
 
   // Logo on a light plate (white logos get a thin dark outline); initials until the logo loads.
@@ -139,6 +139,15 @@
     d.appendChild(el('i', 'ring r2'));
     d.appendChild(stationPlate(ch, 'lit', 96));
     return d;
+  }
+
+  // The country as its flag, beside a name. Its name in words when the flag can't be had.
+  function flag(country) {
+    var f = new Image();
+    f.className = 'flag';
+    f.onerror = function () { if (f.parentNode) f.parentNode.replaceChild(el('span', 'flag-name', country.name), f); };
+    f.src = flagUrl(country.code);
+    return f;
   }
 
   // "flag · country name" line, for lists that mix countries.
@@ -425,6 +434,6 @@
   App.UI = {
     el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
     flagArt: flagArt, iconArt: iconArt, roundTile: roundTile,
-    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, where: where, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
+    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, where: where, flag: flag, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
   };
 })(window.App = window.App || {});

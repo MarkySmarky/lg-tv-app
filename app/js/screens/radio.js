@@ -1,5 +1,5 @@
 // Radio: its page (your stations, your country's, countries), a country's list, and what plays now.
-// Lists, countries, genres and the player are the TV ones: ctx.radio (radio-source.js) gives a country's
+// Countries, search and the player are the TV ones, and a country's stations are a dial (dial.js): ctx.radio (radio-source.js) gives a country's
 // stations as a catalog, and stationsCtx() is the app's ctx with that catalog in place of the TV one.
 (function (App) {
   'use strict';
@@ -19,10 +19,12 @@
 
   function stationsCtx(ctx, catalog) {
     var r = Object.create(ctx);
-    r.stations = true;       // says "stations" and "genres", and pins nothing
+    r.stations = true;       // says "stations", and pins nothing
     r.catalog = catalog;
-    r.openList = function (type, id, country, from) { ctx.show(new S.ChannelList(r, type, id, country, from)); };
-    r.openCategories = function (country) { ctx.show(new S.Categories(r, country)); };
+    r.openList = function (type, id) {
+      var genre = type === 'category';
+      ctx.show(new S.Dial(r, genre ? catalog.data.countries[0].code : id, genre ? id : ''));
+    };
     r.togglePin = function () {};
     return r;
   }
@@ -184,7 +186,7 @@
     return false;
   };
 
-  // ----- a country on its way: its name and a word on how it goes; the list takes its place -----
+  // ----- a country on its way: its name and a word on how it goes; the dial takes its place -----
   function Stations(ctx, country) {
     this.ctx = ctx;
     this.country = country;
@@ -206,7 +208,7 @@
       if (self.gone) return;
       code = cat.data.countries[0].code;
       if (!cat.data.channels.length) { self.say('No stations here.'); return; }
-      self.ctx.swap(self, new S.ChannelList(stationsCtx(self.ctx, cat), 'country', code));
+      self.ctx.swap(self, new S.Dial(stationsCtx(self.ctx, cat), code));
     }, function () {
       if (self.gone) return;
       self.failed = true;

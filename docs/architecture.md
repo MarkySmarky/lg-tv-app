@@ -29,14 +29,15 @@ play without any list. Stations have the shape of a TV channel with `r: 1`, so t
 Nothing here runs when the app starts, so a radio problem never delays or changes TV.
 
 The Radio screens (`screens/radio.js`) reuse the TV ones: `stationsCtx()` is the app's `ctx` with a country's stations as its
-catalog, so lists, countries, genres and search need no second version. `NowPlaying` is the player with a page instead of a picture.
+catalog, so countries and search need no second version. A country's stations are a dial of their own (`screens/dial.js`): it
+plays the station under the needle, and its genres are the row above it. `NowPlaying` is the player with a page instead of a picture.
 
 ## 2. App layers
 
 ```mermaid
 flowchart TB
   subgraph screens["Screens (app/js/screens)"]
-    home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"] --- radio["radio + now playing"] --- settings["settings + themes"]
+    home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"] --- radio["radio + dial + now playing"] --- settings["settings + themes"]
   end
   subgraph core["Shared core (app/js), identical on every TV, ES2017"]
     nav["nav + keys"] --- store["store"] --- catalog["catalog"] --- tuner["tuner + probe"] --- ui["ui + menu"]

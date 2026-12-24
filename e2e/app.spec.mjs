@@ -322,7 +322,7 @@ test('preview starts only after focus rests (a quarter second)', async ({ page }
   await expect(page.locator('.preview .pstate.idle .plate.mini')).toHaveCount(1);
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__played)).toEqual(['https://s/f24-stall.m3u8']);
-  await expect(page.locator('.preview-info .title')).toHaveText('Stall TV');
+  await expect(page.locator('.preview-info .title > span').first()).toHaveText('Stall TV');
 });
 
 test('the preview in a list plays with sound', async ({ page }) => {

@@ -104,7 +104,7 @@
   --brand: #ffffff; --menu-bg: #0e0e0e; --menu-focus: #ffffff; --menu-line: rgba(255, 255, 255, 0.16);
 }
 .theme-black, .theme-black body { --light: 110, 110, 110; --deep: 0, 0, 0; }
-.theme-black .home::before, .theme-black .radio .state::before, .theme-black #splash::before { display: none; }
+.theme-black .home::before, .theme-black .radio .state::before, .theme-black .dial::before, .theme-black #splash::before { display: none; }
 
 /* Daylight: paper and terracotta, for a bright room. The focus is dark, as everything else is light. */
 .theme-daylight {
