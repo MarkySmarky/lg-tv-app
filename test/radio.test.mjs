@@ -83,7 +83,7 @@ test('genres come from free tags; whole words only', () => {
 });
 
 test('a genre has a name without any list loaded', () => {
-  assert.equal(App.radioGenres.jazz, 'Jazz, soul and chill');
+  assert.equal(App.radioGenres.jazz, 'Jazz and soul');
   assert.equal(Object.keys(App.radioGenres).length, 9);
 });
 

@@ -99,6 +99,9 @@ here and a test that guards it (`npm test` checks that every test named here exi
 | The app works on a 2018 TV, and draws its icons. | `test/compat.test.mjs`: "styles use only what the oldest TV engine has", `test/compat.test.mjs`: "no symbol characters on screen: icons are drawn" |
 | The app never says on screen where the channel list comes from. The README does. | `test/compat.test.mjs`: "the app never says on screen where the channel list comes from" |
 | Radio is apart from TV: its stations load only when Radio needs them, and a radio problem never delays or changes TV. | `e2e/radio.spec.mjs`: "TV starts and plays without asking for radio, and while radio hangs", `test/radio.test.mjs`: "five countries are remembered; the TV list is never touched" |
+| CH+ and CH− stay in one kind: from a list with both, TV channels go to TV channels and stations to stations. | `e2e/radio-screens.spec.mjs`: "CH+ and CH- stay in one kind: from a list with both, TV goes to TV and radio to radio" |
+| Radio has its own history: Recent on Home is TV only. | `e2e/radio-screens.spec.mjs`: "played and favorite stations come first, the focus stays, and Recent on Home stays TV only" |
+| Now playing on radio is light in Daylight, and goes dark after two minutes without a button (a still picture can burn into a screen). | `e2e/radio-screens.spec.mjs`: "Daylight: Now playing is light, as there is no picture; the resting screen is dark", `e2e/radio-screens.spec.mjs`: "the screen rests when nobody touches the remote; the first button only wakes it" |
 | App ids never change. | `test/build.test.mjs`: "the app ids never change" |
 | Every pull request runs all three checks, and none can be skipped. | `test/ci.test.mjs`: "the merge gate runs every scenario and the performance checks on each pull request" |
 

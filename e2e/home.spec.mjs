@@ -22,7 +22,7 @@ test('first launch: the country\'s channels come first, then Browse', async ({ p
   await open(page);
   await expect(titles(page)).toHaveText(['Israel', 'Browse']);
   await expect(names(page, 'Israel')).toHaveText(['Kan 11', 'i24 News', 'Gone TV', 'See all']);
-  await expect(names(page, 'Browse')).toHaveText(['Israel', 'All countries', 'All categories']);
+  await expect(names(page, 'Browse')).toHaveText(['Israel', 'All countries', 'All categories', 'Radio']);
   await expect(focused(page)).toContainText('Kan 11');
   await press(page, 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter');
   await expect(screenTitle(page)).toHaveText('Israel');
@@ -44,7 +44,7 @@ test('three rows, and no channel or country twice', async ({ page }) => {
   await expect(titles(page)).toHaveText(['Favorites', 'Recent', 'Browse']);
   await expect(names(page, 'Favorites')).toHaveText(['Kan 11', 'France 24']);
   await expect(names(page, 'Recent')).toHaveText(['i24 News', 'Brasil TV']);
-  await expect(names(page, 'Browse')).toHaveText(['Israel', 'News', 'All countries', 'All categories']);
+  await expect(names(page, 'Browse')).toHaveText(['Israel', 'News', 'All countries', 'All categories', 'Radio']);
 });
 
 test('the focus starts on the channel watched last, in whichever row it is', async ({ page }) => {
@@ -110,10 +110,10 @@ test('Yellow on a Browse tile unpins it; on All it does nothing', async ({ page 
   await open(page, { favorites: ['kan.il'], pins: [{ type: 'country', id: 'IL' }, { type: 'country', id: 'FR' }] });
   await press(page, 'ArrowDown', 'y');
   await expect(page.locator('#toast')).toHaveText('Unpinned Israel');
-  await expect(names(page, 'Browse')).toHaveText(['France', 'All countries', 'All categories']);
+  await expect(names(page, 'Browse')).toHaveText(['France', 'All countries', 'All categories', 'Radio']);
   await expect(focused(page)).toContainText('France');
   await press(page, 'ArrowRight', 'y');
-  await expect(names(page, 'Browse')).toHaveText(['France', 'All countries', 'All categories']);
+  await expect(names(page, 'Browse')).toHaveText(['France', 'All countries', 'All categories', 'Radio']);
   await expect(focused(page)).toContainText('All countries');
 });
 

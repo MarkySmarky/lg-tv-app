@@ -13,6 +13,7 @@
     this.index = index;
     this.onReturn = onReturn || null;   // set when opened from a guide list
     this.fullscreen = true;             // no side menu here
+    this.unit = 'channel';
     this.st = { type: 'idle' };
     this.btn = 0;
     this.lastIndex = null;              // the channel before this one (Blue flips back)
@@ -77,15 +78,15 @@
       s.appendChild(b);
     } else if (st.type === 'offair') {
       var c = UI.el('div', 'center');
-      c.appendChild(UI.plate(ch, 'big lit grey', true));
+      c.appendChild(ch.r ? UI.stationPlate(ch, 'big lit grey', 96) : UI.plate(ch, 'big lit grey', true));
       var country = this.ctx.catalog.countryByCode[ch.c], words = App.Format.offAir(st.reason, ch, country ? country.name : '');
       c.appendChild(UI.el('div', 'msg', words.msg));
       c.appendChild(UI.el('div', 'note', words.note));
       var btns = UI.el('div', 'buttons'), next = this.neighbour(1);
       this.buttons = [];
-      if (next) this.buttons.push(['Next channel: ' + next.n, function () { self.zap(1); }]);
+      if (next) this.buttons.push(['Next ' + this.unit + ': ' + next.n, function () { self.zap(1); }]);
       this.buttons.push(['Try again', function () { self.ctx.tuner.stop(); self.start(); }]);
-      this.buttons.push([this.onReturn ? 'Back to list' : 'Back to Home', function () { self.ctx.back(); }]);
+      this.buttons.push([this.onReturn ? 'Back to list' : ch.r ? 'Back' : 'Back to Home', function () { self.ctx.back(); }]);
       this.buttons.forEach(function (bt, i) {
         var e = UI.el('div', 'obtn', bt[0]);
         e.addEventListener('mouseenter', function () { self.focusButton(i); });
@@ -108,8 +109,8 @@
   Player.prototype.renderHints = function () {
     var t = this.st.type;
     if (this.strip) { UI.hints([]); return; }   // the bar sits where the hints go
-    if (t === 'tuning') UI.hints([['CH+/CH−', 'Skip to next channel'], ['Back', 'Cancel']]);
-    else if (t === 'offair') UI.hints([['OK', 'Choose'], ['CH+/CH−', 'Change channel'], ['Back', 'Back']]);
+    if (t === 'tuning') UI.hints([['CH+/CH−', 'Skip to next ' + this.unit], ['Back', 'Cancel']]);
+    else if (t === 'offair') UI.hints([['OK', 'Choose'], ['CH+/CH−', 'Change ' + this.unit], ['Back', 'Back']]);
     else UI.hints([]);
   };
 
@@ -192,11 +193,13 @@
     }
   };
 
+  Player.prototype.plate = function (ch) { return UI.plate(ch, 'splate', true); };
+
   Player.prototype.stripTile = function (i) {
     if (!this.list[i]) return UI.el('div', 'stile empty');
     var t = UI.el('div', 'stile'), self = this;
     t.addEventListener('click', function () { self.strip.at = i; self.stripAction('ok'); });
-    t.appendChild(UI.plate(this.list[i], 'splate', true));
+    t.appendChild(this.plate(this.list[i]));
     t.appendChild(UI.el('div', 'scap'));
     return t;
   };

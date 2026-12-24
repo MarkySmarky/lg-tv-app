@@ -23,7 +23,7 @@
     var info = UI.el('div', 'info');
     info.appendChild(UI.el('div', 'name', ch.n));
     var country = ctx.catalog.countryByCode[ch.c];
-    if (showCountry && country) info.appendChild(UI.where(country));
+    if (showCountry && country) info.appendChild(UI.where(country, ch.r && !ctx.stations));
     t.appendChild(info);
     if (ctx.store.isFav(ch.id)) t.appendChild(UI.favBadge('favorites'));
     if (ctx.store.isFailed(ch.id)) {
@@ -132,6 +132,7 @@
   GuidePanel.prototype.startPreview = function () {
     var ch = this.current(), self = this, tuner = this.ctx.tuner, preview = this.ctx.store.choice('preview');
     if (!ch) return;
+    if (ch.r && preview === 'silent') preview = 'off';   // silent radio is no preview
     clearTimeout(this.timer);
     if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
     this.previewing = ch.id;
@@ -176,8 +177,10 @@
 
   GuidePanel.prototype.showState = function (st) {
     var p = this.pstate, ch = st.channel;
+    p.className = 'pstate ' + st.type + (ch.r ? ' radio' : '');
+    if (ch.r && st.type !== 'offair') { this.showStation(st); return; }
+    this.disc = '';
     p.innerHTML = '';
-    p.className = 'pstate ' + st.type;
     var mid = UI.el('div', 'mid');
     // Idle shows the tuning card already, so the logo doesn't jump from full-box to card.
     if (st.type === 'idle') mid.appendChild(UI.plate(ch, 'mini lit', true));
@@ -187,7 +190,7 @@
       mid.appendChild(UI.loadbar());
     } else if (st.type === 'offair') {
       mid.appendChild(UI.el('div', 'msg', App.Format.offAirShort(st.reason)));
-      mid.appendChild(UI.el('div', 'note', 'Streams come and go. Try another channel.'));
+      mid.appendChild(UI.el('div', 'note', 'Streams come and go. Try another ' + (ch.r ? 'station.' : 'channel.')));
     } else if (st.type === 'buffering') {
       var b = UI.el('div', 'buffer-badge');
       b.appendChild(UI.spinner());
@@ -195,6 +198,20 @@
       p.appendChild(b);
     }
     p.appendChild(mid);
+  };
+
+  // Radio: the logo stays through every state, so that it isn't loaded again.
+  GuidePanel.prototype.showStation = function (st) {
+    var p = this.pstate, ch = st.channel;
+    if (this.disc !== ch.id) {
+      this.disc = ch.id;
+      p.innerHTML = '';
+      var mid = p.appendChild(UI.el('div', 'mid'));
+      mid.appendChild(UI.disc(ch, 'mini'));
+      this.note = mid.appendChild(UI.el('div', 'note'));
+      mid.appendChild(UI.loadbar());
+    }
+    this.note.textContent = st.type === 'tuning' ? 'Connecting…' : st.type === 'buffering' ? st.note : '';
   };
 
   GuidePanel.prototype.destroy = function () { this.stopPreview(); };
@@ -205,7 +222,7 @@
   function ChannelList(ctx, type, id, country, from) {
     var self = this;
     this.ctx = ctx; this.type = type; this.id = id; this.country = country || null;
-    this.section = type === 'favorites' ? 'favorites' : null;
+    this.section = ctx.stations ? 'radio' : type === 'favorites' ? 'favorites' : null;
     this.el = UI.el('div', 'screen list');
     var header = UI.el('div', 'header');
     header.appendChild(UI.el('h1', null, ctx.catalog.titleFor(type, id, this.country)));
@@ -222,15 +239,16 @@
     }
     // Narrow a country to a category, or a category to a country: a button, or ▶ from any row.
     // A narrowed list has no button: ▶ goes back to the picker it came from.
+    var genres = ctx.stations ? 'Genres' : 'Categories';
     this.narrow = null;      // what ▶ does
     this.narrowName = '';
     if (this.country) {
-      this.narrowName = from || 'Categories';
+      this.narrowName = from || genres;
       this.narrow = function () { ctx.back(); };
     } else if (type === 'country' && ctx.catalog.categoriesIn(id).length) {
-      this.narrowName = 'Categories';
+      this.narrowName = genres;
       this.narrow = function () { self.panel.stopPreview(); ctx.openCategories(id); };
-      UI.label(button('', this.narrow), 'categories', 'Categories');
+      UI.label(button('', this.narrow), 'categories', genres);
     } else if (type === 'category' && ctx.catalog.countriesIn(id).length) {
       this.narrowName = 'Countries';
       this.narrow = function () {
@@ -240,7 +258,7 @@
       UI.label(button('', this.narrow), 'countries', 'Countries');
     }
     this.pinBtn = null;
-    if (type === 'country' || type === 'category') this.pinBtn = button('', function () { self.togglePin(); });
+    if ((type === 'country' || type === 'category') && !ctx.stations) this.pinBtn = button('', function () { self.togglePin(); });
     this.el.appendChild(header);
     this.inHeader = false;
     this.resumed = false;
@@ -251,13 +269,13 @@
     var ctx = this.ctx, self = this;
     if (this.panel) { this.panel.stopPreview(); this.el.removeChild(this.panel.el); }
     this.list = ctx.catalog.listFor(this.type, this.id, this.country);
-    this.count.textContent = App.Format.channels(this.list.length);
+    this.count.textContent = App.Format.channels(this.list.length, ctx.stations);
     var cat = ctx.catalog, hidden = !this.list.length && (cat.byCountry[this.id] || cat.byCategory[this.id]);
     this.panel = new GuidePanel(ctx, {
       items: this.list,
       showCountry: this.type !== 'country' && !this.country,
       emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.'
-        : hidden ? "Every channel here failed recently. Settings > Channels that didn't play shows them." : 'No channels.',
+        : hidden ? 'Every ' + (ctx.stations ? 'station' : 'channel') + " here failed recently. Settings > Channels that didn't play shows them." : 'No channels.',
       onOk: function (i) { self.play(i); }
     });
     this.el.appendChild(this.panel.el);
@@ -309,7 +327,7 @@
     }
     this.resumed = false;
     if (this.inHeader) this.focusHeader(this.bi);
-    UI.hints([['OK', 'Full screen'], ['left', 'Menu']].concat(this.narrow ? [['right', this.narrowName]] : [],
+    UI.hints([['OK', this.ctx.stations ? 'Now playing' : 'Full screen'], ['left', 'Menu']].concat(this.narrow ? [['right', this.narrowName]] : [],
       [['CH+/CH−', 'Page'], ['', 'Favorite', 'yellow'], ['Back', 'Back']]));
   };
 

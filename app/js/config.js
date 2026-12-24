@@ -23,6 +23,7 @@
     previewDelay: 250,   // short enough to feel instant, long enough that holding ▲▼ doesn't tune every row
     stallDelay: 600,
     stuckMs: 10000,
+    restAfter: 120000,  // now playing on radio: how long without a button before the screen rests
     liveOffset: 16    // seconds behind live: room for the TV to buffer ahead
   };
 })(window.App = window.App || {});

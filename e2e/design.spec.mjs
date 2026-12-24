@@ -3,12 +3,13 @@
 //  - a text can't be read on what is really behind it, or the focus can't be seen.
 // Added a screen or a style? Add a state to STATES that shows it. The measuring is in design-probe.mjs.
 import sharp from 'sharp';
-import { test, expect, press, catalog } from './fixtures.mjs';
+import { test, expect, press, catalog, station } from './fixtures.mjs';
 import { probe } from './design-probe.mjs';
 
 const NOW = new Date('2026-12-23T18:21:00Z');
 const svg = (w, h, fill) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${fill}"/></svg>`;
 const LOGO = 'data:image/svg+xml,' + encodeURIComponent(svg(200, 80, '#0a6cff'));
+const SQUARE = 'data:image/svg+xml,' + encodeURIComponent(svg(300, 300, '#0a6cff'));
 const WITH_LOGO = ['kan.il', 'f24.fr', 'erste.de', 'tv.br'], WITH_FLAG = ['il', 'fr'];   // the others show what stands in for them
 const LIST = { ...catalog, channels: catalog.channels.map((c) => ({ ...c, l: WITH_LOGO.includes(c.id) ? LOGO : '' })) };
 
@@ -18,6 +19,9 @@ const USED = {
   failed: { 'tv.br': { at: NOW.getTime(), why: 'gone' }, 'gone.il': { at: NOW.getTime(), why: 'gone' } },
   settings: { autoPinned: 'IL', barSeconds: 10 },
 };
+// A radio country: enough stations for "See all", with and without a logo.
+const STATIONS = Array.from({ length: 11 }, (_, i) => station('Station ' + (i + 1), { tags: i % 2 ? 'news' : 'jazz', favicon: i === 1 ? '' : SQUARE }));
+const RADIO = STATIONS.slice(0, 3).map((s, i) => ({ id: 'rb:' + s.name, r: 1, n: s.name, c: 'IL', k: ['jazz'], l: s.favicon, s: [{ u: s.url_resolved, q: '' }], fav: i < 2 }));
 const hiding = (...rows) => ({ ...USED, home: { order: [], hidden: rows } });
 
 // ----- how to reach things -----
@@ -31,12 +35,32 @@ const watch = (id) => (page) => page.evaluate((i) => {
 const toast = (text) => (page) => page.evaluate((t) => App.UI.toast(t), text);
 const type = (text, shows) => async (page) => {
   await page.locator('.search-input').fill(text);
-  await expect(page.locator('.screen:visible .count')).toHaveText(shows);
+  await expect(page.locator('.screen:visible .side.on')).toHaveText(shows);
+};
+
+// Once the country's stations are here; the first three are favorites and lately played.
+const radio = async (page) => {
+  await page.evaluate((mine) => App.ctx.radio.load('IL').then((cat) => {
+    const all = cat.data.channels;
+    mine.forEach((m, i) => {
+      const ch = all.find((c) => c.n === m.n);
+      if (m.fav && !App.ctx.store.isFav(ch.id)) App.ctx.store.toggleFav(ch);
+      if (i === 2) App.ctx.store.addRecent(ch);
+    });
+  }), RADIO);
+  await section('radio')(page);
+  await expect(page.locator('.home .tile.more').filter({ visible: true })).toHaveCount(1);
+};
+const stations = async (page) => { await radio(page); await press(page, 'ArrowDown', ...Array(8).fill('ArrowRight'), 'Enter'); };
+const listen = (i, thenDo) => async (page) => {
+  await radio(page);
+  await page.evaluate((n) => { const l = App.ctx.radio.current.data.channels; App.ctx.play(l, n); }, i);
+  if (thenDo) await thenDo(page);
 };
 
 // THE LIST: every screen in every state, in the order they are visited.
 //   start: open the app anew with this remembered (without it, a state carries on from the one above)
-//   stream: what the channels do from here on, and list: what the channel list does
+//   stream: what the channels do from here on, list: what the channel list does, and radio: what Radio Browser does
 //   go: how to get there; ready: something that is on the page once it is there
 const STATES = [
   { name: 'Splash, loading', start: null, list: 'hangs', ready: '#splash' },
@@ -72,10 +96,10 @@ const STATES = [
   { name: 'Categories, picking a country', go: keys('ArrowUp'), ready: '.picker.focused' },
 
   { name: 'Search, empty', stream: { type: 'playing' }, go: section('search'), ready: '.search-input.focused' },
-  { name: 'Search, no results', go: type('zzz', '0 channels') },
-  { name: 'Search, results', go: type('n', /[1-9] channels/), ready: '.search .found .tile.category' },
+  { name: 'Search, no results', go: type('zzz', 'TV · 0') },
+  { name: 'Search, results', go: type('n', /TV · [1-9]/), ready: '.search .found .tile.category' },
   { name: 'Search, on a country', go: keys('ArrowDown'), ready: '.found .tile.country.focused' },
-  { name: 'Search, on a category', go: keys(...Array(6).fill('ArrowRight')), ready: '.found .tile.category.focused' },
+  { name: 'Search, on a category', go: keys(...Array(2).fill('ArrowRight')), ready: '.found .tile.category.focused' },
   { name: 'Search, on a channel', go: keys('ArrowDown'), ready: '.search.in-list .pstate.playing' },
 
   { name: 'Settings', go: section('settings'), ready: '.setting.focused' },
@@ -96,6 +120,29 @@ const STATES = [
   { name: 'Player, bar with programmes', start: USED, stream: { type: 'playing' }, go: async (page) => { await watch('kan.il')(page); await press(page, 'ArrowUp'); }, ready: '.scard.now' },
   { name: 'Player, bar on another channel', go: keys('ArrowRight') },
   { name: 'Player, toast', go: async (page) => { await press(page, 'Escape'); await toast('No channel 7 in this list')(page); }, ready: '#toast.show' },
+
+  { name: 'Radio, loading', start: USED, radio: 'hangs', go: section('radio'), ready: '.tile.wide .loadbar' },
+  { name: 'Radio, a country loading', go: (page) => page.evaluate(() => App.ctx.show(new App.Screens.Stations(App.ctx, App.ctx.catalog.countryByCode.FR))), ready: '.waiting .loadbar' },
+  { name: 'Radio, no connection', start: USED, radio: 'fails', go: section('radio'), ready: '.tile.wide.focused' },
+  { name: 'Radio', start: USED, stream: { type: 'playing' }, go: radio, ready: '.tile.card.focused .badge' },
+  { name: 'Radio, in the country', go: keys('ArrowDown') },
+  { name: 'Radio, in Countries', go: keys('ArrowDown'), ready: '.tile.round.focused' },
+  { name: 'Home with a station', go: section('home') },
+  { name: 'Radio, every country', go: async (page) => { await radio(page); await press(page, 'ArrowDown', 'ArrowDown', ...Array(6).fill('ArrowRight'), 'Enter'); }, ready: '.countries-screen .focused' },
+  { name: 'Stations, playing', go: stations, ready: '.pstate.radio.playing' },
+  { name: 'Stations, on Genres', go: keys('ArrowUp'), ready: '.button.focused' },
+  { name: 'Genres', go: keys('Enter'), ready: '.categories-screen .focused' },
+  { name: 'Stations, connecting', stream: { type: 'tuning' }, go: stations, ready: '.pstate.radio.tuning' },
+  { name: 'Stations, off-air', stream: { type: 'offair', reason: 'gone' }, go: stations, ready: '.pstate.radio.offair' },
+  { name: 'Favorites with stations', stream: { type: 'playing' }, go: async (page) => { await section('favorites')(page); await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown'); }, ready: '.pstate.radio' },
+  { name: 'Search, radio', stream: { type: 'playing' }, go: async (page) => { await radio(page); await section('search')(page); await type('a', /Radio in Israel · 11/)(page); await press(page, 'ArrowDown'); }, ready: '.side.on' },
+  { name: 'Search, a side without results', go: async (page) => { await type('zzz', /Radio in Israel · 0/)(page); await press(page, 'ArrowUp', 'ArrowDown'); }, ready: '.side.focused' },
+  { name: 'Now playing, connecting', start: USED, stream: { type: 'tuning' }, go: listen(0), ready: '.player.radio .state.tuning' },
+  { name: 'Now playing', start: USED, stream: { type: 'playing' }, go: listen(0), ready: '.player.radio .msg .icon' },
+  { name: 'Now playing, station bar', go: keys('ArrowUp', 'ArrowRight'), ready: '.radio .strip' },
+  { name: 'Now playing, no logo', start: USED, stream: { type: 'buffering', note: 'Buffering…' }, go: listen(1), ready: '.radio .initials .icon' },
+  { name: 'Now playing, off-air', start: USED, stream: { type: 'offair', reason: 'gone' }, go: listen(0), ready: '.radio .obtn.focused' },
+  { name: 'Now playing, resting', start: USED, stream: { type: 'playing' }, go: listen(0, (page) => page.evaluate(() => { App.config.restAfter = 1; App.ctx.back(); App.ctx.play(App.ctx.radio.current.data.channels, 0); })), ready: '.rest' },
 ];
 
 // Coloured selectors no state can show, and why. One that gets shown, or is gone, must leave this list.
@@ -108,10 +155,17 @@ class Gate {
   }
 
   async walk(page) {
-    let channels = 'comes';
+    let channels = 'comes', radioIs = 'comes';
     await page.clock.setFixedTime(NOW);
     await page.addInitScript(probe);
     await page.route('**/data/catalog.json', (r) => channels === 'hangs' ? null : channels === 'fails' ? r.abort() : r.fulfill({ json: LIST }));
+    await page.route(/radio-browser\.info/, (r) => {
+      const url = r.request().url(), headers = { 'Access-Control-Allow-Origin': '*' };
+      if (radioIs === 'hangs') return null;
+      if (radioIs === 'fails') return r.abort();
+      return r.fulfill({ headers, json: url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : !url.includes('/countries?') ? STATIONS
+        : [['IL', 'Israel'], ['FR', 'France'], ['DE', 'Germany']].map(([iso, name]) => ({ iso_3166_1: iso, name, stationcount: 11 })) });
+    });
     await page.route('https://flagcdn.com/**', (r) => WITH_FLAG.includes(/(\w+)\.png/.exec(r.request().url())[1])
       ? r.fulfill({ contentType: 'image/svg+xml', body: svg(160, 107, '#ffffff') }) : r.abort());
     await page.route('https://pictures.test/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg(360, 202, '#ffffff') }));
@@ -119,6 +173,7 @@ class Gate {
       await test.step(s.name, async () => {
         if (s.start !== undefined) {
           channels = s.list || 'comes';
+          radioIs = s.radio || 'comes';
           await page.addInitScript((saved) => { localStorage.setItem('livetv.v1', JSON.stringify(saved || {})); }, s.start);   // the last one added wins
           await page.goto('/');
           if (!s.list) { await expect(page.locator('.home .focused')).toHaveCount(1); await page.evaluate(prepare, NOW.getTime()); }

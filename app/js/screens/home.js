@@ -31,7 +31,7 @@
 
   // Full screen from Home, zapping through the channel's own country.
   Home.prototype.play = function (list, i) {
-    this.follow = true;
+    this.follow = !list[i].r;   // stations are not in Recent
     this.ctx.play(list, i);
   };
 
@@ -42,7 +42,7 @@
       return {
         id: ch.id, ch: ch, yellow: ctx.store.isFav(ch.id) ? 'Remove favorite' : 'Favorite',
         make: function () {
-          return UI.channelTile(ch, ctx.store, { showCountry: showCountry, country: ctx.catalog.countryByCode[ch.c], card: true });
+          return UI.channelTile(ch, ctx.store, { showCountry: showCountry, country: ctx.catalog.countryByCode[ch.c], card: true, mark: true });
         },
         ok: function () { self.play(list, i); },
         fav: function () { ctx.toggleFav(ch); }
@@ -85,6 +85,11 @@
       id: 'categories',
       make: function () { return UI.roundTile('All categories', UI.iconArt('categories')); },
       ok: function () { ctx.openCategories(); },
+      fav: nothing
+    }, {
+      id: 'radio',
+      make: function () { return UI.roundTile('Radio', UI.iconArt('radio')); },
+      ok: function () { ctx.goSection('radio'); },
       fav: nothing
     });
     return { key: 'browse', title: 'Browse', cls: 'browse', items: items };

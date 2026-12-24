@@ -25,8 +25,8 @@
   }
   // The background's light, as a CSS class. light: sun (follows it) | evening | plain, from Settings.
   function sky(light, d) { return 'sky-' + (light === 'sun' ? dayPart(d) : light); }
-  // "1 channel", "3 channels", "9,993 channels".
-  function channels(n) { return n.toLocaleString('en') + (n === 1 ? ' channel' : ' channels'); }
+  // "1 channel", "3 channels", "9,993 channels"; radio: "3 stations".
+  function channels(n, radio) { return n.toLocaleString('en') + (radio ? ' station' : ' channel') + (n === 1 ? '' : 's'); }
 
   // Why a channel can't be watched, in words. reason: geo | gone | down (from the tuner).
   function offAir(reason, ch, countryName) {
@@ -39,7 +39,7 @@
       var partTime = ch.s.some(function (s) { return s.n; });
       return { msg: n + ' is off-air right now',
         note: partTime ? "It doesn't broadcast around the clock. Try again later."
-          : 'Its streams have stopped. Channels come and go; it may be back later.' };
+          : 'Its streams have stopped. ' + (ch.r ? 'Stations' : 'Channels') + ' come and go; it may be back later.' };
     }
     return { msg: n + " isn't responding right now",
       note: (ch.s.length > 1 ? 'We tried all ' + ch.s.length + ' sources.' : 'We tried its only source.') +

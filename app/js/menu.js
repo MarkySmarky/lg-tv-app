@@ -9,6 +9,7 @@
     ['favorites', 'Favorites'],
     ['countries', 'Countries'],
     ['categories', 'Categories'],
+    ['radio', 'Radio'],
     ['settings', 'Settings']
   ];
 

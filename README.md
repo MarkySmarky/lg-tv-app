@@ -39,7 +39,9 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 - **Make it yours:** Settings covers watching (preview sound, channel bar, CH+ direction), what the app opens
   on, Home's rows and background light, hiding channels that didn't play, watching history, and the clock,
   animations and button hints. Each line says what it does.
-- **Search** across all channels.
+- **Radio, in its own section:** stations by country and genre, your own stations first, and a *Now playing* screen that goes
+  dark after two minutes so that a still picture doesn't burn into the screen. Favorites hold channels and stations together.
+- **Search** across all channels, and the stations of one country: press **▶** to change between TV and radio.
 - **Always current, straight from the source:** the TV downloads the channel list from iptv-org's
   public API itself, in the background, about twice a day. This project hosts no channel list.
   The package also carries a copy made at install time, so the first launch is instant.

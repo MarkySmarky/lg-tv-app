@@ -107,3 +107,17 @@ export { expect };
 export async function press(page, ...keys) {
   for (const k of keys) await page.keyboard.press(k);
 }
+
+// ----- radio -----
+export const station = (name, o) => ({ stationuuid: name, name, url_resolved: `https://s/${name.replace(/\s/g, '')}-ok.m3u8`, homepage: '', favicon: '', tags: 'news', countrycode: 'IL', codec: 'MP3', bitrate: 128, hls: 0, lastcheckok: 1, ...o });
+
+// Radio Browser as the TV sees it. answer(url) → JSON, or null for a server that never answers. Returns what was asked.
+export async function radioBrowser(page, answer) {
+  const asked = [];
+  await page.route(/radio-browser\.info/, (r) => {
+    const url = r.request().url(), json = answer(url);
+    asked.push(url);
+    if (json) return r.fulfill({ json, headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  return asked;
+}

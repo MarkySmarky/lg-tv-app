@@ -20,7 +20,7 @@
   function syncMenu() {
     var t = top();
     if (menu && t) menu.setSection(t.section || null, !t.fullscreen);
-    if (t) document.getElementById('clock').className = t.fullscreen ? 'off' : t.section === 'home' ? 'big' : t.panel ? 'cards' : '';
+    if (t) document.getElementById('clock').className = t.fullscreen && !t.clock ? 'off' : t.section === 'home' || t.bigClock ? 'big' : t.panel ? 'cards' : '';
   }
 
   // Every few seconds: the clock on every screen, the light (Home and the loading screen), and Settings' motion and hints.
@@ -35,8 +35,10 @@
 
   // Menu choice: back to Home, then open that section on top of it.
   function goSection(name) {
+    var fromRadio = top().section === 'radio';
     while (stack.length > 1) pop();
-    if (name === 'search') ctx.openSearch();
+    if (name === 'search') push(new S.Search(ctx, fromRadio));
+    else if (name === 'radio') push(new S.Radio(ctx));
     else if (name === 'favorites') ctx.openList('favorites');
     else if (name === 'countries') ctx.openCountries();
     else if (name === 'categories') ctx.openCategories();
@@ -219,13 +221,23 @@
       },
       // onReturn(index): called when the player closes, so a guide list can keep the stream going.
       play: function (list, i, onReturn, title) {
-        // From Home rows / resume (no title): zap through the channel's own country, in its order.
-        if (!title) {
-          var ch = list[i];
-          list = ctx.catalog.listFor('country', ch.c, null, ch.id);
-          i = Math.max(0, list.indexOf(ch));
-        }
-        push(new S.Player(ctx, list, i, onReturn));
+        // From Home rows / resume (no title): zap through the channel's own country, in its order, or your stations.
+        // Favorites hold both kinds: CH+/CH- stay with the one that plays.
+        var ch = list[i], from = list, same = function (x) { return !x.r === !ch.r; };
+        if (!title) list = ch.r ? App.yourStations(ctx) : ctx.catalog.listFor('country', ch.c, null, ch.id);
+        else if (!list.every(same)) list = list.filter(same);
+        i = list.indexOf(ch);
+        if (i < 0) { list = [ch].concat(list); i = 0; }
+        push(new (ch.r ? S.NowPlaying : S.Player)(ctx, list, i, onReturn && function (end) { onReturn(from.indexOf(list[end])); }));
+      },
+      show: push,
+      // Another screen in this one's place, if it is still the one on top.
+      swap: function (old, screen) {
+        if (top() !== old) return;
+        stack.pop();
+        old.destroy();
+        root.removeChild(old.el);
+        push(screen);
       },
       openList: function (type, id, country, from) { push(new S.ChannelList(ctx, type, id, country, from)); },
       openCountries: function (onPick, category) { push(new S.Countries(ctx, onPick, category)); },

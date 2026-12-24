@@ -28,12 +28,15 @@ list shows at once and is refreshed for the next time. Favorite and recent stati
 play without any list. Stations have the shape of a TV channel with `r: 1`, so the lists, search and the player work with both.
 Nothing here runs when the app starts, so a radio problem never delays or changes TV.
 
+The Radio screens (`screens/radio.js`) reuse the TV ones: `stationsCtx()` is the app's `ctx` with a country's stations as its
+catalog, so lists, countries, genres and search need no second version. `NowPlaying` is the player with a page instead of a picture.
+
 ## 2. App layers
 
 ```mermaid
 flowchart TB
   subgraph screens["Screens (app/js/screens)"]
-    home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"] --- settings["settings + themes"]
+    home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"] --- radio["radio + now playing"] --- settings["settings + themes"]
   end
   subgraph core["Shared core (app/js), identical on every TV, ES2017"]
     nav["nav + keys"] --- store["store"] --- catalog["catalog"] --- tuner["tuner + probe"] --- ui["ui + menu"]

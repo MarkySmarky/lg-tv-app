@@ -1,18 +1,6 @@
 // The radio station list in a real browser: IndexedDB, the network and the app's start. Its rules are in test/radio.test.mjs.
-import { test, expect } from './fixtures.mjs';
+import { test, expect, station, radioBrowser } from './fixtures.mjs';
 
-const station = (name, o) => ({ stationuuid: name, name, url_resolved: `https://s/${name}-ok.m3u8`, homepage: '', favicon: '', tags: 'news', countrycode: 'IL', codec: 'MP3', bitrate: 128, hls: 0, lastcheckok: 1, ...o });
-
-// Radio Browser as the TV sees it. answer(url) → JSON, or null for a server that never answers.
-async function radioBrowser(page, answer) {
-  const asked = [];
-  await page.route(/radio-browser\.info/, (r) => {
-    const url = r.request().url(), json = answer(url);
-    asked.push(url);
-    if (json) return r.fulfill({ json, headers: { 'Access-Control-Allow-Origin': '*' } });
-  });
-  return asked;
-}
 const working = (url) => (url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : [station('kol'), station('gal')]);
 const load = (page, code) => page.evaluate((c) => App.ctx.radio.load(c).then((cat) => cat.listFor('country', c).map((ch) => ch.n)), code);
 

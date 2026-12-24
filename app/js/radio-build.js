@@ -10,9 +10,9 @@
     ['pop', 'Pop and hits', /\b(pop|hits?|top 40|charts|adult contemporary)\b/],
     ['oldies', 'Oldies', /\b(oldies|disco|classic hits|(19)?[5-9]0s)\b/],
     ['rock', 'Rock', /\b(rock|metal|indie|alternative|punk)\b/],
-    ['dance', 'Dance and electronic', /\b(dance|house|techno|trance|electronic|edm|club)\b/],
+    ['dance', 'Dance', /\b(dance|house|techno|trance|electronic|edm|club)\b/],
     ['classical', 'Classical', /\b(classical|klassik|opera)\b/],
-    ['jazz', 'Jazz, soul and chill', /\b(jazz|blues|soul|funk|lounge|chillout|ambient)\b/],
+    ['jazz', 'Jazz and soul', /\b(jazz|blues|soul|funk|lounge|chillout|ambient)\b/],
     ['religious', 'Religious', /\b(christian|catholic|gospel|religious|islam|quran|jewish|bible)\b/],
     ['sports', 'Sports', /\b(sports?|football)\b/]
   ];
