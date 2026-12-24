@@ -99,6 +99,7 @@
   };
 
   Stage.prototype.onFocus = function (item) {
+    this.ctx.bar.drop();
     if (item.ch && this.items.indexOf(item.ch) !== this.grid.index) {
       this.grid.index = this.items.indexOf(item.ch);
       this.focusChanged();
@@ -110,8 +111,16 @@
     var ch = this.rows.current().ch;
     if (this.hintsFor === (ch || 1)) return;   // drawn again only when it changes
     this.hintsFor = ch || 1;
-    UI.hints(ch ? [['OK', 'Full screen'], ['down', 'More'], ['', this.ctx.store.isFav(ch.id) ? 'Remove favorite' : 'Favorite', 'yellow'], ['Back', 'Exit']]
+    UI.hints(ch ? [['OK', 'Full screen'], ['down', 'More']].concat(this.ctx.bar.shown() ? [['up', 'Radio']] : [], [['', this.ctx.store.isFav(ch.id) ? 'Remove favorite' : 'Favorite', 'yellow'], ['Back', 'Exit']])
       : [['OK', 'Open'], ['up', 'Channels'], ['Back', 'Exit']]);
+  };
+
+  // The radio's player takes the foot of the left column. Once the radio stops, the picture comes back.
+  Stage.prototype.onRadio = function () {
+    var bar = this.ctx.bar;
+    this.el.classList.toggle('with-radio', bar.shown());
+    if (this.rows && !this.held() && this.wasOn && !bar.on) this.focusChanged();
+    this.wasOn = bar.on;
   };
 
   // GuidePanel's: the name, the country, what is on now and what comes next.
@@ -164,7 +173,7 @@
       this.hints();
       return true;
     }
-    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') { this.rows.move(a); return true; }  // no side menu here: the links are it
+    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') { return this.rows.move(a) || a !== 'up'; }  // no side menu here: the links are it. Up from the channels: the radio
     return false;
   };
 

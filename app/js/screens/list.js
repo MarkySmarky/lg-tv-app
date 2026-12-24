@@ -79,6 +79,7 @@
     if (!ch) return;
     if (this.previewing && this.previewing !== ch.id) this.hushPreview();
     this.showInfo(ch);
+    if (this.held()) return;
     if (this.previewing === ch.id) return;
     this.showState({ type: 'idle', channel: ch });
     var self = this, i = this.grid.index, items = this.items;
@@ -129,9 +130,21 @@
     });
   };
 
+  // ctx.bar may hold the preview back (the radio plays on, or was stopped): then the box says so.
+  GuidePanel.prototype.held = function () {
+    var ch = this.current(), st = ch && this.ctx.bar.holds(ch, this.ctx.stations);
+    if (st) {
+      clearTimeout(this.timer);
+      clearTimeout(this.warmTimer);
+      if (this.ctx.bar.on) this.previewing = null;    // the tuner is the radio's now: nothing here to stop or hush
+      this.showState(st);
+    }
+    return !!st;
+  };
+
   GuidePanel.prototype.startPreview = function () {
     var ch = this.current(), self = this, tuner = this.ctx.tuner, preview = this.ctx.store.choice('preview');
-    if (!ch) return;
+    if (!ch || this.held()) return;
     if (ch.r && (preview === 'silent' || this.silent)) preview = 'off';   // silent radio is no preview
     clearTimeout(this.timer);
     if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
@@ -183,7 +196,10 @@
     p.innerHTML = '';
     var mid = UI.el('div', 'mid');
     // Idle shows the tuning card already, so the logo doesn't jump from full-box to card.
-    if (st.type === 'idle') mid.appendChild(UI.plate(ch, 'mini lit', true));
+    if (st.type === 'idle') {
+      mid.appendChild(UI.plate(ch, 'mini lit', true));
+      if (st.note) mid.appendChild(UI.el('div', 'note', st.note));
+    }
     if (st.type === 'tuning') {
       mid.appendChild(UI.plate(ch, 'mini lit', true));
       mid.appendChild(UI.el('div', 'note', st.source > 1 ? 'Trying source ' + st.source + ' of ' + st.total : 'Connecting…'));
@@ -211,7 +227,7 @@
       this.note = mid.appendChild(UI.el('div', 'note'));
       mid.appendChild(UI.loadbar());
     }
-    this.note.textContent = st.type === 'tuning' ? 'Connecting…' : st.type === 'buffering' ? st.note : '';
+    this.note.textContent = st.type === 'tuning' ? 'Connecting…' : st.note || '';
   };
 
   GuidePanel.prototype.destroy = function () { this.stopPreview(); };
@@ -330,6 +346,8 @@
     UI.hints([['OK', this.ctx.stations ? 'Now playing' : 'Full screen'], ['left', 'Menu']].concat(this.narrow ? [['right', this.narrowName]] : [],
       [['CH+/CH−', 'Page'], ['', 'Favorite', 'yellow'], ['Back', 'Back']]));
   };
+
+  ChannelList.prototype.onRadio = function () { this.panel.held(); };
 
   ChannelList.prototype.onHide = function () { clearTimeout(this.panel.timer); };
 

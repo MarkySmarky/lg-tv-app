@@ -41,6 +41,8 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
   animations and button hints. Each line says what it does.
 - **Radio, in its own section:** stations by country and genre, your own stations first, and a *Now playing* screen that goes
   dark after two minutes so that a still picture doesn't burn into the screen. Favorites hold channels and stations together.
+- **Radio while you browse:** press Back and the station plays on. Its player sits at the top of Home and the Radio page: **▲** reaches
+  it, OK stops or plays, and CH+ and CH− change station. Opening a TV channel in full screen stops the radio until you start it again.
 - **Search** across all channels, and the stations of one country: press **▶** to change between TV and radio.
 - **Always current, straight from the source:** the TV downloads the channel list from iptv-org's
   public API itself, in the background, about twice a day. This project hosts no channel list.

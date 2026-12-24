@@ -25,6 +25,10 @@
     up: 'M5 15l7-7 7 7',
     down: 'M5 9l7 7 7-7',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    play: 'M7 4l13 8-13 8z',
+    stop: 'M7 7h10v10H7z',
+    prev: 'M19 5L9 12l10 7zM5 5v14',
+    next: 'M5 5l10 7-10 7zM19 5v14',
     updown: 'M6 9l6-6 6 6M6 15l6 6 6-6',
     leftright: 'M9 6l-6 6 6 6M15 6l6 6-6 6',
     // Radio genres (news, religious and sports are below).
@@ -285,6 +289,11 @@
     this.inner.style.transform = 'translateY(' + -y + 'px)';
     this.onFocusChange(this.current());
   };
+
+  // The focus is elsewhere on the screen; focus(pos) brings it back.
+  Rows.prototype.blur = function () { if (this.pos) this.tracks[this.pos.r].children[this.pos.c].classList.remove('focused'); };
+
+  Rows.prototype.unblur = function () { if (this.pos) this.tracks[this.pos.r].children[this.pos.c].classList.add('focused'); };
 
   Rows.prototype.current = function () { return this.pos ? this.rows[this.pos.r].items[this.pos.c] : null; };
 
