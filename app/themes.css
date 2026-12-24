@@ -17,9 +17,9 @@
 
 /* Sunset: charcoal fading to near black, like a screen that is off, and the icon's sunset line.
    Daylight borrows it for the player and the preview: a picture wants the dark around it. */
-:root, .theme-sunset, .theme-daylight .player, .theme-daylight .pstate, .theme-daylight #clock.off ~ #hints {
+:root, .theme-sunset, .theme-daylight .player:not(.radio), .theme-daylight .pstate:not(.radio), .theme-daylight .resting, .theme-daylight #clock.off ~ #hints {
   --base: #0c0d0f; --night: linear-gradient(155deg, #1b1c1f 0%, #111214 45%, #08090a 100%); --corner: #111214;
-  --ink: 255, 255, 255; --text: #ffffff; --clock: #f3efea; --soft: rgba(255, 255, 255, 0.75); --dim: rgba(255, 255, 255, 0.55);
+  --ink: 255, 255, 255; --text: #ffffff; --clock: #f3efea; --soft: rgba(255, 255, 255, 0.96); --dim: rgba(255, 255, 255, 0.55);
   --t1: #e5e5e5; --t2: #d1d1d1; --t3: #bfbfbf; --t4: #b5b5b5; --t5: #afafaf; --t6: #9b9b9b; --t7: #8a8a8a; --t8: #7b7b7b; --t9: #686868;
   --pane: rgba(255, 255, 255, 0.07); --card: #222429; --lift: linear-gradient(160deg, #26272a, #151618);
   --button: #1f2023; --track: #33353a; --strip: rgba(6, 6, 7, 0.55); --shadow: 0, 0, 0;
@@ -124,7 +124,7 @@
   --brand: #ffffff; --menu-bg: #0e0e0e; --menu-focus: #ffffff; --menu-line: rgba(255, 255, 255, 0.16);
 }
 .theme-black, .theme-black body { --light: 110, 110, 110; --deep: 0, 0, 0; }
-.theme-black .home::before, .theme-black #splash::before { display: none; }
+.theme-black .home::before, .theme-black .radio .state::before, .theme-black #splash::before { display: none; }
 
 /* Daylight: paper and terracotta, for a bright room. The focus is dark, as everything else is light. */
 .theme-daylight {

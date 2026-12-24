@@ -65,6 +65,15 @@ test('the same name on the same website is one station; the same name elsewhere 
   assert.equal(r.catalog.channels[0].s.length, 2);
 });
 
+// As in Israel's list, 2026-12-24: one station three times near the top, and its sister stations.
+test('a station on one network\'s many servers is one station; its sister stations are not', () => {
+  const r = build([['Gal', 'https://api.bynetcdn.com/Redirector/kol/gal/ICE-LIVE'], ['Kol', 'http://a1.bynetcdn.com/kol_mp3'],
+    ['The Gal', 'https://a1.bynetcdn.com/gal_mp3?from=x'], ['Gal 90.1 FM', 'https://b2.bynetcdn.com/gal_mp3'],
+    ['Gal - Rock', 'https://a1.bynetcdn.com/gal_rock_mp3'], ['Gal - Weekend', 'https://a1.bynetcdn.com/gal_weekend_mp3']]
+    .map(([name, url_resolved], i) => raw({ name, url_resolved, homepage: 'https://kol.test/' + i })));
+  assert.deepEqual(r.catalog.channels.map((c) => [c.n, c.s.length]), [['Gal', 3], ['Kol', 1], ['Gal - Rock', 1], ['Gal - Weekend', 1]]);
+});
+
 test('an address that tells stations apart only by its query is not merged', () => {
   const r = build(['http://h.test/listen?id=1', 'http://h.test/listen?id=2', 'http://h.test:8000/;?sid=1', 'http://h.test:8000/;?sid=2', 'http://h.test/p.php?s=a', 'http://h.test/p.php?s=b']
     .map((u) => raw({ url_resolved: u })));
@@ -83,7 +92,7 @@ test('genres come from free tags; whole words only', () => {
 });
 
 test('a genre has a name without any list loaded', () => {
-  assert.equal(App.radioGenres.jazz, 'Jazz, soul and chill');
+  assert.equal(App.radioGenres.jazz, 'Jazz and soul');
   assert.equal(Object.keys(App.radioGenres).length, 9);
 });
 

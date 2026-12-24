@@ -20,7 +20,7 @@ const LIMITS = {
   'layouts per key press': 2.7,
   'page elements on Home': 180,
   'page elements in a long list': 755,
-  'JS and CSS (KB)': 260,       // raised once from 230 for radio: its station list, its screens and the player's audio mode
+  'JS and CSS (KB)': 320,       // raised from 230 for radio: its station list, screens, dial, Home player and the player's audio mode
 };
 
 function check(name, value, where = '') {

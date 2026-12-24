@@ -279,12 +279,13 @@
     this.stillMs = 0;
   };
 
-  Tuner.prototype.onPlaying = function () {
+  Tuner.prototype.onPlaying = function (moved) {
     if (!this.active()) return;
     // Once Buffering… is showing, the TV says 'playing' after our nudges even while the picture
     // stays frozen: only a moving picture ends that stall (watch / onProgress -> recovered).
     // A brief stall with no badge yet just ends here; if still frozen, the watchdog sees it.
     if (this.stall && this.state.type !== 'playing') return;
+    if (this.channel.r && this.state.type !== 'playing' && !moved) { this.awaitSound(); return; }
     if (this.state.type !== 'playing') this.log('playing', this.video.videoHeight ? this.video.videoHeight + 'p' : '');
     if (this.opts.memory && this.state.type !== 'playing') this.opts.memory.setGoodUrl(this.channel.id, this.curSrc);
     this.clearTimers();
@@ -292,6 +293,19 @@
     this.reconnected = false;
     this.startWatch();
     this.emit({ type: 'playing', channel: this.channel, height: this.video.videoHeight || 0 });
+  };
+
+  // A station has no picture to show that it plays, and an LG says 'playing' up to 7.5 s before there is
+  // sound: it plays once its clock moves. Until then the start limit goes on.
+  Tuner.prototype.awaitSound = function () {
+    if (this.pollTimer) return;                      // waiting already
+    var self = this, my = this.attempt, from = this.video.currentTime;
+    var poll = function () {
+      if (my !== self.attempt) return;
+      if (self.video.currentTime > from + 0.05) self.onPlaying(true);
+      else self.pollTimer = self.timers.set(poll, self.opt('pollMs'));
+    };
+    this.pollTimer = this.timers.set(poll, this.opt('pollMs'));
   };
 
   // timeupdate: quick recovery and window check between watchdog polls.

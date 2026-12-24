@@ -12,6 +12,7 @@
   // Every icon, drawn as SVG lines (24×24): TV fonts lack many symbols and emoji and show squares.
   var SVG = 'http://www.w3.org/2000/svg';
   var ICONS = {
+    radio: 'M3 9h18v11H3zM6.5 9L17 4M8.5 12a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM14.5 12.5H18M14.5 16H18',
     home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
     search: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM15.5 15.5L21 21',
     favorites: 'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9z',
@@ -24,8 +25,18 @@
     up: 'M5 15l7-7 7 7',
     down: 'M5 9l7 7 7-7',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    play: 'M7 4l13 8-13 8z',
+    stop: 'M7 7h10v10H7z',
+    prev: 'M19 5L9 12l10 7zM5 5v14',
+    next: 'M5 5l10 7-10 7zM19 5v14',
     updown: 'M6 9l6-6 6 6M6 15l6 6 6-6',
     leftright: 'M9 6l-6 6 6 6M15 6l6 6-6 6',
+    // Radio genres (news, religious and sports are below).
+    pop: 'M12 3a3.5 3.5 0 0 0-3.5 3.5v5a3.5 3.5 0 0 0 7 0v-5A3.5 3.5 0 0 0 12 3zM5 11a7 7 0 0 0 14 0M12 18v3',
+    rock: 'M13 2L5 14h6l-1 8 8-12h-6z',
+    dance: 'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4',
+    classical: 'M3 5h18v14H3zM9 13v6M15 13v6M7.5 5v8h3V5M13.5 5v8h3V5',
+    jazz: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM6.5 12A5.5 5.5 0 0 1 12 6.5',
     // Channel categories, by iptv-org id.
     animation: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 12v.5M9.5 7.8v.5M14.5 7.8v.5',
     auto: 'M3 16v-4l2-1 2-5h10l2 5 2 1v4zM5 11h14M6 16v3M18 16v3M7 13.5h1M16 13.5h1',
@@ -57,6 +68,7 @@
     travel: 'M12 2c1.2 0 2 1.5 2 3v4l8 5v2l-8-2.5V18l2.5 2v1.5L12 20.5l-4.5 1V20l2.5-2v-4.5L2 16v-2l8-5V5c0-1.5.8-3 2-3z',
     weather: 'M7 20a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.3 3.3 0 0 1 17.5 20zM12.5 6.3a4 4 0 0 1 7 4M15.8 2v1M21.2 4.8l-.8.8M23 10h-1'
   };
+  ICONS.oldies = ICONS.classic;
   function icon(name) {
     var svg = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -97,7 +109,7 @@
   // Logo on a light plate (white logos get a thin dark outline); initials until the logo loads.
   // named: no logo shows the whole name as type (imgur refuses TV browsers, so this is common).
   function plate(ch, cls, named) {
-    var p = el('div', 'plate' + (cls ? ' ' + cls : ''));
+    var p = el('div', 'plate' + (cls ? ' ' + cls : '') + (ch.r ? ' sq' : ''));   // sq: station logos are square
     p.appendChild(el('div', 'initials', named ? ch.n : initials(ch.n)));
     if (ch.l) {
       var img = new Image();
@@ -114,8 +126,28 @@
     return p;
   }
 
+  // A station's logo, or a drawn radio when it has none (names are long) or one too small to look at (min: px).
+  function stationPlate(ch, cls, min) {
+    var p = plate(ch, cls), img = p.querySelector('.logo'), none = p.querySelector('.initials');
+    none.textContent = '';
+    none.appendChild(icon('radio'));
+    if (img && min) img.addEventListener('load', function () {
+      if (img.naturalWidth < min) { p.classList.remove('has-logo'); if (img.parentNode) p.removeChild(img); }
+    });
+    return p;
+  }
+  // Where TV has a picture, radio has this: the station's logo with rings around it, which ripple while it connects.
+  function disc(ch, cls) {
+    var d = el('div', 'disc ' + cls);
+    d.appendChild(el('i', 'ring'));
+    d.appendChild(el('i', 'ring r2'));
+    d.appendChild(stationPlate(ch, 'lit', 96));
+    return d;
+  }
+
   // "flag · country name" line, for lists that mix countries.
-  function where(country) {
+  // radio: marks a station among TV channels.
+  function where(country, radio) {
     var w = el('div', 'where');
     var f = new Image();
     f.className = 'mini-flag';
@@ -123,6 +155,7 @@
     f.src = flagUrl(country.code);
     w.appendChild(f);
     w.appendChild(el('span', null, country.name));
+    if (radio) w.appendChild(icon('radio'));
     return w;
   }
 
@@ -138,7 +171,7 @@
     var art = plate(ch, 'art', opts && opts.card);
     t.appendChild(art);
     t.appendChild(el('div', 'name', ch.n));
-    if (opts && opts.showCountry && opts.country) t.appendChild(where(opts.country));
+    if (opts && opts.showCountry && opts.country) t.appendChild(where(opts.country, opts.mark && ch.r));
     if (store.isFav(ch.id)) t.appendChild(favBadge('favorites'));
     if (store.isFailed(ch.id)) {
       t.classList.add('failed');
@@ -170,19 +203,19 @@
     return t;
   }
 
-  function countryTile(country, store) {
+  function countryTile(country, store, radio) {
     var t = el('div', 'tile country');
     t.appendChild(flagArt(country));
     t.appendChild(el('div', 'name', country.name));
-    t.appendChild(el('div', 'sub', App.Format.channels(country.count)));
+    t.appendChild(el('div', 'sub', App.Format.channels(country.count, radio)));
     if (store.isPinned('country', country.code)) t.appendChild(favBadge('pin'));
     return t;
   }
 
-  function categoryTile(cat, store) {
+  function categoryTile(cat, store, radio) {
     var t = el('div', 'tile category');
     t.appendChild(label(el('div', 'name big'), cat.id, cat.name));
-    t.appendChild(el('div', 'sub', App.Format.channels(cat.count)));
+    t.appendChild(el('div', 'sub', App.Format.channels(cat.count, radio)));
     if (store.isPinned('category', cat.id)) t.appendChild(favBadge('pin'));
     return t;
   }
@@ -256,6 +289,11 @@
     this.inner.style.transform = 'translateY(' + -y + 'px)';
     this.onFocusChange(this.current());
   };
+
+  // The focus is elsewhere on the screen; focus(pos) brings it back.
+  Rows.prototype.blur = function () { if (this.pos) this.tracks[this.pos.r].children[this.pos.c].classList.remove('focused'); };
+
+  Rows.prototype.unblur = function () { if (this.pos) this.tracks[this.pos.r].children[this.pos.c].classList.add('focused'); };
 
   Rows.prototype.current = function () { return this.pos ? this.rows[this.pos.r].items[this.pos.c] : null; };
 
@@ -396,6 +434,6 @@
   App.UI = {
     el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
     flagArt: flagArt, iconArt: iconArt, roundTile: roundTile,
-    actionTile: actionTile, plate: plate, where: where, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
+    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, where: where, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
   };
 })(window.App = window.App || {});

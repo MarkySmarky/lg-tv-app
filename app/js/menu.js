@@ -9,6 +9,7 @@
     ['favorites', 'Favorites'],
     ['countries', 'Countries'],
     ['categories', 'Categories'],
+    ['radio', 'Radio'],
     ['settings', 'Settings']
   ];
 
@@ -44,6 +45,26 @@
     el.addEventListener('mouseleave', function () { if (self.isOpen) self.close(); });
   }
 
+  // The station of ctx.bar, under the sections. null: none. Its logo is loaded once.
+  SideMenu.prototype.setRadio = function (ch, on) {
+    var mi = this.items[ITEMS.length], self = this;
+    if (!ch) return;
+    if (!mi) {
+      mi = this.el.appendChild(UI.el('div', 'mi'));
+      mi.addEventListener('mouseenter', function () { if (!self.isOpen) self.open(self.section); self.focus(ITEMS.length); });
+      mi.addEventListener('click', function () { self.select(ITEMS.length); });
+      this.items.push(mi);
+    }
+    if (this.radio !== ch.id) {
+      this.radio = ch.id;
+      mi.innerHTML = '';
+      mi.appendChild(UI.stationPlate(ch, 'mlogo'));
+      mi.appendChild(UI.el('span', 'label', 'Now playing'));
+    }
+    mi.classList.toggle('onair', on);
+    mi.lastChild.textContent = on ? 'Now playing' : 'Last station';
+  };
+
   SideMenu.prototype.keyIndex = function (key) {
     for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i][0] === key) return i;
     return 0;
@@ -54,7 +75,7 @@
     this.section = section;
     this.el.style.display = visible === false ? 'none' : '';
     for (var i = 0; i < this.items.length; i++) {
-      this.items[i].classList.toggle('current', ITEMS[i][0] === section);
+      this.items[i].classList.toggle('current', !!ITEMS[i] && ITEMS[i][0] === section);
     }
   };
 
@@ -78,7 +99,7 @@
 
   SideMenu.prototype.select = function (i) {
     this.close();
-    this.onSelect(ITEMS[i][0]);
+    this.onSelect(ITEMS[i] ? ITEMS[i][0] : 'station');
   };
 
   SideMenu.prototype.onAction = function (a) {

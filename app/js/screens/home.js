@@ -31,7 +31,7 @@
 
   // Full screen from Home, zapping through the channel's own country.
   Home.prototype.play = function (list, i) {
-    this.follow = true;
+    this.follow = !list[i].r;   // stations are not in Recent
     this.ctx.play(list, i);
   };
 
@@ -42,7 +42,7 @@
       return {
         id: ch.id, ch: ch, yellow: ctx.store.isFav(ch.id) ? 'Remove favorite' : 'Favorite',
         make: function () {
-          return UI.channelTile(ch, ctx.store, { showCountry: showCountry, country: ctx.catalog.countryByCode[ch.c], card: true });
+          return UI.channelTile(ch, ctx.store, { showCountry: showCountry, country: ctx.catalog.countryByCode[ch.c], card: true, mark: true });
         },
         ok: function () { self.play(list, i); },
         fav: function () { ctx.toggleFav(ch); }
@@ -85,6 +85,11 @@
       id: 'categories',
       make: function () { return UI.roundTile('All categories', UI.iconArt('categories')); },
       ok: function () { ctx.openCategories(); },
+      fav: nothing
+    }, {
+      id: 'radio',
+      make: function () { return UI.roundTile('Radio', UI.iconArt('radio')); },
+      ok: function () { ctx.goSection('radio'); },
       fav: nothing
     });
     return { key: 'browse', title: 'Browse', cls: 'browse', items: items };
@@ -142,6 +147,7 @@
   Home.prototype.onFocus = function (item) {
     var ctx = this.ctx;
     clearTimeout(this.warmTimer);
+    ctx.bar.drop();
     if (item.ch) this.warmTimer = setTimeout(function () { ctx.warm([item.ch]); }, WARM_DELAY);
     if (this.hintsFor !== this.hintKey()) this.showHints();
   };
@@ -244,7 +250,7 @@
     if (a === 'blue') { if (!this.row().fixed) { this.editing = true; this.showEditing(); } return true; }
     if (a === 'ok') { this.rows.current().ok(); return true; }
     if (a === 'fav') { this.rows.current().fav(); this.onShow(); return true; }
-    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') return this.rows.move(a) || a !== 'left';
+    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') return this.rows.move(a) || (a !== 'left' && a !== 'up');
     return false;
   };
 

@@ -1,0 +1,323 @@
+// The Radio section, with the keyboard as the remote. Its station list is in radio.spec.mjs, how it looks in design.spec.mjs.
+import { test, expect, press, station, radioBrowser } from './fixtures.mjs';
+
+const IL = ['Alef', 'Bet', 'Gimel', 'Dalet', 'He', 'Vav', 'Zayin', 'Het', 'Tet', 'Yod'].map((n, i) => station(n, { tags: i < 2 ? 'jazz' : 'news' }));
+const FR = [station('Paris', { tags: 'rock' }), station('Lyon', { tags: 'rock' })];
+const answer = (url) => url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }]
+  : url.includes('/countries?') ? [['IL', 'Israel', 10], ['FR', 'France', 2], ['GB', 'The United Kingdom', 1]].map(([iso, name, n]) => ({ iso_3166_1: iso, name, stationcount: n }))
+  : url.includes('countrycode=IL') ? IL : url.includes('countrycode=FR') ? FR : [];
+
+const title = (page) => page.locator('.screen:visible h1');
+const focused = (page) => page.locator('.screen:visible .focused');
+const row = (page, name) => page.locator('.screen:visible .row', { has: page.locator('h2', { hasText: name }) });
+const names = (page, name) => row(page, name).locator('.tile .name');
+const now = (page) => page.locator('.player.radio .msg span');
+const played = (page) => page.evaluate(() => window.__played.slice());
+const right = (n) => Array(n).fill('ArrowRight');
+const hearing = async (page, name) => {
+  await expect(page.locator('.player.radio .state')).toHaveClass(/playing/);
+  await expect(now(page)).toHaveText(name);
+};
+
+let answers;
+async function open(page, saved) {
+  answers = answer;
+  await page.addInitScript((d) => { if (d && !localStorage.getItem('livetv.v1')) localStorage.setItem('livetv.v1', JSON.stringify(d)); },
+    { settings: { autoPinned: 'IL' }, pins: [{ type: 'country', id: 'IL' }], ...saved });
+  const asked = await radioBrowser(page, (url) => answers(url));
+  await page.goto('/');
+  await expect(page.locator('.home .focused')).toHaveCount(1);
+  return asked;
+}
+const toRadio = async (page) => {
+  await page.evaluate(() => App.ctx.goSection('radio'));
+  await expect(title(page)).toHaveText('Radio');
+};
+const toStations = async (page) => {
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await press(page, ...right(8), 'Enter');
+  await expect(title(page)).toHaveText('Israel');
+};
+
+test('the menu and Home both open Radio, which shows the country\'s stations', async ({ page }) => {
+  await open(page);
+  await press(page, 'ArrowDown', ...right(3));
+  await expect(focused(page)).toHaveText('Radio');
+  await press(page, 'Enter');
+  await expect(names(page, 'Israel')).toHaveText(['Alef', 'Bet', 'Gimel', 'Dalet', 'He', 'Vav', 'Zayin', 'Het', 'See all']);
+  await expect(names(page, 'Countries')).toHaveText(['Israel', 'All countries']);
+  await expect(page.locator('.screen:visible .hero-date')).toHaveText('10 stations in Israel');
+  await press(page, 'ArrowLeft');
+  await expect(page.locator('#menu .mi.focused')).toContainText('Radio');
+});
+
+test('while the stations load, and when they don\'t come, the rest of the page works; OK tries again', async ({ page }) => {
+  await open(page);
+  answers = () => null;
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Getting the stations…');
+  await press(page, 'ArrowDown');
+  await expect(focused(page)).toContainText('Israel');
+  await page.unroute(/radio-browser\.info/);
+  await page.route(/radio-browser\.info/, (r) => r.abort());
+  await page.reload();
+  await expect(page.locator('.home .focused')).toHaveCount(1);
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Try again');
+  await page.unroute(/radio-browser\.info/);
+  await radioBrowser(page, answer);
+  await press(page, 'Enter');
+  await expect(focused(page)).toContainText('Alef');
+});
+
+test('played and favorite stations come first, the focus stays, and Recent on Home stays TV only', async ({ page }) => {
+  await open(page, { recent: ['i24.il'] });
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await press(page, 'ArrowRight', 'y');
+  await expect(names(page, 'Your stations')).toHaveText(['Bet']);
+  await expect(row(page, 'Israel').locator('.focused')).toContainText('Bet');
+  await press(page, 'ArrowRight', 'Enter');
+  await hearing(page, 'Gimel');
+  await press(page, 'Escape');
+  await expect(names(page, 'Your stations')).toHaveText(['Bet', 'Gimel']);
+  await expect(row(page, 'Israel').locator('.focused')).toContainText('Gimel');
+  await press(page, 'Escape');
+  await expect(names(page, 'Recent')).toHaveText(['i24 News']);
+  await expect(names(page, 'Favorites')).toHaveText(['Bet']);
+});
+
+test('a country and a genre: the list, its preview and Now playing', async ({ page }) => {
+  await open(page);
+  await toStations(page);
+  await expect(page.locator('.screen:visible .count')).toHaveText('10 stations');
+  await expect(page.locator('.pstate.radio')).toHaveClass(/playing/);
+  await expect(page.locator('.pstate .ring')).toHaveCount(2);
+  await press(page, 'ArrowRight');
+  await expect(title(page)).toHaveText('Genres · Israel');
+  await expect(page.locator('.screen:visible .tile .name')).toHaveText([/News and talk$/, /Jazz and soul$/]);
+  await press(page, 'ArrowRight', 'Enter');
+  await expect(title(page)).toHaveText('Jazz and soul · Israel');
+  await press(page, 'ArrowDown', 'Enter');
+  await hearing(page, 'Bet');
+  await expect(page.locator('.player.radio .sub')).toHaveText(/Israel.*Jazz and soul/);
+  await press(page, 'Escape');
+  await expect(focused(page)).toContainText('Bet');
+});
+
+test('another country: from All countries, and then it is on the page', async ({ page }) => {
+  await open(page);
+  await toRadio(page);
+  await press(page, 'ArrowDown', 'ArrowRight', 'Enter');
+  await expect(title(page)).toHaveText('Radio by country');
+  await expect(page.locator('.screen:visible .tile .name', { hasText: 'United Kingdom' })).toHaveCount(1);
+  await press(page, 'ArrowDown', 'Enter');
+  await expect(title(page)).toHaveText('France');
+  await expect(page.locator('.screen:visible .grow')).toHaveCount(2);
+  await press(page, 'Escape', 'Escape');
+  await expect(names(page, 'Countries')).toHaveText(['Israel', 'France', 'All countries']);
+});
+
+test('a country without stations says so', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => App.ctx.show(new App.Screens.Stations(App.ctx, App.ctx.catalog.countryByCode.DE)));
+  await expect(page.locator('.waiting')).toContainText('No stations here.');
+  await press(page, 'Escape');
+  await expect(page.locator('.home .focused')).toHaveCount(1);
+});
+
+test('with a silent or no preview, a station plays only on OK', async ({ page }) => {
+  await open(page, { settings: { autoPinned: 'IL', preview: 'silent' } });
+  await toStations(page);
+  await press(page, 'ArrowDown');
+  await page.waitForTimeout(600);
+  expect(await played(page)).toEqual([]);
+  await press(page, 'Enter');
+  await hearing(page, 'Bet');
+  expect(await page.evaluate(() => document.getElementById('video').muted)).toBe(false);
+});
+
+test('Now playing: the arrows open the station bar, CH+ and Blue change station, digits do nothing', async ({ page }) => {
+  await open(page);
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+  await press(page, '5');
+  await page.waitForTimeout(300);
+  await expect(page.locator('#toast.show')).toHaveCount(0);
+  await press(page, 'ArrowUp', 'ArrowRight', 'ArrowRight', 'Enter');
+  await hearing(page, 'Gimel');
+  await press(page, 'PageUp');
+  await hearing(page, 'Dalet');
+  await press(page, 'b');
+  await hearing(page, 'Gimel');
+});
+
+test('CH+ and CH- stay in one kind: from a list with both, TV goes to TV and radio to radio', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => App.ctx.radio.load('IL').then((cat) => {
+    const s = App.ctx.store, all = cat.data.channels, tv = App.ctx.catalog.data.channels;
+    [all[0], tv[0], all[1], tv[3]].forEach((ch) => s.toggleFav(ch));
+  }));
+  const order = await page.evaluate(() => App.ctx.catalog.listFor('favorites').map((c) => c.n));
+  const start = async (name) => {
+    await page.evaluate(() => App.ctx.goSection('favorites'));
+    await expect(focused(page)).toHaveCount(1);
+    await press(page, ...Array(order.indexOf(name)).fill('ArrowDown'), 'Enter');
+  };
+  await start('Alef');
+  await hearing(page, 'Alef');
+  await press(page, 'PageUp');
+  await hearing(page, 'Bet');
+  await press(page, 'Escape');
+  await press(page, 'Escape');
+  await expect(focused(page)).toContainText('Bet');              // the list follows, by its own numbering
+  await start('Kan 11');
+  await expect(page.locator('.player:not(.radio) .state')).toHaveClass(/playing/);
+  await press(page, 'PageUp', 'PageUp');
+  await page.waitForTimeout(1200);
+  await expect(page.locator('.player.radio')).toHaveCount(0);
+  expect((await played(page)).slice(-1)[0]).toMatch(/kan|f24/);
+});
+
+test('a station that is off-air offers the next one, another try and Back', async ({ page }) => {
+  await open(page);
+  answers = (url) => url.includes('countrycode=IL') ? [station('Gone', { url_resolved: 'https://s/gone-dead.mp3' }), IL[0]] : answer(url);
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Gone');
+  await press(page, 'Enter');
+  await expect(page.locator('.player.radio .obtn')).toHaveText(['Next station: Alef', 'Try again', 'Back'], { timeout: 10000 });
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+});
+
+test('the screen rests when nobody touches the remote; the first button only wakes it', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { App.config.restAfter = 300; });
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await press(page, 'Enter');
+  await expect(page.locator('.rest .rname')).toHaveText('Alef');
+  await expect(page.locator('#clock')).toBeHidden();
+  const before = await played(page);
+  await page.evaluate(() => { App.config.restAfter = 60000; });
+  await press(page, 'PageUp');
+  await expect(page.locator('.rest')).toHaveCount(0);
+  await expect(page.locator('#clock')).toBeVisible();
+  await hearing(page, 'Alef');
+  expect(await played(page)).toEqual(before);
+});
+
+test('the resting screen moves every minute', async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await press(page, 'Enter');
+  await expect(now(page)).toHaveText('Alef');
+  await page.clock.runFor(125000);
+  const at = () => page.locator('.rest').evaluate((e) => e.style.left + ' ' + e.style.top);
+  const was = await at();
+  await page.clock.runFor(65000);
+  expect(await at()).not.toBe(was);
+});
+
+test('Daylight: Now playing is light, as there is no picture; the resting screen is dark', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { App.Theme.apply('daylight'); App.config.restAfter = 1500; });
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+  const light = () => page.locator('.player.radio').evaluate((e) => Number(/\d+/.exec(getComputedStyle(e).backgroundColor)[0]));
+  expect(await light()).toBeGreaterThan(200);
+  await expect(page.locator('.rest')).toBeVisible();
+  expect(await light()).toBeLessThan(40);
+});
+
+test('white logos show: every station logo sits on the grey that shows white and dark ones', async ({ page }) => {
+  await open(page);
+  const favicon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><circle cx="150" cy="150" r="90" fill="#fff"/></svg>');
+  answers = (url) => url.includes('countrycode=IL') ? IL.map((s) => ({ ...s, favicon })) : answer(url);
+  const behind = async (where) => {
+    const plate = page.locator(where + ' .sq.has-logo').first();
+    await expect(plate).toBeVisible();
+    expect(await plate.evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).backgroundColor]), where).toEqual(['none', 'rgb(154, 157, 163)']);
+  };
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await behind('.home .tile.focused');
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+  await behind('.player .disc');
+  await press(page, 'ArrowUp');
+  await behind('.player .stile.focused');
+  await press(page, 'Escape', 'Escape');
+  await press(page, ...right(8), 'Enter');
+  await behind('.grow.focused');
+  await behind('.pstate');
+});
+
+const toSearch = async (page, text) => {
+  await page.evaluate(() => App.ctx.goSection('search'));
+  await page.keyboard.type(text);
+  await page.waitForTimeout(450);
+};
+const sides = (page) => page.locator('.screen:visible .side');
+
+test('Search: Right changes between TV and radio, and radio is asked for only then', async ({ page }) => {
+  const asked = await open(page);
+  await toSearch(page, 'a');
+  await expect(sides(page)).toHaveText([/^TV · \d$/, 'Radio in Israel']);
+  expect(asked).toEqual([]);
+  await sides(page).nth(1).click();
+  await expect(sides(page).nth(1)).toHaveText(/Radio in Israel · 4/);
+  await expect(focused(page)).toHaveCount(1);
+  while (!(await page.locator('.search.in-list').count())) await press(page, 'ArrowDown');
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+  await press(page, 'Escape', 'ArrowRight');
+  await expect(sides(page).nth(0)).toHaveClass(/on/);
+});
+
+test('Search: with nothing on TV, Down searches radio, without opening the TV\'s keyboard again', async ({ page }) => {
+  await open(page);
+  let go;
+  const wait = new Promise((r) => { go = r; });
+  await page.route(/countrycode=IL/, async (r) => { await wait; await r.fulfill({ json: IL, headers: { 'Access-Control-Allow-Origin': '*' } }); });
+  await toSearch(page, 'gimel');
+  await expect(page.locator('.screen:visible .empty')).toContainText('Press Down to search radio');
+  await press(page, 'ArrowDown');
+  await expect(page.locator('.side.focused')).toHaveText('Radio in Israel');
+  expect(await page.evaluate(() => document.activeElement.tagName)).not.toBe('INPUT');
+  go();
+  await expect(focused(page)).toContainText('Gimel');
+});
+
+test('Search opens on radio when coming from Radio, and a side with nothing gives way to the other', async ({ page }) => {
+  await open(page);
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await toSearch(page, 'gimel');
+  await expect(sides(page).nth(1)).toHaveClass(/on/);
+  await page.locator('.search-input').fill('kan');
+  await expect(sides(page).nth(0)).toHaveClass(/on/);
+  await expect(page.locator('.screen:visible .grow')).toContainText(['Kan 11']);
+  await page.locator('.search-input').fill('gimel');
+  await expect(sides(page).nth(1)).toHaveClass(/on/);
+});
+
+test('Signal\'s Home, which has no side menu, leads to Radio and never plays a station in silence', async ({ page }) => {
+  await open(page, { settings: { autoPinned: 'IL', theme: 'signal' } });
+  await page.evaluate(() => App.ctx.radio.load('IL').then((cat) => App.ctx.store.toggleFav(cat.data.channels[0])));
+  await page.evaluate(() => { App.ctx.goSection('countries'); App.ctx.goSection('home'); });
+  await expect(page.locator('.stage-channels .focused')).toHaveCount(1);
+  await press(page, 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft');
+  await expect(page.locator('.stage-info')).toContainText('Alef');
+  await page.waitForTimeout(600);
+  expect((await played(page)).filter((u) => u.includes('Alef'))).toEqual([]);
+  await page.locator('.stage-links .tile', { hasText: 'Radio' }).click();
+  await expect(title(page)).toHaveText('Radio');
+});

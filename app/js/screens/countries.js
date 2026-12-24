@@ -13,14 +13,15 @@
     this.ctx = ctx;
     this.onPick = onPick;
     this.category = category;
-    this.section = category ? null : onPick ? 'settings' : 'countries';
+    this.section = ctx.stations ? 'radio' : category ? null : onPick ? 'settings' : 'countries';
     this.el = UI.el('div', 'screen countries-screen');
     var header = UI.el('div', 'header');
     header.appendChild(UI.el('h1', null, category ? ctx.catalog.titleFor('category', category) + ' by country'
-      : onPick ? 'Choose your country' : 'Countries'));
+      : onPick ? 'Choose your country' : ctx.stations ? 'Radio by country' : 'Countries'));
     var self = this, sections = ctx.catalog.countrySections(ctx.localCountry, category);
     var total = (category ? ctx.catalog.listFor('category', category) : ctx.catalog.data.channels).length;
-    header.appendChild(UI.el('div', 'count', sections.az.length + ' countries · ' + App.Format.channels(total)));
+    if (ctx.stations) total = sections.az.reduce(function (n, c) { return n + c.count; }, 0);
+    header.appendChild(UI.el('div', 'count', sections.az.length + ' countries · ' + App.Format.channels(total, ctx.stations)));
     this.el.appendChild(header);
     this.mineWrap = UI.el('div', 'mine');
     this.el.appendChild(this.mineWrap);
@@ -29,7 +30,7 @@
     this.names = this.az.map(function (c) { return c.name; });
     this.grid = new UI.VirtualGrid({
       items: this.az, cols: COLS, tileH: 108, rowGap: GAP, colGap: GAP, height: rowsHeight(6, 108),
-      make: function (c) { return UI.countryTile(c, ctx.store); },
+      make: function (c) { return UI.countryTile(c, ctx.store, ctx.stations); },
       ok: function (c) { self.open(c); },
       onFocus: function (i) { self.markLetter(i); }
     });
@@ -57,7 +58,7 @@
     this.mineWrap.appendChild(UI.el('h2', null, 'Yours & pinned'));
     var track = this.track = UI.el('div', 'track');
     this.mineEls = mine.map(function (c, i) {
-      var t = UI.countryTile(c, ctx.store);
+      var t = UI.countryTile(c, ctx.store, ctx.stations);
       t.addEventListener('mouseenter', function () { self.focusMine(i); });
       t.addEventListener('click', function () { self.open(c); });
       return track.appendChild(t);
@@ -99,12 +100,12 @@
   Countries.prototype.onShow = function () {
     if (this.inMine) this.focusMine(this.mi); else this.grid.refocus();
     UI.hints(this.onPick ? [['OK', 'Choose'], ['CH+/CH−', 'Jump letter'], ['Back', this.category ? 'Back' : 'Settings']]
-      : [['OK', 'Open'], ['CH+/CH−', 'Jump letter'], ['', 'Pin to Home', 'yellow'], ['left', 'Menu']]);
+      : [['OK', 'Open'], ['CH+/CH−', 'Jump letter']].concat(this.ctx.stations ? [] : [['', 'Pin to Home', 'yellow']], [['left', 'Menu']]));
   };
 
   Countries.prototype.togglePin = function () {
     var c = this.current();
-    if (!c) return;
+    if (!c || this.ctx.stations) return;
     this.ctx.togglePin('country', c.code);
     var i = this.az.indexOf(c);
     if (i >= 0) this.grid.refreshTile(i);
@@ -139,20 +140,20 @@
   function Categories(ctx, country) {
     var self = this, cat = ctx.catalog;
     this.ctx = ctx;
-    this.section = 'categories';
+    this.section = ctx.stations ? 'radio' : 'categories';
     this.el = UI.el('div', 'screen categories-screen');
     var header = UI.el('div', 'header');
-    header.appendChild(UI.el('h1', null, 'Categories'));
+    header.appendChild(UI.el('h1', null, ctx.stations ? 'Genres · ' + cat.titleFor('country', country) : 'Categories'));
     this.count = UI.el('div', 'count');
     header.appendChild(this.count);
     this.picker = UI.el('div', 'button picker');
     this.picker.addEventListener('mouseenter', function () { self.focusPicker(); });
     this.picker.addEventListener('click', function () { self.step(1); });
-    header.appendChild(this.picker);
+    if (!ctx.stations) header.appendChild(this.picker);   // radio has one country at a time
     this.el.appendChild(header);
     var sections = cat.countrySections(ctx.localCountry), seen = {};
-    this.options = [null];
-    sections.mine.concat(sections.az).forEach(function (c) {
+    this.options = ctx.stations ? [country] : [null];
+    if (!ctx.stations) sections.mine.concat(sections.az).forEach(function (c) {
       // Countries whose channels have no categories would only show an empty grid: leave them out.
       if (!seen[c.code] && (cat.byCountry[c.code] || []).some(function (ch) { return ch.k.some(function (k) { return cat.categoryById[k]; }); })) { seen[c.code] = true; self.options.push(c.code); }
     });
@@ -167,12 +168,12 @@
     this.picker.appendChild(UI.icon('left'));
     this.picker.appendChild(UI.icon('right'));
     this.items = ctx.catalog.categoriesIn(country);
-    this.count.textContent = this.items.length + ' categories';
+    this.count.textContent = this.items.length + (ctx.stations ? ' genres' : ' categories');
     if (this.grid) this.el.removeChild(this.grid.el);
     this.grid = new UI.VirtualGrid({
       items: this.items, cols: COLS, tileH: 132, rowGap: GAP, colGap: GAP, height: rowsHeight(5, 132),
       emptyText: 'No categories for this country.',
-      make: function (k) { return UI.categoryTile(k, store); },
+      make: function (k) { return UI.categoryTile(k, store, ctx.stations); },
       ok: function (k) { self.open(k); },
       onFocus: function () { if (self.inPicker) { self.inPicker = false; self.picker.classList.remove('focused'); } }
     });
@@ -202,7 +203,7 @@
 
   Categories.prototype.onShow = function () {
     if (this.inPicker) this.focusPicker(); else this.grid.refocus();
-    UI.hints([['OK', 'Open'], ['up', 'Country'], ['', 'Pin to Home', 'yellow'], ['left', 'Menu']]);
+    UI.hints([['OK', 'Open']].concat(this.ctx.stations ? [['Back', 'Back']] : [['up', 'Country'], ['', 'Pin to Home', 'yellow']], [['left', 'Menu']]));
   };
 
   Categories.prototype.onAction = function (a) {
@@ -217,7 +218,7 @@
     if (a === 'fav') { if (k) { this.ctx.togglePin('category', k.id); this.grid.refreshTile(this.grid.index); } return true; }
     if (a === 'up' || a === 'down' || a === 'left' || a === 'right') {
       if (this.grid.move(a)) return true;
-      if (a === 'up') { this.focusPicker(); return true; }
+      if (a === 'up') { if (!this.ctx.stations) this.focusPicker(); return true; }
       return a !== 'left';
     }
     return false;

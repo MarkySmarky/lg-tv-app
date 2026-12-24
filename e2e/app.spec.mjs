@@ -149,11 +149,11 @@ test('favorite a channel with Yellow; it appears on Home and survives a restart'
 });
 
 test("the TV's country is in Browse on the first start; unpinned, it stays away", async ({ page }) => {
-  await expect(browse(page)).toHaveText(['Israel', 'All countries', 'All categories']);
+  await expect(browse(page)).toHaveText(['Israel', 'All countries', 'All categories', 'Radio']);
   await press(page, 'y');
   await expect(page.locator('#toast')).toHaveText('Unpinned Israel');
   await page.reload();
-  await expect(browse(page)).toHaveText(['All countries', 'All categories']);
+  await expect(browse(page)).toHaveText(['All countries', 'All categories', 'Radio']);
 });
 
 test('pin a country from its page; Browse gets a tile for it', async ({ page }) => {
@@ -164,7 +164,7 @@ test('pin a country from its page; Browse gets a tile for it', async ({ page }) 
   await press(page, 'Enter');
   await expect(page.locator('.button.focused')).toContainText('Unpin from Home');
   await press(page, 'Escape');
-  await expect(browse(page)).toHaveText(['Israel', 'France', 'All countries', 'All categories']);
+  await expect(browse(page)).toHaveText(['Israel', 'France', 'All countries', 'All categories', 'Radio']);
 });
 
 const toSearch = async (page) => {
@@ -180,7 +180,7 @@ test('search by name and play a result', async ({ page }) => {
   await expect(results.first()).toContainText('France 24');
   await expect(results.first().locator('.where')).toHaveText('France');
   await expect(page.locator('.screen:visible .found .tile .name')).toHaveText(['France']);
-  await expect(page.locator('.screen:visible .count')).toHaveText('1 channel');
+  await expect(page.locator('.screen:visible .side')).toHaveText(['TV · 1', 'Radio in Israel']);
   await press(page, 'ArrowDown', 'ArrowDown', 'Enter');
   await watching(page, 'France 24');
 });
@@ -239,7 +239,7 @@ test('Left from the first item opens the menu with labels', async ({ page }) => 
   await press(page, 'ArrowLeft');
   const menu = page.locator('#menu.open');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('.mi .label')).toHaveText(['Home', 'Search', 'Favorites', 'Countries', 'Categories', 'Settings']);
+  await expect(menu.locator('.mi .label')).toHaveText(['Home', 'Search', 'Favorites', 'Countries', 'Categories', 'Radio', 'Settings']);
   await expect(menu.locator('.menu-name')).toHaveText('Live TV');
   await expect(menu.locator('.menu-ver')).toHaveText(/^v\d+\.\d+\.\d+$/);
   await expect(menu.locator('.mi.focused')).toContainText('Home');
@@ -457,7 +457,7 @@ test('pin a country from the Countries screen', async ({ page }) => {
   await expect(page.locator('#toast')).toHaveText('Pinned France to Home');
   await expect(page.locator('.screen:visible .mine .tile .name')).toHaveText(['Israel', 'France']);
   await press(page, 'Escape');
-  await expect(browse(page)).toHaveText(['Israel', 'France', 'All countries', 'All categories']);
+  await expect(browse(page)).toHaveText(['Israel', 'France', 'All countries', 'All categories', 'Radio']);
 });
 
 test('Categories screen opens a category guide', async ({ page }) => {
@@ -837,7 +837,7 @@ test('Recent is the first row on Home without favorites, in wide logo cards', as
 
 async function openSettings(page) {
   await press(page, 'ArrowLeft');
-  for (let i = 0; i < 5; i++) await press(page, 'ArrowDown');
+  for (let i = 0; i < 6; i++) await press(page, 'ArrowDown');
   await press(page, 'Enter');
   await expect(screenTitle(page)).toHaveText('Settings');
 }
@@ -1232,7 +1232,7 @@ test('Settings: choosing another country puts its channels on Home and survives 
   await page.reload();
   await expect(screenTitle(page)).toHaveText(GREETING);
   await expect(page.locator('.row h2')).toHaveText(['France', 'Browse']);
-  await expect(browse(page)).toHaveText(['Israel', 'France', 'All countries', 'All categories']);   // pinned too
+  await expect(browse(page)).toHaveText(['Israel', 'France', 'All countries', 'All categories', 'Radio']);   // pinned too
 });
 
 // A list long enough to scroll the channel bar; every channel has a logo.
