@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Live TV is a free live-TV app for smart TVs (channels from iptv-org). One shared web app in `app/`,
+Live TV is a free live-TV app for smart TVs (channels from iptv-org, radio stations from Radio Browser). One shared web app in `app/`,
 one folder per TV brand in `platforms/`, and a command, `npm run tv`, that installs it on a TV.
 How it fits together, in pictures: [docs/architecture.md](docs/architecture.md).
 
@@ -67,7 +67,7 @@ Never uninstall the app from a TV to "fix" an install: that deletes the person's
 - **Never change an existing app id** (LG `com.family.livetv`; Samsung `LiveTVapp1.LiveTV`): a new
   id installs a second app with empty favorites.
 - Secrets (certificate passwords, passphrases, tokens) never in logs, output or the repo.
-- **No channel list in the repo and nothing published**: TVs download it from iptv-org themselves.
+- **No channel list in the repo and nothing published**: TVs download it from iptv-org, and radio stations from Radio Browser, themselves.
   Don't commit `app/data/`, and don't add a job that hosts a list.
 - No personal details (names, emails, home addresses/IPs, exact TV serials) in code, docs or tests;
   record fixtures with ids, MACs and addresses blanked.
@@ -98,6 +98,7 @@ here and a test that guards it (`npm test` checks that every test named here exi
 | Every theme is as fast as the first. | `e2e/performance.spec.mjs`: "themes" |
 | The app works on a 2018 TV, and draws its icons. | `test/compat.test.mjs`: "styles use only what the oldest TV engine has", `test/compat.test.mjs`: "no symbol characters on screen: icons are drawn" |
 | The app never says on screen where the channel list comes from. The README does. | `test/compat.test.mjs`: "the app never says on screen where the channel list comes from" |
+| Radio is apart from TV: its stations load only when Radio needs them, and a radio problem never delays or changes TV. | `e2e/radio.spec.mjs`: "TV starts and plays without asking for radio, and while radio hangs", `test/radio.test.mjs`: "five countries are remembered; the TV list is never touched" |
 | App ids never change. | `test/build.test.mjs`: "the app ids never change" |
 | Every pull request runs all three checks, and none can be skipped. | `test/ci.test.mjs`: "the merge gate runs every scenario and the performance checks on each pull request" |
 

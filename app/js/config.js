@@ -11,6 +11,11 @@
     minChannels: 1000,     // a smaller result means iptv-org had a bad moment: keep the current list
     refreshDelayMs: 8000,  // let the app settle before downloading
     useWorker: true,       // build in a background worker so the screen never freezes
+    // Radio stations: Radio Browser's list of its servers, and the ones to ask when that is down.
+    radioApi: 'https://all.api.radio-browser.info/json/servers',
+    radioServers: ['de1.api.radio-browser.info', 'fi1.api.radio-browser.info'],
+    radioMax: 500,         // the most played stations of a country
+    radioMaxAgeHours: 24,
     // Two-letter code to put first in Countries; empty = guess from the TV's language setting.
     homeCountry: '',
     // Playback timings (ms): source start timeout, guide preview delay, stall badge delay, stuck limit.

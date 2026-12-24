@@ -209,6 +209,7 @@ More diagrams (channel data, app layers, install flow): [docs/architecture.md](d
 | `platforms/<brand>/` | Everything brand-specific: remote keys and exit (`platform.js`), the app manifest (`files/`), finding and installing on that TV (`installer.mjs`). Contract: [platforms/README.md](platforms/README.md). |
 | `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
 | `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.6 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
+| `app/js/radio-build.js`, `radio-source.js` | Radio stations, one country at a time and only when Radio needs them: the TV asks [Radio Browser](https://www.radio-browser.info) for a country's 500 most played stations, keeps the ones a TV can play, merges duplicates and remembers the last five countries. |
 | `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). `android-apk`: on every merge, builds and signs the Android APK (without a channel list) and replaces it in the *Latest build* release. |
 
 ### Adding a TV brand
@@ -231,7 +232,7 @@ the next day.
 Live TV is a player. It doesn't host, store, relay or publish any video, and it doesn't keep or
 publish a channel list: each TV downloads the list of publicly available streams directly from the
 [iptv-org](https://github.com/iptv-org/iptv) project's public API and plays them from the stations'
-own servers. The availability, legality and content of those streams are the responsibility of the
+own servers. Radio stations come the same way from [Radio Browser](https://www.radio-browser.info). The availability, legality and content of those streams are the responsibility of the
 stations that publish them. A stream removed from iptv-org (for example after a takedown request to
 [iptv-org](https://github.com/iptv-org/iptv#legal)) disappears from every TV at its next refresh.
 Some streams only work in their own country. This project is not affiliated with LG Electronics,
@@ -242,4 +243,5 @@ watching these streams is allowed. The app says this too: Settings → *Legal an
 
 [MIT](LICENSE) for this project's code. The channel data the TV downloads comes from
 [iptv-org](https://github.com/iptv-org), released under the
-[Unlicense](https://github.com/iptv-org/iptv/blob/master/LICENSE).
+[Unlicense](https://github.com/iptv-org/iptv/blob/master/LICENSE). The radio station data comes from
+[Radio Browser](https://api.radio-browser.info), which says it is in the public domain.

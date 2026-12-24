@@ -30,7 +30,9 @@
   // The list is kept in IndexedDB as JSON text: it is too big for localStorage (≈5 M characters on
   // an LG TV, which favorites need too), and IndexedDB writes in the background. Never throws:
   // no IndexedDB, or a failing one, just means no remembered list.
-  function idbCache(idb) {
+  // key: what to keep; the channel list unless told otherwise.
+  function idbCache(idb, key) {
+    key = key || KEY;
     function open() {
       return new Promise(function (resolve, reject) {
         if (!idb) return reject(new Error('no IndexedDB'));
@@ -44,7 +46,7 @@
       get: function () {
         return open().then(function (db) {
           return new Promise(function (resolve) {
-            var g = db.transaction('kv', 'readonly').objectStore('kv').get(KEY);
+            var g = db.transaction('kv', 'readonly').objectStore('kv').get(key);
             g.onsuccess = function () { db.close(); resolve(typeof g.result === 'string' ? g.result : null); };
             g.onerror = function () { db.close(); resolve(null); };
           });
@@ -56,7 +58,7 @@
             var tx = db.transaction('kv', 'readwrite');
             tx.oncomplete = function () { db.close(); resolve(true); };
             tx.onerror = tx.onabort = function () { db.close(); resolve(false); };
-            tx.objectStore('kv').put(text, KEY);
+            tx.objectStore('kv').put(text, key);
           });
         }).catch(function () { return false; });
       }

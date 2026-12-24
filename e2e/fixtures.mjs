@@ -95,6 +95,7 @@ export const test = base.extend({
     });
     // The TV downloads its channel list from iptv-org; tests stay offline unless they route it.
     await page.route('https://iptv-org.github.io/**', (r) => r.abort());
+    await page.route(/radio-browser\.info/, (r) => r.abort());
     await page.route('https://flagcdn.com/**', (r) => r.abort());
     await use(page);
   },

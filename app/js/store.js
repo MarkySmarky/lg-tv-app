@@ -24,13 +24,16 @@
     this.now = now || function () { return Date.now(); };
     this.defer = defer || function (fn) { setTimeout(fn, 2000); };
     this.waiting = false;
-    this.d = { favorites: [], pins: [], recent: [], failed: {}, good: {}, urlFail: {}, settings: {}, home: { order: [], hidden: [] } };
+    // stations: copies of the favorite and recent radio stations, whose lists are loaded only in Radio.
+    this.d = { favorites: [], pins: [], recent: [], recentRadio: [], stations: {}, failed: {}, good: {}, urlFail: {}, settings: {}, home: { order: [], hidden: [] } };
     var saved = null;
     try { saved = JSON.parse(storage.getItem(KEY)); } catch (e) { saved = null; }
     if (saved && typeof saved === 'object') {
       if (Array.isArray(saved.favorites)) this.d.favorites = saved.favorites;
       if (Array.isArray(saved.pins)) this.d.pins = saved.pins;
       if (Array.isArray(saved.recent)) this.d.recent = saved.recent;
+      if (Array.isArray(saved.recentRadio)) this.d.recentRadio = saved.recentRadio;
+      if (saved.stations && typeof saved.stations === 'object' && !Array.isArray(saved.stations)) this.d.stations = saved.stations;
       if (saved.failed && typeof saved.failed === 'object') this.d.failed = saved.failed;
       if (saved.good && typeof saved.good === 'object') this.d.good = saved.good;
       if (saved.urlFail && typeof saved.urlFail === 'object') this.d.urlFail = saved.urlFail;
@@ -59,9 +62,11 @@
   Store.prototype.flush = function () { if (this.waiting) this.save(); };
 
   Store.prototype.isFav = function (id) { return this.d.favorites.indexOf(id) !== -1; };
-  Store.prototype.toggleFav = function (id) {
-    var i = this.d.favorites.indexOf(id);
-    if (i === -1) this.d.favorites.push(id); else this.d.favorites.splice(i, 1);
+  // ch: a channel, or a TV channel's id.
+  Store.prototype.toggleFav = function (ch) {
+    var id = ch.id || ch, i = this.d.favorites.indexOf(id);
+    if (i === -1) { this.d.favorites.push(id); this.keep(ch); } else this.d.favorites.splice(i, 1);
+    this.dropStations();
     this.save();
     return i === -1;
   };
@@ -90,15 +95,39 @@
   Store.prototype.pins = function () { return this.d.pins.slice(); };
 
   // Settings can turn history off: nothing is added or shown, and what was there waits.
-  Store.prototype.addRecent = function (id) {
+  // ch: a channel, or a TV channel's id. Stations have their own list, so they never push out channels.
+  Store.prototype.addRecent = function (ch) {
     if (this.choice('history') === 'off') return;
-    var r = this.d.recent.filter(function (x) { return x !== id; });
+    var id = ch.id || ch, list = ch.r ? 'recentRadio' : 'recent';
+    var r = this.d[list].filter(function (x) { return x !== id; });
     r.unshift(id);
-    this.d.recent = r.slice(0, RECENT_MAX);
+    this.d[list] = r.slice(0, RECENT_MAX);
+    this.keep(ch);
+    this.dropStations();
     this.saveSoon();
   };
   Store.prototype.recent = function () { return this.choice('history') === 'off' ? [] : this.d.recent.slice(); };
-  Store.prototype.clearHistory = function () { this.d.recent = []; this.save(); };
+  Store.prototype.recentRadio = function () {   // stations, not ids
+    return this.choice('history') === 'off' ? [] : this.d.recentRadio.map(this.station, this).filter(Boolean);
+  };
+  Store.prototype.clearHistory = function () { this.d.recent = []; this.d.recentRadio = []; this.dropStations(); this.save(); };
+
+  // ----- copies of saved radio stations: enough to show and play them -----
+  Store.prototype.station = function (id) { return this.d.stations[id] || null; };
+  Store.prototype.keep = function (ch) {
+    if (ch.r) this.d.stations[ch.id] = { id: ch.id, r: 1, n: ch.n, c: ch.c, k: ch.k, l: ch.l, s: ch.s };
+  };
+  Store.prototype.dropStations = function () {
+    var d = this.d;
+    for (var id in d.stations) if (d.favorites.indexOf(id) === -1 && d.recentRadio.indexOf(id) === -1) delete d.stations[id];
+  };
+  // A fresh list came: its stations may have moved to new addresses.
+  Store.prototype.updateStations = function (channels) {
+    var found = channels.filter(function (ch) { return this.d.stations[ch.id]; }, this);
+    if (!found.length) return;
+    found.forEach(this.keep, this);
+    this.saveSoon();
+  };
 
   // why: geo | gone | down (from the tuner). Older versions saved only the time.
   Store.prototype.markFailed = function (id, why) { this.d.failed[id] = { at: this.now(), why: why }; this.saveSoon(); };
@@ -178,7 +207,7 @@
   };
   Store.prototype.setCountry = function (code) { this.d.settings.country = code; this.save(); };
   Store.prototype.clearOffAir = function () { this.d.failed = {}; this.d.urlFail = {}; this.d.good = {}; this.save(); };
-  Store.prototype.clearFavorites = function () { this.d.favorites = []; this.save(); };
+  Store.prototype.clearFavorites = function () { this.d.favorites = []; this.dropStations(); this.save(); };
 
   App.Store = Store;
 })(window.App = window.App || {});
