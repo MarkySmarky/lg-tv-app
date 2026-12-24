@@ -21,8 +21,8 @@ function vars(selector) {
   return out;
 }
 
-test('six themes, the same ones in theme.js, the store and themes.css', () => {
-  assert.deepEqual(ids, ['sunset', 'ocean', 'aurora', 'velvet', 'black', 'daylight']);
+test('seven themes, the same ones in theme.js, the store and themes.css', () => {
+  assert.deepEqual(ids, ['sunset', 'signal', 'ocean', 'aurora', 'velvet', 'black', 'daylight']);
   const s = new App.Store(memoryStorage());
   assert.equal(s.choice('theme'), 'sunset');
   for (const id of ids) {

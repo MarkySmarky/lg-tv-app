@@ -1,4 +1,4 @@
-// Theme: six cards, each a small picture of the app in that theme's own colours. OK applies one.
+// Theme: seven cards, each a small picture of the app in that theme's own colours. OK applies one.
 (function (App) {
   'use strict';
   var UI = App.UI;
@@ -12,9 +12,10 @@
     header.appendChild(UI.el('h1', null, 'Theme'));
     this.el.appendChild(header);
     this.grid = new UI.VirtualGrid({
-      items: all, cols: 3, tileH: 366, rowGap: 26, colGap: 30, height: 830,
+      items: all, cols: 4, tileH: 366, rowGap: 26, colGap: 30, height: 830,
       make: function (t) { return self.card(t); },
-      ok: function (t) { self.use(t); }
+      ok: function (t) { self.use(t); },
+      onFocus: function (i) { self.hints(all[i]); }
     });
     this.el.appendChild(this.grid.el);
     this.grid.setIndex(all.indexOf(App.Theme.find(ctx.store.choice('theme'))));
@@ -22,7 +23,7 @@
 
   // The theme's class on the picture gives everything in it that theme's colours.
   Themes.prototype.card = function (t) {
-    var card = UI.el('div', 'tile'), mock = UI.el('div', 'tmock theme-' + t.id), row = UI.el('div', 'tm-row');
+    var card = UI.el('div', 'tile'), mock = UI.el('div', 'tmock theme-' + t.id + (t.stage ? ' tm-stage' : '')), row = UI.el('div', 'tm-row');
     mock.appendChild(UI.el('i', 'tm-menu'));
     mock.appendChild(UI.el('div', 'tm-title', 'Live TV'));
     for (var i = 0; i < 3; i++) row.appendChild(UI.el('i', i ? '' : 'on'));
@@ -41,8 +42,10 @@
     this.grid.refreshAll();   // the check mark moves
   };
 
-  Themes.prototype.onShow = function () {
-    UI.hints([['OK', 'Use this theme'], ['Back', 'Settings']]);
+  Themes.prototype.onShow = function () { this.hints(this.grid.current()); };
+
+  Themes.prototype.hints = function (t) {
+    UI.hints([['OK', t.stage ? 'Use this theme and Home layout' : 'Use this theme'], ['Back', 'Settings']]);
   };
 
   Themes.prototype.onAction = function (a) {
