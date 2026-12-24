@@ -1,4 +1,4 @@
-// The design gate: every screen, in every state, works in all six themes. It fails when
+// The design gate: every screen, in every state, works in all seven themes. It fails when
 //  - a screen (App.Screens) or a coloured rule (styles.css, themes.css) is shown by no state below,
 //  - a text can't be read on what is really behind it, or the focus can't be seen.
 // Added a screen or a style? Add a state to STATES that shows it. The measuring is in design-probe.mjs.
@@ -51,7 +51,9 @@ const STATES = [
   { name: 'Home, in Recent', go: keys('ArrowDown') },
   { name: 'Home, in Browse', go: keys('ArrowDown') },
   { name: 'Home, editing rows', go: keys('b'), ready: '.row.editing' },
-  { name: 'Menu, on the open section', go: keys('b', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft'), ready: '.menu.open' },
+  { name: 'The Screen, playing', start: { ...USED, settings: { ...USED.settings, theme: 'signal' } }, stream: { type: 'playing' }, ready: '.stage .focused' },
+  { name: 'The Screen, on a link', go: keys('ArrowDown'), ready: '.stage-links .focused' },
+  { name: 'Menu, on the open section', start: USED, go: keys('ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft'), ready: '.menu.open' },
   { name: 'Menu, on another section', go: keys('ArrowDown') },
 
   { name: 'List, before the preview', start: USED, stream: { type: 'idle' }, go: list('category', 'news'), ready: '.pstate.idle' },
@@ -99,7 +101,10 @@ const STATES = [
 ];
 
 // Coloured selectors no state can show, and why. One that gets shown, or is gone, must leave this list.
-const EXCEPTIONS = {};
+const EXCEPTIONS = {
+  '.ring-from': 'a gradient stop is not a box, so it cannot be hit; the frame shows in "The Screen, playing"',
+  '.ring-to': 'the same',
+};
 
 // Opens states, measures them, and says what is wrong.
 class Gate {
@@ -180,7 +185,7 @@ function prepare(now) {
   App.Epg.lookup = (id, answer) => answer(id === 'kan.il' ? App.Epg.nowNext(shows, now) : null);
 }
 
-test('every screen and every coloured style works in all six themes', async ({ page }) => {
+test('every screen and every coloured style works in all seven themes', async ({ page }) => {
   test.setTimeout(120000);   // for a slow CI machine; here it takes seconds
   const gate = new Gate();
   await gate.walk(page);
@@ -214,7 +219,7 @@ test('self-test: a text that can\'t be read is reported, whatever makes it so; a
     <p id="brand" style="background: linear-gradient(90deg, #ffffff, #303030); -webkit-background-clip: text; -webkit-text-fill-color: transparent">brand</p>
     <p id="over-picture"><img src="largeIcon.png" style="position: absolute; width: 300px; height: 60px"><b style="position: relative; color: #ffffff">over a picture</b></p>
     <div id="panel" style="position: relative; color: #ffffff"><b>panel</b></div>`);
-  for (const id of ['#colour', '#faded', '#light-end', '#brand', '#over-picture', '#panel']) expect(about(lines, id).length, id + ' in all six themes').toBe(6);
+  for (const id of ['#colour', '#faded', '#light-end', '#brand', '#over-picture', '#panel']) expect(about(lines, id).length, id + ' in all seven themes').toBe(7);
   expect(about(lines, '#fine')).toEqual([]);
   expect(about(lines, '#colour')[0]).toMatch(/^sunset \(sky-\w+\) \| self-test \| text #colour "colour" \| contrast 1\.\d\d \| needs 4\.5$/);
 });
@@ -222,8 +227,8 @@ test('self-test: a text that can\'t be read is reported, whatever makes it so; a
 for (const [what, css] of [['no', 'none'], ['a faint', '0 0 0 8px rgba(128, 128, 128, 0.2)']]) {
   test(`self-test: ${what} focus ring is reported`, async ({ page }) => {
     const lines = about(await spoil(page, addStyle, `.row.channels .tile.card.focused .art { box-shadow: ${css} !important; }`), ' | focus ');
-    expect(lines.length).toBe(6);
-    expect(lines[5]).toMatch(/^daylight \(sky-\w+\) \| self-test \| focus \.track > \.tile.*focused "[^|]+" \| contrast [01]\.\d\d \| needs 3$/);
+    expect(lines.length).toBe(7);
+    expect(lines[6]).toMatch(/^daylight \(sky-\w+\) \| self-test \| focus \.track > \.tile.*focused "[^|]+" \| contrast [01]\.\d\d \| needs 3$/);
   });
 }
 

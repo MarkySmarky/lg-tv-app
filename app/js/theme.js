@@ -2,12 +2,14 @@
 // first thing drawn already has the person's theme.
 (function (App) {
   'use strict';
+  // stage: the theme has its own Home (screens/stage.js), and its card says so.
   var ALL = [
     { id: 'sunset', name: 'Sunset', about: 'Charcoal and amber' },
+    { id: 'signal', name: 'Signal', about: 'Also changes the Home layout', noLight: true, stage: true },
     { id: 'ocean', name: 'Ocean', about: 'Deep, clear blue' },
     { id: 'aurora', name: 'Aurora', about: 'Pine green and violet' },
     { id: 'velvet', name: 'Velvet', about: 'Plum and rose gold' },
-    { id: 'black', name: 'Black', about: 'Pure black, for dark rooms' },
+    { id: 'black', name: 'Black', about: 'Pure black, for dark rooms', noLight: true },
     { id: 'daylight', name: 'Daylight', about: 'Light, for bright rooms' }
   ];
 

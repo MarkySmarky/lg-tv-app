@@ -34,7 +34,7 @@ account, no ads and no tracking. It is plain JavaScript that runs on TV engines 
 - **Your country first:** your country leads Countries and each category; the TV's language setting
   picks it, and Settings → *Your country* changes it. Until you
   have favorites or watched something, Home starts with its channels.
-- **Six themes:** Sunset, Ocean, Aurora, Velvet, Black (for OLED screens and dark rooms) and Daylight (for bright rooms).
+- **Seven themes:** Sunset, Signal (the app icon's charcoal and ember, with its own Home: live picture and what's on now), Ocean, Aurora, Velvet, Black (for OLED screens and dark rooms) and Daylight (for bright rooms).
   Settings → *Theme* shows them side by side, and OK applies one at once, everywhere in the app.
 - **Make it yours:** Settings covers watching (preview sound, channel bar, CH+ direction), what the app opens
   on, Home's rows and background light, hiding channels that didn't play, watching history, and the clock,

@@ -135,8 +135,8 @@
     clearTimeout(this.timer);
     if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
     this.previewing = ch.id;
-    tuner.place(PREVIEW);
-    tuner.setMuted(preview === 'silent');
+    tuner.place(this.spot || PREVIEW);
+    tuner.setMuted(this.silent || preview === 'silent');
     tuner.tune(ch, function (st) { self.onState(ch, st); });
   };
 
