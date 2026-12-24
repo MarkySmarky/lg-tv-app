@@ -18,8 +18,7 @@
     this.items = [];
     this.grid = { index: 0, setIndex: function (i) { self.rows.focus({ r: 0, c: i }); } };  // what GuidePanel asks of its list
     this.el = UI.el('div', 'screen home stage');
-    var logo = this.el.appendChild(UI.el('img', 'stage-logo'));
-    logo.src = 'largeIcon.png';
+    this.el.appendChild(UI.el('i', 'app-icon stage-logo'));
     this.info = this.el.appendChild(UI.el('div', 'stage-info'));
     this.box = this.el.appendChild(UI.el('div', 'stage-box'));
     this.box.style.left = this.spot.left + 'px';

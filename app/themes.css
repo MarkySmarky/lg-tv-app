@@ -30,6 +30,7 @@
   --menu-bg: radial-gradient(560px 720px at 420px 1080px, rgba(240, 122, 66, 0.42), rgba(168, 67, 42, 0.16) 55%, rgba(168, 67, 42, 0)), linear-gradient(165deg, #2a2b2f 0%, #141518 45%, #0c0d0f 100%);
   --menu-focus: linear-gradient(90deg, #fff1dc 0%, #ffc394 100%); --menu-line: rgba(255, 227, 176, 0.16);
   --light: 255, 158, 92; --deep: 196, 76, 46;
+  --icon-top: #3a3b40; --icon-bottom: #0c0d0f; --icon-glow: 240, 122, 66; --icon-glow-2: 168, 67, 42; --icon-from: #ffe3b0; --icon-to: #f2703c; --icon-screen: #0b0c0e;
 }
 
 /* Sunset's light follows the hour: Format.sky puts one of these on <body>. The other themes keep one light all day:
@@ -59,6 +60,7 @@
   --brand: linear-gradient(90deg, #ffe3b0 0%, #f2703c 100%);
   --menu-bg: linear-gradient(165deg, #34353a 0%, #1d1e21 45%, #100e0f 100%);
   --menu-focus: linear-gradient(90deg, #ffe3b0 0%, #f58a55 100%); --menu-line: #45464b;
+  --icon-top: #3a3b40; --icon-bottom: #0c0d0f; --icon-glow: 240, 122, 66; --icon-glow-2: 168, 67, 42; --icon-from: #ffe3b0; --icon-to: #f2703c; --icon-screen: #0b0c0e;
 }
 .theme-signal, .theme-signal body { --light: 255, 150, 90; --deep: 138, 54, 29; }
 .theme-signal .home::before, .theme-signal #splash::before { display: none; }
@@ -76,6 +78,7 @@
   --brand: linear-gradient(90deg, #ffffff 0%, #b5ecff 45%, #38b6f5 100%);
   --menu-bg: radial-gradient(560px 720px at 420px 1080px, rgba(44, 164, 232, 0.42), rgba(22, 92, 156, 0.18) 55%, rgba(22, 92, 156, 0)), linear-gradient(165deg, #1a3b57 0%, #0c1f32 45%, #07111d 100%);
   --menu-focus: linear-gradient(90deg, #e6f7ff 0%, #86d9ff 100%); --menu-line: rgba(160, 224, 255, 0.18);
+  --icon-top: #1b4a6e; --icon-bottom: #07111d; --icon-glow: 44, 164, 232; --icon-glow-2: 22, 92, 156; --icon-from: #c9f0ff; --icon-to: #38b6f5; --icon-screen: #050c15;
 }
 .theme-ocean, .theme-ocean body { --light: 67, 138, 184; --deep: 19, 67, 117; }
 
@@ -89,9 +92,10 @@
   --pit: #16332b; --pit-off: #2b1b1c; --pit-edge: #040b09;
   --focus: #e9fff5; --on-focus: #08271d; --on-focus-2: #3d5f53; --on-focus-accent: #6a3fc0;
   --accent: #6ee7b0; --on-accent: #06251a; --veil: rgba(5, 18, 14, 0.8); --on-veil: #6ee7b0; --edit: #9cc4ff;
-  --brand: linear-gradient(90deg, #ffffff 0%, #8ff0c6 45%, #a78bfa 100%);
+  --brand: linear-gradient(90deg, #ffffff 0%, #8ff0c0 45%, #34d68c 100%);
   --menu-bg: radial-gradient(560px 720px at 420px 1080px, rgba(140, 104, 240, 0.44), rgba(46, 150, 116, 0.2) 55%, rgba(46, 150, 116, 0)), linear-gradient(165deg, #1e4338 0%, #0e231d 45%, #07100e 100%);
   --menu-focus: linear-gradient(90deg, #e6fff4 0%, #8cf0c4 100%); --menu-line: rgba(170, 255, 220, 0.18);
+  --icon-top: #235246; --icon-bottom: #07100e; --icon-glow: 140, 104, 240; --icon-glow-2: 75, 58, 150; --icon-from: #c4fbe0; --icon-to: #34d68c; --icon-screen: #050c0b;
 }
 .theme-aurora, .theme-aurora body { --light: 65, 157, 119; --deep: 67, 50, 131; }
 
@@ -108,6 +112,7 @@
   --brand: linear-gradient(90deg, #ffffff 0%, #ffd2c2 45%, #ec6f92 100%);
   --menu-bg: radial-gradient(560px 720px at 420px 1080px, rgba(226, 74, 120, 0.42), rgba(150, 40, 84, 0.18) 55%, rgba(150, 40, 84, 0)), linear-gradient(165deg, #46233a 0%, #230f1c 45%, #12080f 100%);
   --menu-focus: linear-gradient(90deg, #fff0ea 0%, #ffb9a8 100%); --menu-line: rgba(255, 200, 205, 0.18);
+  --icon-top: #572c47; --icon-bottom: #12080f; --icon-glow: 226, 74, 120; --icon-glow-2: 150, 40, 84; --icon-from: #ffd9c9; --icon-to: #ec6f92; --icon-screen: #0e060b;
 }
 .theme-velvet, .theme-velvet body { --light: 193, 106, 121; --deep: 118, 34, 69; }
 
@@ -122,6 +127,7 @@
   --focus: #ffffff; --on-focus: #000000; --on-focus-2: #4c4c4c; --on-focus-accent: #000000;
   --accent: #ffffff; --on-accent: #000000; --veil: #000000; --on-veil: #ffffff; --edit: #8fbaff;
   --brand: #ffffff; --menu-bg: #0e0e0e; --menu-focus: #ffffff; --menu-line: rgba(255, 255, 255, 0.16);
+  --icon-top: #1c1c1c; --icon-bottom: #000000; --icon-glow: 0, 0, 0; --icon-glow-2: 0, 0, 0; --icon-from: #ffffff; --icon-to: #ffffff; --icon-screen: #000000;
 }
 .theme-black, .theme-black body { --light: 110, 110, 110; --deep: 0, 0, 0; }
 .theme-black .home::before, .theme-black .radio .state::before, .theme-black #splash::before { display: none; }
@@ -139,6 +145,7 @@
   --brand: linear-gradient(90deg, #2b241d 0%, #a63d20 45%, #cf5526 100%);
   --menu-bg: radial-gradient(560px 720px at 420px 1080px, rgba(244, 150, 84, 0.4), rgba(248, 190, 130, 0.18) 55%, rgba(248, 190, 130, 0)), linear-gradient(165deg, #fffcf6 0%, #f9f2e6 45%, #f2e7d7 100%);
   --menu-focus: linear-gradient(90deg, #35281c 0%, #8f3519 100%); --menu-line: rgba(150, 90, 40, 0.18);
+  --icon-top: #fffdf9; --icon-bottom: #ecdcc2; --icon-glow: 244, 150, 84; --icon-glow-2: 248, 190, 130; --icon-from: #cf5526; --icon-to: #8f3519; --icon-screen: #fff8ec;
 }
 .theme-daylight, .theme-daylight body { --light: 255, 190, 116; --deep: 255, 206, 150; }
 .theme-daylight #video[src] { background: #0c0d0f; }  /* dark bars around a picture that isn't 16:9 */

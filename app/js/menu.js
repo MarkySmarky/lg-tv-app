@@ -26,9 +26,7 @@
     el.className = 'menu';
     var brand = UI.el('div', 'menu-brand');
     var logo = UI.el('div', 'menu-logo');
-    var img = UI.el('img');
-    img.src = 'largeIcon.png';
-    logo.appendChild(img);
+    logo.appendChild(UI.el('i', 'app-icon'));
     brand.appendChild(logo);
     var words = UI.el('div', 'menu-words');
     words.appendChild(UI.el('div', 'menu-name', 'Live TV'));
