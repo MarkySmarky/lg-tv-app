@@ -96,7 +96,7 @@
   // ----- the player -----
   // screen: Home or the Radio page, or null when another one is on top.
   P.show = function (screen) {
-    this.drop(true);
+    this.drop(true);                           // the screen's own onShow draws its hints
     this.screen = screen;
     this.draw();
   };
@@ -115,7 +115,7 @@
 
   P.draw = function () {
     var ch = this.channel(), st = this.st.type, open;
-    this.el.className = !this.shown() ? 'off' : this.on ? st : st === 'offair' ? 'gone' : 'stopped';
+    this.el.className = !this.shown() ? 'off' : (this.on ? st : st === 'offair' ? 'gone' : 'stopped') + (this.screen.stage ? ' on-stage' : '');
     if (this.shown()) {
       if (!this.parts) this.build();
       open = this.parts[0];
@@ -161,7 +161,7 @@
     this.at = -1;
     if (!back) return;
     this.screen.hintsFor = this.screen.hinted = null;      // its hints are drawn again
-    this.screen.rows.focus(this.screen.rows.pos);
+    this.screen.rows.unblur();
   };
 
   P.zapKey = function (a) { this.step((a === 'chup') === (this.ctx.store.choice('chUp') === 'next') ? 1 : -1); };
@@ -170,7 +170,7 @@
     var at = this.at;
     if (a === 'left' && at === 0) return false;             // opens the side menu
     if (a === 'left' || a === 'right') this.focus(Math.min(BUTTONS.length - 1, at + (a === 'left' ? -1 : 1)));
-    else if (a === 'down' || a === 'back') this.drop(true);
+    else if (a === 'down' || a === 'back') { this.drop(true); this.screen.rows.focus(this.screen.rows.pos); }
     else if (a === 'chup' || a === 'chdown') this.zapKey(a);
     else if (a === 'fav') {
       this.ctx.toggleFav(this.channel());

@@ -19,9 +19,9 @@
   // The strip and the clock show on every screen but the player, highlighting the screen's own section.
   function syncMenu() {
     var t = top();
-    if (menu && t) menu.setSection(t.section || null, !t.fullscreen);
+    if (menu && t) menu.setSection(t.section || null, !t.fullscreen && !t.stage);
     if (bar && t) bar.show(t.section === 'home' || t.bigClock ? t : null);
-    if (t) document.getElementById('clock').className = t.fullscreen && !t.clock ? 'off' : t.section === 'home' || t.bigClock ? 'big' : t.panel ? 'cards' : '';
+    if (t) document.getElementById('clock').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' : t.panel ? 'cards' : '';
   }
 
   // Every few seconds: the clock on every screen, the light (Home and the loading screen), and Settings' motion and hints.
@@ -70,10 +70,19 @@
     else if (name === 'settings') push(new S.Settings(ctx));
   }
 
+  function HomeOf() { return App.Theme.find(ctx.store.choice('theme')).stage ? S.Stage : S.Home; }
+  function newHome() { return new (HomeOf())(ctx); }
+
   function pop() {
     var s = stack.pop();
     if (s.destroy) s.destroy();
     root.removeChild(s.el);
+    if (stack.length === 1 && !(stack[0] instanceof HomeOf())) {   // another theme was chosen, with another Home
+      stack[0].destroy();
+      root.removeChild(stack[0].el);
+      stack[0] = newHome();
+      root.appendChild(stack[0].el);
+    }
     var t = top();
     t.el.style.display = '';
     syncMenu();
@@ -357,7 +366,7 @@
       var splash = document.getElementById('splash');
       splash.className = 'out';                      // fade away, then leave the page for good
       setTimeout(function () { splash.style.display = 'none'; }, 450);
-      var home = new S.Home(ctx);
+      var home = newHome();
       push(home);
       var last = ctx.catalog.listFor('recent');
       var open = ctx.store.choice('startOn');

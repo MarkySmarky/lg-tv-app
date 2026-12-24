@@ -60,8 +60,8 @@ Never uninstall the app from a TV to "fix" an install: that deletes the person's
 - App code (`app/`, `platforms/*/platform.js`) runs on old TV browsers: **ES2017 only**, classic
   `<script>` files (no modules, no bundler), no inline scripts. `npm test` checks all of this.
 - Anything drawn on screen follows [docs/design-system.md](docs/design-system.md): colours live **only** in `app/themes.css`, and font
-  sizes, weights, corners, motion and filters come from its lists. A new variable goes in every theme, a theme changes nothing but
-  colours, and text must stay readable in all six. Two gates check it: `npm test` (the rules) and `npm run e2e`
+  sizes, weights, corners, motion and filters come from its lists. A new variable goes in every theme, a theme's CSS changes
+  nothing but colours (Signal also has its own Home, `screens/stage.js`), and text must stay readable in all seven. Two gates check it: `npm test` (the rules) and `npm run e2e`
   (`e2e/design.spec.mjs`: every screen in every theme). A failure says what to do; don't loosen the check to get past it.
 - TV-brand code lives **only** in `platforms/<brand>/`. `app/` never mentions a brand (tested).
 - **Never change an existing app id** (LG `com.family.livetv`; Samsung `LiveTVapp1.LiveTV`): a new
@@ -87,12 +87,13 @@ here and a test that guards it (`npm test` checks that every test named here exi
 
 | Decision | Guarded by |
 |---|---|
-| Six themes: Sunset (the default), Ocean, Aurora, Velvet, Black, Daylight. TVs remember these ids: never rename one. | `test/theme.test.mjs`: "six themes, the same ones in theme.js, the store and themes.css" |
-| A theme covers everything on screen, and new screens and styles work in all six. | `e2e/design.spec.mjs`: "every screen and every coloured style works in all six themes" |
+| Seven themes: Sunset (the default), Signal, Ocean, Aurora, Velvet, Black, Daylight. TVs remember these ids: never rename one. | `test/theme.test.mjs`: "seven themes, the same ones in theme.js, the store and themes.css" |
+| A theme covers everything on screen, and new screens and styles work in all seven. | `e2e/design.spec.mjs`: "every screen and every coloured style works in all seven themes" |
 | Colours live only in `themes.css`, and every theme sets the same ones. | `test/theme.test.mjs`: "colours are written only in themes.css", `test/theme.test.mjs`: "every theme sets the same variables" |
 | OK applies a theme at once and it lasts. The next start shows it from the first paint. | `e2e/themes.spec.mjs`: "OK applies a theme at once, the focus stays, and it is there after a restart", `e2e/themes.spec.mjs`: "the saved theme is set before the page draws anything" |
 | Daylight stays dark around a picture. | `e2e/themes.spec.mjs`: "Daylight is light everywhere but around a picture" |
-| Black has no background light. | `e2e/themes.spec.mjs`: "Black has no background light, and its setting says so" |
+| Signal has its own Home: the focused channel plays in the icon's frame, with what is on now and next. The Theme screen says that it changes the layout. | `e2e/stage.spec.mjs`: "what is on now and next shows for the focused channel, without opening it", `e2e/themes.spec.mjs`: "a theme that also changes the Home layout says so: in words, in its picture and in the hints" |
+| Black and Signal have no background light. | `e2e/themes.spec.mjs`: "Black and Signal have no background light, and the setting says so" |
 | A channel's own colour is only a background, never text, a line or the focus. | `test/design.test.mjs`: "a channel's own colour is only ever a background: never text, a line, the focus or another variable" |
 | Only `transform` and `opacity` animate, and nothing is blurred: slow TVs must stay smooth. | `test/design.test.mjs`: "motion: transitions and keyframes change only transform and opacity", `test/design.test.mjs`: "no blur, and filters only where the document allows them" |
 | Every theme is as fast as the first. | `e2e/performance.spec.mjs`: "themes" |

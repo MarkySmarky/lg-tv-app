@@ -21,7 +21,7 @@
     history: 'Fills the Recent row on Home',
     clearHistory: 'Empties the Recent row',
     clearFavorites: 'Removes every star',
-    theme: "The app's colours",
+    theme: "The app's colours. Signal also changes the Home layout",
     motion: 'Turn off if the app feels slow',
     hints: 'The help line at the bottom of the screen'
   };
@@ -66,7 +66,7 @@
 
   // [{ id, group, name, value(), ok() }], group by group.
   Settings.prototype.makeItems = function () {
-    var ctx = this.ctx, store = ctx.store, self = this, theme = App.Theme.find(store.choice('theme')), black = theme.id === 'black';
+    var ctx = this.ctx, store = ctx.store, self = this, theme = App.Theme.find(store.choice('theme'));
     function none() { return ''; }
     function noHistory(row) { return row === 'recent' && store.choice('history') === 'off'; }
     var rows = [['favorites', 'Favorites row'], ['recent', 'Recent row'], ['browse', 'Browse row']]
@@ -86,8 +86,8 @@
 
       this.choiceItem('Start', 'startOn', 'When the app opens, show', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
     ].concat(rows, [
-      black ? { id: 'light', group: 'Home', name: 'Background light', value: function () { return 'Off in Black'; },
-        ok: function () { UI.toast('The Black theme has no background light'); } }
+      theme.noLight ? { id: 'light', group: 'Home', name: 'Background light', value: function () { return 'Off in ' + theme.name; },
+        ok: function () { UI.toast('The ' + theme.name + ' theme has no background light'); } }
         : this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
       { id: 'resetHome', group: 'Home', name: 'Reset home rows', value: none,
         ok: function () { store.resetHome(); UI.toast('Home rows reset'); } },

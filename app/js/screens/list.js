@@ -133,7 +133,12 @@
   // ctx.bar may hold the preview back (the radio plays on, or was stopped): then the box says so.
   GuidePanel.prototype.held = function () {
     var ch = this.current(), st = ch && this.ctx.bar.holds(ch, this.ctx.stations);
-    if (st) this.showState(st);
+    if (st) {
+      clearTimeout(this.timer);
+      clearTimeout(this.warmTimer);
+      if (this.ctx.bar.on) this.previewing = null;    // the tuner is the radio's now: nothing here to stop or hush
+      this.showState(st);
+    }
     return !!st;
   };
 
@@ -144,8 +149,8 @@
     clearTimeout(this.timer);
     if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
     this.previewing = ch.id;
-    tuner.place(PREVIEW);
-    tuner.setMuted(preview === 'silent');
+    tuner.place(this.spot || PREVIEW);
+    tuner.setMuted(this.silent || preview === 'silent');
     tuner.tune(ch, function (st) { self.onState(ch, st); });
   };
 

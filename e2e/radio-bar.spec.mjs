@@ -239,3 +239,26 @@ test('once stopped, a station starts again only when asked: not by a list\'s pre
   await press(page, 'Enter');
   await expect(page.locator('.player.radio .state')).toHaveClass(/playing/);
 });
+
+test('Signal\'s Home: the player sits beside the picture, which stays off until the radio stops', async ({ page }) => {
+  await open(page, { settings: { autoPinned: 'IL', theme: 'signal' } });
+  await listen(page);
+  const src = await sound(page), n = await played(page);
+  await section(page, 'home');
+  await expect(bar(page)).toHaveClass(/playing on-stage/);
+  await page.waitForTimeout(700);
+  expect(await sound(page)).toBe(src);
+  expect(await played(page)).toBe(n);
+  await expect(page.locator('.stage .pstate')).toContainText('The radio plays until then');
+  await toBar(page);
+  await press(page, 'Enter');
+  await expect(bar(page)).toHaveClass(/stopped/);
+  await expect(page.locator('.stage .pstate')).toHaveClass(/playing/);       // the silent picture is back
+  await press(page, 'Enter');
+  await expect(bar(page)).toHaveClass(/playing/);
+  await press(page, 'ArrowDown', 'ArrowRight', 'ArrowLeft');
+  await page.waitForTimeout(700);
+  expect(await sound(page)).toContain('Alef');
+  await press(page, 'Enter');
+  await watching(page);
+});

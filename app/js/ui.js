@@ -293,6 +293,8 @@
   // The focus is elsewhere on the screen; focus(pos) brings it back.
   Rows.prototype.blur = function () { if (this.pos) this.tracks[this.pos.r].children[this.pos.c].classList.remove('focused'); };
 
+  Rows.prototype.unblur = function () { if (this.pos) this.tracks[this.pos.r].children[this.pos.c].classList.add('focused'); };
+
   Rows.prototype.current = function () { return this.pos ? this.rows[this.pos.r].items[this.pos.c] : null; };
 
   Rows.prototype.move = function (dir) {
