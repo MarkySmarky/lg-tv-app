@@ -237,6 +237,29 @@ test('Daylight: Now playing is light, as there is no picture; the resting screen
   expect(await light()).toBeLessThan(40);
 });
 
+test('white logos show: every station logo sits on the grey that shows white and dark ones', async ({ page }) => {
+  await open(page);
+  const favicon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><circle cx="150" cy="150" r="90" fill="#fff"/></svg>');
+  answers = (url) => url.includes('countrycode=IL') ? IL.map((s) => ({ ...s, favicon })) : answer(url);
+  const behind = async (where) => {
+    const plate = page.locator(where + ' .sq.has-logo').first();
+    await expect(plate).toBeVisible();
+    expect(await plate.evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).backgroundColor]), where).toEqual(['none', 'rgb(154, 157, 163)']);
+  };
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await behind('.home .tile.focused');
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+  await behind('.player .disc');
+  await press(page, 'ArrowUp');
+  await behind('.player .stile.focused');
+  await press(page, 'Escape', 'Escape');
+  await press(page, ...right(8), 'Enter');
+  await behind('.grow.focused');
+  await behind('.pstate');
+});
+
 const toSearch = async (page, text) => {
   await page.evaluate(() => App.ctx.goSection('search'));
   await page.keyboard.type(text);

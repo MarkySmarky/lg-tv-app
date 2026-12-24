@@ -220,6 +220,8 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .stile .plate .initials .icon { width: 52px; height: 52px; }
 .plate.sq .logo, .tile.card .sq .logo, .player .stile .sq .logo { max-width: 78%; max-height: 78%; }
 .plate.lg.sq .logo { max-height: 90%; }
+/* Many station logos are white, made for a dark page: the same grey as in the lists shows them and dark ones. */
+.plate.sq.has-logo, .row.channels .tile.card .art.sq.has-logo, .player .stile .plate.sq.has-logo { background: var(--plate-row); }
 .player.radio { background: var(--night) var(--base); }
 .player.radio .state { background: none; }
 .radio .state::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
