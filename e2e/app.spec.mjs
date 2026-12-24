@@ -918,7 +918,7 @@ test('Settings, About: the version, the channel list\'s date, and the legal page
   await toSetting(page, 'Version');
   await expect(settingValue(page)).toHaveText('1.0.0');
   await toSetting(page, 'Channel list');
-  await expect(settingValue(page)).toHaveText('iptv-org, 1 January 2026');
+  await expect(settingValue(page)).toHaveText('Updated 1 January 2026');
   await toSetting(page, 'Legal and privacy');
   await press(page, 'Enter');
   await expect(screenTitle(page)).toHaveText('Legal and privacy');

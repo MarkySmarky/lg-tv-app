@@ -294,7 +294,7 @@
       }, function () { return null; });
     }).then(function (data) {
       if (data) return data;
-      say('Getting the channel list from iptv-org…');
+      say('Getting the channel list…');
       return buildFromIptv().then(function (r) { return Src.parse(r.json); });
     }).then(function (data) {
       starting = false;
@@ -313,7 +313,8 @@
       setTimeout(maybeRefresh, App.config.refreshDelayMs);
     }).catch(function (err) {
       starting = false; failed = true;
-      say('Could not get the channel list (' + err.message + '). Check that the TV is online. Press OK to try again.', true);
+      console.warn('No channel list:', err.message);   // not on screen: it can hold the address
+      say('Could not get the channel list. Check that the TV is online. Press OK to try again.', true);
     });
   }
 

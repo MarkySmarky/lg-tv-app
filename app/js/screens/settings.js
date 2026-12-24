@@ -102,7 +102,7 @@
       { id: 'version', group: 'About', name: 'Version', value: function () { return App.config.version; }, ok: none },
       { id: 'list', group: 'About', name: 'Channel list',
         value: function () {
-          return 'iptv-org, ' + new Date(ctx.catalog.data.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+          return 'Updated ' + new Date(ctx.catalog.data.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
         }, ok: none },
       { id: 'legal', group: 'About', name: 'Legal and privacy', value: none, ok: function () { ctx.openLegal(); } }
     ]);
