@@ -942,3 +942,21 @@ test('audio: a silent station is not nudged; it reconnects after 10 s', async ()
   assert.equal(t.states.at(-1), 'buffering:Reconnecting…');
   assert.deepEqual(t.played, ['https://r/live', 'https://r/live']);
 });
+
+// LG webOS 5, 2026-12-24: an endless MP3 played, but took 10.6 s to start; a TV channel's 8 s would give up on it.
+test('audio: a station gets 20 s to start, also when it is known to work and when it reconnects', async () => {
+  const t = probed();
+  t.probe.known = (u) => ({ url: u, kind: 'alive', stream: true });
+  t.tuner.tune(RADIO, t.listener);
+  t.probe.calls[0].answer(['alive'], [{ stream: true }]);
+  await tick();
+  t.clock.tick(19999);
+  assert.equal(t.states.at(-1), 'tuning:1/1');
+  t.video.fire('playing');
+  t.video.fire('ended');
+  assert.equal(t.states.at(-1), 'buffering:Reconnecting…');
+  t.clock.tick(19999);
+  assert.equal(t.states.at(-1), 'buffering:Reconnecting…');
+  t.clock.tick(1);
+  assert.equal(t.states.at(-1), 'offair:down');
+});

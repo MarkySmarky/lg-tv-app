@@ -5,7 +5,7 @@
 (function (App) {
   'use strict';
 
-  var DEFAULTS = { startTimeout: 12000, probedStartMs: 8000, probeMs: 4000, stallDelay: 600, stuckMs: 10000, liveOffset: 16,
+  var DEFAULTS = { startTimeout: 12000, probedStartMs: 8000, radioStartMs: 20000, probeMs: 4000, stallDelay: 600, stuckMs: 10000, liveOffset: 16,
     pollMs: 250, stallMs: 1500, seekGraceMs: 8000, rungMs: 1000, driftCooldownMs: 5000 };
   // Order to try URLs in, by what the probe found. Missing kinds are never tried.
   var RANK = { alive: 0, unprobed: 1, unknown: 1, pending: 1, transient: 2 };
@@ -197,7 +197,8 @@
     else this.emit({ type: 'tuning', channel: ch, source: this.idx + 1, total: this.order.length });
     this.timer = this.timers.set(function () {
       if (my === self.attempt) self.advance();
-    }, note ? this.opt('stuckMs') : src.kind === 'alive' ? this.opt('probedStartMs') : this.opt('startTimeout'));
+    }, ch.r ? this.opt('radioStartMs')               // an LG takes 10.6 s to start an endless MP3
+      : note ? this.opt('stuckMs') : src.kind === 'alive' ? this.opt('probedStartMs') : this.opt('startTimeout'));
   };
 
   Tuner.prototype.advance = function () {
