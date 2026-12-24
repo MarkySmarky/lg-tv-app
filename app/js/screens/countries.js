@@ -140,20 +140,20 @@
   function Categories(ctx, country) {
     var self = this, cat = ctx.catalog;
     this.ctx = ctx;
-    this.section = ctx.stations ? 'radio' : 'categories';
+    this.section = 'categories';
     this.el = UI.el('div', 'screen categories-screen');
     var header = UI.el('div', 'header');
-    header.appendChild(UI.el('h1', null, ctx.stations ? 'Genres · ' + cat.titleFor('country', country) : 'Categories'));
+    header.appendChild(UI.el('h1', null, 'Categories'));
     this.count = UI.el('div', 'count');
     header.appendChild(this.count);
     this.picker = UI.el('div', 'button picker');
     this.picker.addEventListener('mouseenter', function () { self.focusPicker(); });
     this.picker.addEventListener('click', function () { self.step(1); });
-    if (!ctx.stations) header.appendChild(this.picker);   // radio has one country at a time
+    header.appendChild(this.picker);
     this.el.appendChild(header);
     var sections = cat.countrySections(ctx.localCountry), seen = {};
-    this.options = ctx.stations ? [country] : [null];
-    if (!ctx.stations) sections.mine.concat(sections.az).forEach(function (c) {
+    this.options = [null];
+    sections.mine.concat(sections.az).forEach(function (c) {
       // Countries whose channels have no categories would only show an empty grid: leave them out.
       if (!seen[c.code] && (cat.byCountry[c.code] || []).some(function (ch) { return ch.k.some(function (k) { return cat.categoryById[k]; }); })) { seen[c.code] = true; self.options.push(c.code); }
     });
@@ -168,12 +168,12 @@
     this.picker.appendChild(UI.icon('left'));
     this.picker.appendChild(UI.icon('right'));
     this.items = ctx.catalog.categoriesIn(country);
-    this.count.textContent = this.items.length + (ctx.stations ? ' genres' : ' categories');
+    this.count.textContent = this.items.length + ' categories';
     if (this.grid) this.el.removeChild(this.grid.el);
     this.grid = new UI.VirtualGrid({
       items: this.items, cols: COLS, tileH: 132, rowGap: GAP, colGap: GAP, height: rowsHeight(5, 132),
       emptyText: 'No categories for this country.',
-      make: function (k) { return UI.categoryTile(k, store, ctx.stations); },
+      make: function (k) { return UI.categoryTile(k, store); },
       ok: function (k) { self.open(k); },
       onFocus: function () { if (self.inPicker) { self.inPicker = false; self.picker.classList.remove('focused'); } }
     });
@@ -203,7 +203,7 @@
 
   Categories.prototype.onShow = function () {
     if (this.inPicker) this.focusPicker(); else this.grid.refocus();
-    UI.hints([['OK', 'Open']].concat(this.ctx.stations ? [['Back', 'Back']] : [['up', 'Country'], ['', 'Pin to Home', 'yellow']], [['left', 'Menu']]));
+    UI.hints([['OK', 'Open'], ['up', 'Country'], ['', 'Pin to Home', 'yellow'], ['left', 'Menu']]);
   };
 
   Categories.prototype.onAction = function (a) {
@@ -218,7 +218,7 @@
     if (a === 'fav') { if (k) { this.ctx.togglePin('category', k.id); this.grid.refreshTile(this.grid.index); } return true; }
     if (a === 'up' || a === 'down' || a === 'left' || a === 'right') {
       if (this.grid.move(a)) return true;
-      if (a === 'up') { if (!this.ctx.stations) this.focusPicker(); return true; }
+      if (a === 'up') { this.focusPicker(); return true; }
       return a !== 'left';
     }
     return false;

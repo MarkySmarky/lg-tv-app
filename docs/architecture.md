@@ -29,20 +29,19 @@ play without any list. Stations have the shape of a TV channel with `r: 1`, so t
 Nothing here runs when the app starts, so a radio problem never delays or changes TV.
 
 The Radio screens (`screens/radio.js`) reuse the TV ones: `stationsCtx()` is the app's `ctx` with a country's stations as its
-catalog, so lists, countries, genres and search need no second version. `NowPlaying` is the player with a page instead of a picture.
-
-When `NowPlaying` closes, its station moves to `ctx.bar` (`radio-bar.js`), which owns the sound while the person browses and draws the
-player on Home and the Radio page. There is one `<video>`, so while `ctx.bar.on` no screen may use the tuner: lists show no preview: they name the station and
+catalog, so countries and search need no second version. Stations have no full-screen player: they are on a dial
+(`screens/dial.js`), which plays the station under its needle. It holds a country's stations, with its genres in a row above, or
+the list a station was opened from.
+OK on the dial, or opening a station anywhere (`ctx.play`), hands it to `ctx.bar` (`radio-bar.js`), which owns the sound while the person browses and draws the player on Home and the Radio page. There is one `<video>`, so while `ctx.bar.on` no screen may use the tuner: lists show no preview: they name the station and
 offer to stop it (the red button, or a click). A TV's media pipeline plays one stream at a time, so radio and a muted
-preview cannot run together (tried on an LG with webOS 5, `tools/radio-test/`).
-A TV channel in full screen takes the `<video>` and the radio stays stopped.
+preview cannot run together (tried on an LG with webOS 5, `tools/radio-test/`). A TV channel in full screen takes the `<video>` and the radio stays stopped.
 
 ## 2. App layers
 
 ```mermaid
 flowchart TB
   subgraph screens["Screens (app/js/screens)"]
-    home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"] --- radio["radio + now playing"] --- settings["settings + themes"]
+    home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"] --- radio["radio + dial"] --- settings["settings + themes"]
   end
   subgraph core["Shared core (app/js), identical on every TV, ES2017"]
     nav["nav + keys"] --- store["store"] --- catalog["catalog"] --- tuner["tuner + probe"] --- ui["ui + menu"]

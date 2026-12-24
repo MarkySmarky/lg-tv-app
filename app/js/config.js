@@ -21,6 +21,8 @@
     // Playback timings (ms): source start timeout, guide preview delay, stall badge delay, stuck limit.
     startTimeout: 12000,
     previewDelay: 250,   // short enough to feel instant, long enough that holding ▲▼ doesn't tune every row
+    openDelay: 700,      // the radio dial just opened: a slow TV draws and loads its logos first, then the sound starts
+    turnDelay: 500,      // the dial turned: longer than between two presses, so stations passed on the way aren't tuned
     stallDelay: 600,
     stuckMs: 10000,
     restAfter: 120000,  // now playing on radio: how long without a button before the screen rests

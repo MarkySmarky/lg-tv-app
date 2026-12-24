@@ -322,7 +322,7 @@ test('preview starts only after focus rests (a quarter second)', async ({ page }
   await expect(page.locator('.preview .pstate.idle .plate.mini')).toHaveCount(1);
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__played)).toEqual(['https://s/f24-stall.m3u8']);
-  await expect(page.locator('.preview-info .title')).toHaveText('Stall TV');
+  await expect(page.locator('.preview-info .title > span').first()).toHaveText('Stall TV');
 });
 
 test('the preview in a list plays with sound', async ({ page }) => {
@@ -699,7 +699,7 @@ test('the list preview shows what is on now', async ({ page }) => {
   ] }));
   await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
   await press(page, 'Enter');                               // Israel list, Kan 11 focused
-  await expect(page.locator('.preview-info .title')).toHaveText('Kan 11');
+  await expect(page.locator('.preview-info .title > span:not(.flag-name)')).toHaveText('Kan 11');
   await expect(page.locator('.preview-info .sub')).not.toContainText(' of ');   // the row number says it
   const show = page.locator('.preview-info .onnow .show').first();
   await expect(show).toHaveText('חדשות הערב');
@@ -752,9 +752,9 @@ test('without a guide, or when it fails to load, the card shows the channel alon
   await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
   await press(page, 'Enter');                               // Kan 11: its guide fails
   await expect(page.locator('.preview-info')).not.toHaveClass(/has-guide/);
-  await expect(page.locator('.preview-info .title')).toHaveText('Kan 11');
+  await expect(page.locator('.preview-info .title > span:not(.flag-name)')).toHaveText('Kan 11');
   await press(page, 'ArrowDown');                           // i24 News: no guide at all
-  await expect(page.locator('.preview-info .title')).toHaveText('i24 News');
+  await expect(page.locator('.preview-info .title > span:not(.flag-name)')).toHaveText('i24 News');
   await expect(page.locator('.preview-info')).not.toHaveClass(/has-guide/);
   await expect(page.locator('.preview-info .onnow')).toHaveCount(0);
 });

@@ -1,5 +1,5 @@
 // Radio: its page (your stations, your country's, countries), a country's list, and what plays now.
-// Lists, countries, genres and the player are the TV ones: ctx.radio (radio-source.js) gives a country's
+// Countries and search are the TV ones, and stations are on a dial (dial.js): ctx.radio (radio-source.js) gives a country's
 // stations as a catalog, and stationsCtx() is the app's ctx with that catalog in place of the TV one.
 (function (App) {
   'use strict';
@@ -19,10 +19,12 @@
 
   function stationsCtx(ctx, catalog) {
     var r = Object.create(ctx);
-    r.stations = true;       // says "stations" and "genres", and pins nothing
+    r.stations = true;       // says "stations", and pins nothing
     r.catalog = catalog;
-    r.openList = function (type, id, country, from) { ctx.show(new S.ChannelList(r, type, id, country, from)); };
-    r.openCategories = function (country) { ctx.show(new S.Categories(r, country)); };
+    r.openList = function (type, id) {
+      var genre = type === 'category';
+      ctx.show(new S.Dial(r, { country: genre ? catalog.data.countries[0].code : id, genre: genre ? id : '' }));
+    };
     r.togglePin = function () {};
     return r;
   }
@@ -185,7 +187,7 @@
     return false;
   };
 
-  // ----- a country on its way: its name and a word on how it goes; the list takes its place -----
+  // ----- a country on its way: its name and a word on how it goes; the dial takes its place -----
   function Stations(ctx, country) {
     this.ctx = ctx;
     this.country = country;
@@ -207,7 +209,7 @@
       if (self.gone) return;
       code = cat.data.countries[0].code;
       if (!cat.data.channels.length) { self.say('No stations here.'); return; }
-      self.ctx.swap(self, new S.ChannelList(stationsCtx(self.ctx, cat), 'country', code));
+      self.ctx.swap(self, new S.Dial(stationsCtx(self.ctx, cat), { country: code }));
     }, function () {
       if (self.gone) return;
       self.failed = true;
@@ -227,144 +229,8 @@
   };
   Stations.prototype.destroy = function () { this.gone = true; };
 
-  // ----- what plays now -----
-  // The player, with a page of its own instead of a picture, and a dark resting screen when nobody touches
-  // the remote for a while: a logo that stays for hours can burn into an OLED screen.
-  var PLACES = [[240, 300], [1080, 620], [620, 160], [260, 700], [1100, 240], [700, 460]];   // left, top in px, one a minute
-
-  function NowPlaying(ctx, list, index, onReturn) {
-    S.Player.call(this, ctx, list, index, onReturn);
-    this.el.classList.add('radio');
-    this.clock = true;        // the clock stays: there is no picture under it
-    this.unit = 'station';
-    this.drawn = '';          // the station the page shows
-  }
-  NowPlaying.prototype = Object.create(S.Player.prototype);
-
-  NowPlaying.prototype.render = function () {
-    var st = this.st, ch = this.channel(), s = this.state;
-    if (st.type !== 'playing') this.napping = false;             // something to see: stay here
-    if (st.type === 'offair') {
-      this.wake();
-      this.drawn = '';
-      S.Player.prototype.render.call(this);
-      return;
-    }
-    if (this.drawn !== ch.id) this.draw(ch);
-    s.className = 'state ' + st.type;
-    this.note.textContent = st.type === 'buffering' ? st.note : st.type === 'paused' ? 'Stopped. Press OK to play.' : st.type !== 'tuning' ? ''
-      : st.source > 1 ? 'Trying source ' + st.source + ' of ' + st.total : 'Connecting. This can take a few seconds.';
-    this.star.style.display = this.ctx.store.isFav(ch.id) ? '' : 'none';
-    if (st.type === 'playing') this.restSoon(); else this.wake();
-  };
-
-  NowPlaying.prototype.draw = function (ch) {
-    var ctx = this.ctx, box = UI.el('div', 'center'), name = UI.el('div', 'msg'), sub = UI.el('div', 'sub');
-    var country = ctx.catalog.countryByCode[ch.c], genre = (App.radioGenres || {})[ch.k[0]];
-    this.drawn = ch.id;
-    this.state.innerHTML = '';
-    box.appendChild(UI.disc(ch, 'big'));
-    name.appendChild(UI.el('span', null, ch.n)).dir = 'auto';
-    this.star = name.appendChild(UI.icon('favorites'));
-    box.appendChild(name);
-    if (country) sub.appendChild(UI.where(country));
-    if (genre) sub.appendChild(UI.el('span', null, (country ? '· ' : '') + genre));
-    box.appendChild(sub);
-    this.note = box.appendChild(UI.el('div', 'note'));
-    box.appendChild(UI.loadbar());
-    this.state.appendChild(box);
-  };
-
-  NowPlaying.prototype.plate = function (ch) { return UI.stationPlate(ch, 'splate'); };
-  NowPlaying.prototype.typeDigit = function () {};             // stations have no numbers
-
-  NowPlaying.prototype.renderHints = function () {
-    if (this.resting) { UI.hints([]); return; }
-    if (this.strip || this.st.type === 'tuning' || this.st.type === 'offair') { S.Player.prototype.renderHints.call(this); return; }
-    UI.hints([['OK', this.st.type === 'paused' ? 'Play' : 'Stop'], ['updown', 'Stations'], ['CH+/CH−', 'Change station'],
-      ['', this.ctx.store.isFav(this.channel().id) ? 'Remove favorite' : 'Favorite', 'yellow'], ['Back', this.st.type === 'paused' ? 'Back' : 'Browse while it plays']]);
-  };
-
-  NowPlaying.prototype.onAction = function (a) {
-    if (this.resting) { this.rouse(); return true; }
-    if (a === 'ok' && !this.strip && this.st.type !== 'offair') { this.toggle(); return true; }
-    var used = S.Player.prototype.onAction.call(this, a);
-    if (used) this.restSoon();
-    if (a === 'fav' && this.st.type !== 'offair') { this.render(); this.renderHints(); }
-    return used;
-  };
-
-  NowPlaying.prototype.toggle = function () {
-    if (this.st.type === 'paused') { this.start(); return; }
-    this.endZap();
-    this.ctx.tuner.stop();
-    this.onState({ type: 'paused' });
-  };
-
-  // Nobody touched the remote while browsing: this screen comes up resting, and a button goes back to where they were.
-  NowPlaying.prototype.nap = function () { this.napping = true; clearTimeout(this.restTimer); this.rest(); };
-  NowPlaying.prototype.rouse = function () {
-    var napping = this.napping;
-    this.wake();
-    if (napping) this.ctx.back(); else this.restSoon();
-  };
-
-  NowPlaying.prototype.restSoon = function () {
-    var self = this;
-    clearTimeout(this.restTimer);
-    if (!this.resting && this.st.type === 'playing') this.restTimer = setTimeout(function () { self.rest(); }, App.config.restAfter);
-  };
-
-  NowPlaying.prototype.rest = function () {
-    var self = this, el = this.resting = UI.el('div', 'rest'), time = el.appendChild(UI.el('div', 'time')), place = 0;
-    if (this.strip) this.closeStrip();
-    el.appendChild(UI.el('div', 'rname', this.channel().n)).dir = 'auto';
-    function tick() {
-      var now = App.Format.clock(new Date(), self.ctx.store.setting('h12'));
-      if (now === time.textContent) return;
-      time.textContent = now;                                  // a new minute, a new place
-      el.style.left = PLACES[place % PLACES.length][0] + 'px';
-      el.style.top = PLACES[place++ % PLACES.length][1] + 'px';
-    }
-    tick();
-    this.restTick = setInterval(tick, 5000);
-    this.el.classList.add('resting');
-    this.el.appendChild(el);
-    this.el.addEventListener('click', this.onWake = function (e) { e.stopPropagation(); self.rouse(); }, true);
-    document.getElementById('clock').style.display = 'none';
-    this.renderHints();
-  };
-
-  NowPlaying.prototype.wake = function () {
-    clearTimeout(this.restTimer);
-    if (!this.resting) return;
-    clearInterval(this.restTick);
-    this.el.removeEventListener('click', this.onWake, true);
-    this.el.classList.remove('resting');
-    this.el.removeChild(this.resting);
-    this.resting = null;
-    document.getElementById('clock').style.display = '';
-    this.renderHints();
-  };
-
-  NowPlaying.prototype.onVisibility = function (hidden) {
-    this.napping = false;
-    if (hidden) this.wake();
-    if (this.st.type !== 'paused') S.Player.prototype.onVisibility.call(this, hidden);
-  };
-  NowPlaying.prototype.destroy = function () {
-    var st = this.st.type;
-    this.wake();
-    if (st === 'offair') { S.Player.prototype.destroy.call(this); return; }
-    this.endZap();
-    clearTimeout(this.stripTimer);
-    this.ctx.bar.take(this.list, this.index, st !== 'paused');       // it plays on
-    if (this.onReturn) this.onReturn(this.index);
-  };
-
   App.yourStations = yourStations;
   App.stationsCtx = stationsCtx;
   S.Radio = Radio;
   S.Stations = Stations;
-  S.NowPlaying = NowPlaying;
 })(window.App = window.App || {});

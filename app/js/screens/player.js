@@ -86,7 +86,7 @@
       this.buttons = [];
       if (next) this.buttons.push(['Next ' + this.unit + ': ' + next.n, function () { self.zap(1); }]);
       this.buttons.push(['Try again', function () { self.ctx.tuner.stop(); self.start(); }]);
-      this.buttons.push([this.onReturn ? 'Back to list' : ch.r ? 'Back' : 'Back to Home', function () { self.ctx.back(); }]);
+      this.buttons.push([this.onReturn ? 'Back to list' : 'Back to Home', function () { self.ctx.back(); }]);
       this.buttons.forEach(function (bt, i) {
         var e = UI.el('div', 'obtn', bt[0]);
         e.addEventListener('mouseenter', function () { self.focusButton(i); });

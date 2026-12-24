@@ -11,11 +11,11 @@ const title = (page) => page.locator('.screen:visible h1');
 const focused = (page) => page.locator('.screen:visible .focused');
 const row = (page, name) => page.locator('.screen:visible .row', { has: page.locator('h2', { hasText: name }) });
 const names = (page, name) => row(page, name).locator('.tile .name');
-const now = (page) => page.locator('.player.radio .msg span');
+const now = (page) => page.locator('.dial .dname > span:first-child');   // the station under the needle
 const played = (page) => page.evaluate(() => window.__played.slice());
 const right = (n) => Array(n).fill('ArrowRight');
 const hearing = async (page, name) => {
-  await expect(page.locator('.player.radio .state')).toHaveClass(/playing/);
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
   await expect(now(page)).toHaveText(name);
 };
 
@@ -88,22 +88,129 @@ test('played and favorite stations come first, the focus stays, and Recent on Ho
   await expect(names(page, 'Favorites')).toHaveText(['Bet']);
 });
 
-test('a country and a genre: the list, its preview and Now playing', async ({ page }) => {
+const needle = now;
+
+test('a country is a dial: Left and Right tune, CH+ and CH- jump, and the scale has no numbers or names', async ({ page }) => {
+  await open(page);
+  answers = (url) => url.includes('countrycode=IL') ? Array.from({ length: 25 }, (_, i) => station(i ? 'Station ' + String.fromCharCode(65 + i) : 'Alef')) : answer(url);
+  await toStations(page);
+  await expect(page.locator('.dial .count')).toHaveText('25 stations');
+  await expect(needle(page)).toHaveText('Alef');
+  await expect(page.locator('.dial .scale')).toHaveText('');
+  await press(page, 'ArrowRight');
+  await expect(needle(page)).toHaveText('Station B');
+  await expect(page.locator('.dlogo')).toHaveCount(5);
+  await press(page, 'PageUp');
+  await expect(needle(page)).toHaveText('Station L');
+  await expect(page.locator('.dlogo')).toHaveCount(7);
+  await press(page, 'PageDown', 'PageDown');
+  await expect(needle(page)).toHaveText('Alef');
+  await press(page, 'PageUp', 'PageUp', 'PageUp', 'ArrowRight');
+  await expect(needle(page)).toHaveText('Station Y');
+  await press(page, 'PageDown', 'PageDown', 'PageDown', 'ArrowLeft');
+  await expect(page.locator('#menu .mi.focused')).toContainText('Radio');
+});
+
+test('the dial plays the station under the needle; fast turning plays only the last one', async ({ page }) => {
   await open(page);
   await toStations(page);
-  await expect(page.locator('.screen:visible .count')).toHaveText('10 stations');
-  await expect(page.locator('.pstate.radio')).toHaveClass(/playing/);
-  await expect(page.locator('.pstate .ring')).toHaveCount(2);
-  await press(page, 'ArrowRight');
-  await expect(title(page)).toHaveText('Genres · Israel');
-  await expect(page.locator('.screen:visible .tile .name')).toHaveText([/News and talk$/, /Jazz and soul$/]);
-  await press(page, 'ArrowRight', 'Enter');
-  await expect(title(page)).toHaveText('Jazz and soul · Israel');
-  await press(page, 'ArrowDown', 'Enter');
-  await hearing(page, 'Bet');
-  await expect(page.locator('.player.radio .sub')).toHaveText(/Israel.*Jazz and soul/);
+  await expect.poll(async () => (await played(page)).length).toBe(1);
+  await press(page, ...right(4));
+  await expect.poll(async () => (await played(page)).length).toBe(2);
+  await page.waitForTimeout(600);
+  expect((await played(page)).length).toBe(2);
+  await press(page, 'Enter');
+  await hearing(page, 'He');
+  await press(page, 'PageUp');
+  await hearing(page, 'Vav');
+  await expect(needle(page)).toHaveText('Vav');                   // one screen: nothing to come back from
+  await press(page, 'y');
+  await expect(page.locator('.dial .dname .icon')).toHaveCount(1);
   await press(page, 'Escape');
-  await expect(focused(page)).toContainText('Bet');
+  await expect(names(page, 'Your stations')).toContainText(['Vav']);
+  expect(await page.evaluate(() => document.getElementById('video').paused)).toBe(false);   // it plays on
+});
+
+test('genres are bands above the dial: Up, then Left and Right; the station stays when it has the genre', async ({ page }) => {
+  await open(page);
+  await toStations(page);
+  await expect(page.locator('.band')).toHaveText(['All', 'News and talk', 'Jazz and soul']);
+  await press(page, 'ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowRight');
+  await expect(page.locator('.band.on')).toHaveText('Jazz and soul');
+  await expect(page.locator('.dial .count')).toHaveText('2 stations');
+  await expect(needle(page)).toHaveText('Bet');
+  await expect(page.locator('.dial .dsub')).toContainText('Jazz and soul');
+  await press(page, 'ArrowDown', 'ArrowLeft', 'Enter');
+  await hearing(page, 'Alef');
+  await press(page, 'PageUp', 'PageUp');
+  await hearing(page, 'Alef');                                    // two stations in the genre: round and back
+  await expect(page.locator('.band.on')).toHaveText('Jazz and soul');
+});
+
+test('opening the dial draws it first: the stream starts a moment later', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { App.config.openDelay = 60000; });
+  await toStations(page);
+  await page.waitForTimeout(600);
+  expect(await played(page)).toEqual([]);
+  await expect(page.locator('.dlogo')).toHaveCount(4);              // the sides follow the middle one
+  await press(page, 'ArrowRight');                                  // turning doesn't wait that long
+  await expect.poll(async () => (await played(page)).length).toBe(1);
+});
+
+test('more genres than fit: the row of genres slides to the chosen one', async ({ page }) => {
+  await open(page);
+  const tags = ['news', 'pop', 'rock', 'jazz', 'classical', 'house', 'oldies', 'sport', 'religious', 'country', 'hiphop', 'kids', 'folk', 'latin', 'ambient', 'culture'];
+  answers = (url) => url.includes('countrycode=IL') ? tags.map((t, i) => station(i ? 'With ' + t : 'Alef', { tags: t })) : answer(url);
+  await toStations(page);
+  const n = await page.locator('.band').count(), last = page.locator('.band').nth(n - 1);
+  expect(n).toBeGreaterThan(8);   // more than the row holds
+  await press(page, 'ArrowUp', ...right(n - 1));
+  await expect(last).toHaveClass(/on/);
+  await expect.poll(async () => { const b = await last.boundingBox(); return b.x + b.width; }).toBeLessThanOrEqual(1890);
+  await press(page, ...Array(n - 1).fill('ArrowLeft'));
+  await expect.poll(async () => Math.round((await page.locator('.band').first().boundingBox()).x)).toBe(160);
+});
+
+test('the dial works with a pointer', async ({ page }) => {
+  await open(page);
+  await toStations(page);
+  await page.locator('.dlogo.p2').click();
+  await expect(needle(page)).toHaveText('Gimel');
+  await page.locator('.dlogo.p1').click();
+  await expect(needle(page)).toHaveText('Dalet');
+  await page.locator('.band', { hasText: 'Jazz' }).click();
+  await expect(needle(page)).toHaveText('Alef');
+  await page.locator('.dlogo.p0').click();
+  await hearing(page, 'Alef');
+});
+
+test('a station that fails says so on the dial, and it still turns', async ({ page }) => {
+  await open(page);
+  answers = (url) => url.includes('countrycode=IL') ? [IL[0], station('Gone', { url_resolved: 'https://s/gone-dead.mp3' }), IL[1]] : answer(url);
+  await toRadio(page);
+  await expect(focused(page)).toContainText('Alef');
+  await press(page, ...right(3), 'Enter', 'ArrowRight');
+  await expect(needle(page)).toHaveText('Gone');
+  await expect(page.locator('.dial .dsub')).toContainText(/off-air/i, { timeout: 10000 });
+  await press(page, 'ArrowRight');
+  await expect(needle(page)).toHaveText('Bet');
+  await expect(page.locator('.dial .dsub')).not.toContainText(/off-air/i);
+});
+
+test('the flag stands beside the name in the previews, and the country\'s name only without it', async ({ page }) => {
+  await open(page);
+  const flag = page.locator('.screen:visible .flag'), inWords = page.locator('.screen:visible .flag-name');
+  await page.route('https://flagcdn.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"/>' }));
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  await expect(page.locator('.preview-info .title .flag')).toHaveCount(1);
+  await expect(page.locator('.preview-info')).not.toContainText('Israel');
+  await press(page, 'Escape');
+  await toStations(page);
+  await expect(page.locator('.dname .flag')).toHaveCount(1);
+  await expect(inWords).toHaveCount(0);
+  await flag.evaluate((f) => f.onerror());
+  await expect(inWords).toHaveText('Israel');
 });
 
 test('another country: from All countries, and then it is on the page', async ({ page }) => {
@@ -114,7 +221,7 @@ test('another country: from All countries, and then it is on the page', async ({
   await expect(page.locator('.screen:visible .tile .name', { hasText: 'United Kingdom' })).toHaveCount(1);
   await press(page, 'ArrowDown', 'Enter');
   await expect(title(page)).toHaveText('France');
-  await expect(page.locator('.screen:visible .grow')).toHaveCount(2);
+  await expect(page.locator('.dial .count')).toHaveText('2 stations');
   await press(page, 'Escape', 'Escape');
   await expect(names(page, 'Countries')).toHaveText(['Israel', 'France', 'All countries']);
 });
@@ -130,7 +237,7 @@ test('a country without stations says so', async ({ page }) => {
 test('with a silent or no preview, a station plays only on OK', async ({ page }) => {
   await open(page, { settings: { autoPinned: 'IL', preview: 'silent' } });
   await toStations(page);
-  await press(page, 'ArrowDown');
+  await press(page, 'ArrowRight');
   await page.waitForTimeout(600);
   expect(await played(page)).toEqual([]);
   await press(page, 'Enter');
@@ -138,21 +245,40 @@ test('with a silent or no preview, a station plays only on OK', async ({ page })
   expect(await page.evaluate(() => document.getElementById('video').muted)).toBe(false);
 });
 
-test('Now playing: the arrows open the station bar, CH+ and Blue change station, digits do nothing', async ({ page }) => {
+test('a station is played on the dial itself: OK plays and stops it, Back leaves it playing', async ({ page }) => {
+  await open(page);
+  await toStations(page);
+  await expect(page.locator('#hints')).toContainText('Play');
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+  await expect(page.locator('.dial .dsub')).toContainText('On air');
+  await expect(page.locator('.player')).toHaveCount(0);
+  await press(page, 'Enter');
+  await expect(page.locator('.dial')).not.toHaveClass(/onair/);
+  await expect(page.locator('.dial .dsub')).toContainText('Press OK to play this station.');
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+  await press(page, 'Escape');
+  await expect(title(page)).toHaveText('Radio');
+  await expect(page.locator('#radiobar')).toHaveClass('playing');
+});
+
+test('a station opened from the page is on a dial of that list, playing: CH+ changes station, digits do nothing', async ({ page }) => {
   await open(page);
   await toRadio(page);
   await expect(focused(page)).toContainText('Alef');
-  await press(page, 'Enter');
-  await hearing(page, 'Alef');
+  await press(page, 'ArrowRight', 'Enter');
+  await hearing(page, 'Bet');
+  await expect(page.locator('.dial .count')).toHaveText('10 stations');
   await press(page, '5');
   await page.waitForTimeout(300);
   await expect(page.locator('#toast.show')).toHaveCount(0);
-  await press(page, 'ArrowUp', 'ArrowRight', 'ArrowRight', 'Enter');
-  await hearing(page, 'Gimel');
   await press(page, 'PageUp');
-  await hearing(page, 'Dalet');
-  await press(page, 'b');
   await hearing(page, 'Gimel');
+  await press(page, 'PageDown');
+  await hearing(page, 'Bet');
+  await press(page, 'Escape');
+  await expect(row(page, 'Israel').locator('.focused')).toContainText('Bet');
 });
 
 test('CH+ and CH- stay in one kind: from a list with both, TV goes to TV and radio to radio', async ({ page }) => {
@@ -172,24 +298,23 @@ test('CH+ and CH- stay in one kind: from a list with both, TV goes to TV and rad
   await press(page, 'PageUp');
   await hearing(page, 'Bet');
   await press(page, 'Escape');
-  await press(page, 'Escape');
   await expect(focused(page)).toContainText('Bet');              // the list follows, by its own numbering
   await start('Kan 11');
   await expect(page.locator('.player:not(.radio) .state')).toHaveClass(/playing/);
   await press(page, 'PageUp', 'PageUp');
   await page.waitForTimeout(1200);
-  await expect(page.locator('.player.radio')).toHaveCount(0);
+  await expect(page.locator('.dial')).toHaveCount(0);
   expect((await played(page)).slice(-1)[0]).toMatch(/kan|f24/);
 });
 
-test('a station that is off-air offers the next one, another try and Back', async ({ page }) => {
+test('a station that is off-air says so on the dial: OK tries again, Right moves on', async ({ page }) => {
   await open(page);
   answers = (url) => url.includes('countrycode=IL') ? [station('Gone', { url_resolved: 'https://s/gone-dead.mp3' }), IL[0]] : answer(url);
   await toRadio(page);
   await expect(focused(page)).toContainText('Gone');
   await press(page, 'Enter');
-  await expect(page.locator('.player.radio .obtn')).toHaveText(['Next station: Alef', 'Try again', 'Back'], { timeout: 10000 });
-  await press(page, 'Enter');
+  await expect(page.locator('.dial .dsub')).toContainText('Not on air right now. Press OK to try again.', { timeout: 10000 });
+  await press(page, 'ArrowRight', 'Enter');
   await hearing(page, 'Alef');
 });
 
@@ -224,17 +349,17 @@ test('the resting screen moves every minute', async ({ page }) => {
   expect(await at()).not.toBe(was);
 });
 
-test('Daylight: Now playing is light, as there is no picture; the resting screen is dark', async ({ page }) => {
+test('Daylight: the dial is light, as there is no picture; the resting screen is dark', async ({ page }) => {
   await open(page);
   await page.evaluate(() => { App.Theme.apply('daylight'); App.config.restAfter = 1500; });
   await toRadio(page);
   await expect(focused(page)).toContainText('Alef');
   await press(page, 'Enter');
   await hearing(page, 'Alef');
-  const light = () => page.locator('.player.radio').evaluate((e) => Number(/\d+/.exec(getComputedStyle(e).backgroundColor)[0]));
-  expect(await light()).toBeGreaterThan(200);
+  const light = (where) => page.locator(where).evaluate((e) => Number(/\d+/.exec(getComputedStyle(e).backgroundColor)[0]));
+  expect(await light('.screen.dial')).toBeGreaterThan(200);
   await expect(page.locator('.rest')).toBeVisible();
-  expect(await light()).toBeLessThan(40);
+  expect(await light('.rest-cover')).toBeLessThan(40);
 });
 
 test('white logos show: every station logo sits on the grey that shows white and dark ones', async ({ page }) => {
@@ -251,11 +376,12 @@ test('white logos show: every station logo sits on the grey that shows white and
   await behind('.home .tile.focused');
   await press(page, 'Enter');
   await hearing(page, 'Alef');
-  await behind('.player .disc');
-  await press(page, 'ArrowUp');
-  await behind('.player .stile.focused');
-  await press(page, 'Escape', 'Escape');
+  await behind('.dlogo.p0');
+  await press(page, 'Escape');
   await press(page, ...right(8), 'Enter');
+  await behind('.dlogo.p0');
+  await press(page, 'y');
+  await page.evaluate(() => App.ctx.goSection('favorites'));
   await behind('.grow.focused');
   await behind('.pstate');
 });

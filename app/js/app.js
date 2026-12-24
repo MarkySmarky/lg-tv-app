@@ -52,8 +52,9 @@
       if (!bar.on) return;
       if (bar.st.type !== 'playing') { touched(); return; }
       if (menu.isOpen) menu.close();
-      ctx.openRadio();
-      top().nap();
+      var onDial = top() instanceof S.Dial;
+      if (!onDial) ctx.openRadio();
+      top().nap(!onDial);
     }, App.config.restAfter);
   }
 
@@ -268,11 +269,20 @@
         else if (!list.every(same)) list = list.filter(same);
         i = list.indexOf(ch);
         if (i < 0) { list = [ch].concat(list); i = 0; }
-        bar.leave();                       // the player has the sound now; a TV channel ends the radio for good
-        push(new (ch.r ? S.NowPlaying : S.Player)(ctx, list, i, onReturn && function (end) { onReturn(from.indexOf(list[end])); }));
+        var back = onReturn && function (end) { onReturn(from.indexOf(list[end])); };
+        if (!ch.r) {
+          bar.leave();                       // the player has the sound now; a TV channel ends the radio for good
+          push(new S.Player(ctx, list, i, back));
+          return;
+        }
+        // A station plays on the dial. The one that already plays is not started again.
+        if (bar.on && bar.channel().id === ch.id) { bar.list = list; bar.index = i; } else bar.take(list, i, true);
+        push(new S.Dial(ctx, { list: list, index: i, title: title, onReturn: back }));
       },
-      // What bar plays, or played last, on its own page.
+      // What bar plays, or played last, on the dial.
       openRadio: function () {
+        var t = top();
+        if (t instanceof S.Dial && t.current() && t.current().id === bar.channel().id) return;
         if (top().panel) top().panel.stopPreview();
         ctx.play(bar.list, bar.index, null, 'Radio');
       },
