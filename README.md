@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Live TV: live TV and radio from around the world, on your own smart TV (LG, Samsung, Android TV, Fire TV). Your coding agent installs it." width="100%">
+  <img src="docs/screenshots/hero.webp" alt="A TV on the wall of a living room in the evening, showing the Home screen of Live TV. Beside it: Live TV, live TV and radio from around the world, on your own smart TV (LG, Samsung, Android TV, Fire TV). Your coding agent installs it." width="100%">
 </p>
 
 <p align="center">
