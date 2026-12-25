@@ -45,8 +45,14 @@ to send one back here for everyone.
 
 ## What it does
 
+**A new TV for your actual TV.** The same screen on the wall and the same remote in your hand. Everything you see on it is new.
+
 <p align="center">
-  <img src="docs/screenshots/tour.png" alt="Four screens: a channel list with the picture playing beside it; the Signal theme's own Home; the Theme screen with its seven themes; and a country's radio stations on a dial in the light Daylight theme" width="100%">
+  <img src="docs/screenshots/living-room.webp" alt="A living room in the evening, with Live TV on the TV on the wall: hot-air balloons over a misty valley, and a bar of channels below them. Above it: A new TV for your actual TV." width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/moments.webp" alt="The same TV at four moments. Seen from the sofa, with the remote on its arm: a list of channels, with a sailing race playing beside it. In the evening: Home, with favorites, recent channels and the radio playing. On a sunny morning: a country's radio stations on a dial, in the light Daylight theme. At night: a concert in full screen, in the Black theme." width="100%">
 </p>
 
 - **Channels by country and category,** with your own country first, search, favorites and what you watched lately.

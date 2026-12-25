@@ -3,24 +3,32 @@
 
 const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Helvetica, Arial, sans-serif" font-weight="bold" text-anchor="middle">${body}</svg>`;
 
-// A TV logo: a coloured badge with one or two lines of type.
-const badge = (color, small, big) => svg(320, 180, `<rect x="30" y="35" width="260" height="110" rx="16" fill="${color}"/>`
-  + (small ? `<text x="160" y="72" font-size="22" letter-spacing="3" fill="#fff">${small}</text><text x="160" y="122" font-size="48" fill="#fff">${big}</text>`
-    : `<text x="160" y="107" font-size="46" fill="#fff">${big}</text>`));
+// A TV channel's logo: a mark and its name, as real ones are, filling its space.
+const logo = (body) => svg(320, 180, body);
+const word = (x, y, size, color, text, more = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" ${more}>${text}</text>`;
 
 // A radio station's logo: square, as stations' icons are.
 const cover = (from, to, top, bottom) => svg(400, 400, `<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`
   + `<rect width="400" height="400" fill="url(#g)"/><text x="200" y="196" font-size="84" fill="#fff">${top}</text><text x="200" y="272" font-size="52" letter-spacing="6" fill="#fff">${bottom}</text>`);
 
 const CHANNELS = [
-  ['news24', 'World News 24', ['news'], badge('#b91c1c', 'WORLD', 'NEWS 24')],
-  ['fun', 'Cartoon Fun', ['kids'], badge('#4f7fe0', 'CARTOON', 'FUN')],
-  ['docs', 'Nature Docs', ['documentary'], badge('#3f8a2e', 'NATURE', 'DOCS')],
-  ['kids', 'Kids TV', ['kids'], badge('#f59e0b', '', 'KIDS TV')],
-  ['music', 'Music Hits', ['music'], badge('#be185d', 'MUSIC', 'HITS')],
-  ['sport', 'Sport 1', ['sports'], badge('#166534', '', 'SPORT 1')],
-  ['travel', 'Travel TV', ['travel'], badge('#0e7490', 'TRAVEL', 'TV')],
+  ['news24', 'World News 24', ['news'], logo('<path fill="#c8102e" d="M42 34h236v78H42z"/>' + word(160, 97, 66, '#fff', '24', 'letter-spacing="2"')
+    + word(160, 146, 25, '#1b1f2a', 'WORLD NEWS', 'letter-spacing="5"'))],
+  ['fun', 'Cartoon Fun', ['kids'], logo('<g stroke="#2b2350" stroke-width="7" stroke-linejoin="round" paint-order="stroke">' + word(160, 78, 44, '#ffc93c', 'cartoon', 'transform="rotate(-5 160 78)"')
+    + word(92, 150, 78, '#ff5d73', 'F', 'transform="rotate(-8 92 130)"') + word(160, 152, 78, '#38c6d9', 'U') + word(230, 150, 78, '#8ac926', 'N', 'transform="rotate(8 230 130)"') + '</g>')],
+  ['docs', 'Nature Docs', ['documentary'], logo('<circle cx="80" cy="90" r="46" fill="#2f7d3b"/><path d="M58 112C54 74 78 62 106 62c2 30-12 54-48 50z" fill="#d9f2c4"/><path d="M52 122 96 74" stroke="#2f7d3b" stroke-width="5"/>'
+    + '<g text-anchor="start" font-family="Georgia, serif">' + word(142, 86, 40, '#1f4d2b', 'Nature') + word(142, 124, 34, '#6b8f5b', 'Docs') + '</g>')],
+  ['kids', 'Kids TV', ['kids'], logo('<circle cx="80" cy="82" r="40" fill="#f94144"/><circle cx="134" cy="82" r="40" fill="#f9a620"/><circle cx="188" cy="82" r="40" fill="#43aa8b"/><circle cx="242" cy="82" r="40" fill="#3f7fe0"/>'
+    + ['k', 'i', 'd', 's'].map((c, i) => word(80 + i * 54, 99, 50, '#fff', c)).join('') + word(161, 156, 26, '#33415c', 'TV', 'letter-spacing="8"'))],
+  ['music', 'Music Hits', ['music'], logo('<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff3d81"/><stop offset="1" stop-color="#6a2cf5"/></linearGradient><rect x="34" y="42" width="96" height="96" rx="28" fill="url(#m)"/>'
+    + '<g fill="#fff"><rect x="52" y="82" width="10" height="28" rx="5"/><rect x="69" y="64" width="10" height="52" rx="5"/><rect x="86" y="74" width="10" height="42" rx="5"/><rect x="103" y="88" width="10" height="18" rx="5"/></g>'
+    + '<g text-anchor="start">' + word(146, 86, 40, '#221a33', 'music') + word(146, 126, 40, '#e0246e', 'hits') + '</g>')],
+  ['sport', 'Kestrel Sport', ['sports'], logo('<path d="M44 60 276 36 262 84 58 100z" fill="#0b5cff"/><path d="M58 108 262 92 250 136 70 146z" fill="#101828"/><g font-style="italic">' + word(160, 86, 38, '#fff', 'KESTREL', 'letter-spacing="1" transform="rotate(-5 160 74)"')
+    + word(160, 135, 34, '#c6ff3d', 'SPORT', 'letter-spacing="4" transform="rotate(-4 160 124)"') + '</g>')],
+  ['travel', 'Travel TV', ['travel'], logo('<circle cx="160" cy="70" r="42" fill="none" stroke="#0e7490" stroke-width="8"/><path d="m178 52-9 27-27 9 9-27z" fill="#f97316"/>' + word(160, 152, 34, '#0b4f63', 'travel tv', 'letter-spacing="2"'))],
 ];
+
+export const favorites = ['travel', 'news24', 'docs', 'music', 'fun'], recent = ['sport', 'kids', 'travel', 'music'];
 
 const STATIONS = [
   ['Harbor FM', 'pop', cover('#0f766e', '#22d3ee', '98', 'HARBOR')],
@@ -52,12 +60,11 @@ export const catalog = {
 export const stations = STATIONS.map(([name, tags]) => ({ stationuuid: slug(name), name, tags, url_resolved: `https://s/${slug(name)}-ok.mp3`,
   homepage: '', favicon: `https://img.demo/${slug(name)}.svg`, countrycode: 'DE', codec: 'MP3', bitrate: 128, hls: 0, lastcheckok: 1 }));
 
-// What "plays": a newsroom, drawn.
-export const picture = svg(1920, 1080, `<rect width="1920" height="1080" fill="#123a78"/>
-  <g fill="none" stroke="#3b6fc0" stroke-width="4" opacity=".7"><circle cx="1500" cy="380" r="270"/><ellipse cx="1500" cy="380" rx="120" ry="270"/><path d="M1230 380h540M1270 250h460M1270 510h460"/></g>
-  <circle cx="860" cy="400" r="120" fill="#e8b08c"/><path d="M740 390q0-140 120-140t120 140q-40-70-120-70t-120 70" fill="#4a2c1a"/>
-  <circle cx="815" cy="400" r="10" fill="#222"/><circle cx="905" cy="400" r="10" fill="#222"/><path d="M815 455q45 35 90 0" fill="none" stroke="#7a3b2a" stroke-width="10" stroke-linecap="round"/>
-  <path d="M620 760q30-220 240-220t240 220" fill="#1f2937"/><path d="M820 545l40 130 40-130z" fill="#fff"/>
-  <path d="M300 760h1320l90 320H210z" fill="#dbe4f0"/>
-  <path fill="#b91c1c" d="M0 640h1920v100H0z"/><path fill="#7f1d1d" d="M0 640h300v100H0z"/>
-  <g fill="#fff" font-size="46"><text x="150" y="707">LIVE</text><text x="340" y="707" text-anchor="start">Morning headlines from around the world</text></g>`);
+// What plays: pictures rendered with blender/programmes.py, and what a channel lays over its picture.
+const caption = (x, y, anchor, size, text, color = '#fff') => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" fill="${color}">${text}</text>`;
+export const programmes = {
+  balloons: { picture: 'balloons.jpg', over: svg(1920, 1080, `<g opacity=".85">${caption(1830, 92, 'end', 34, 'travel tv')}</g>`) },
+  sailing: { picture: 'sailing.jpg', over: svg(1920, 1080, `<g opacity=".95"><path d="M70 56h520v66H70z" fill="#101828"/><path d="M70 56h150v66H70z" fill="#0b5cff"/>${caption(145, 101, 'middle', 32, 'RACE 3')}${caption(250, 101, 'start', 32, 'Harbor Cup')}${caption(566, 101, 'end', 32, '14:32', '#c6ff3d')}`
+    + ['Blue Heron', 'Red Tern', 'Black Swift'].map((boat, i) => `<path d="M70 ${126 + i * 50}h520v46H70z" fill="#101828" opacity=".72"/>${caption(100, 160 + i * 50, 'start', 28, i + 1, '#c6ff3d')}${caption(146, 160 + i * 50, 'start', 28, boat)}${caption(566, 160 + i * 50, 'end', 28, ['LEADER', '+0:08', '+0:15'][i])}`).join('') + '</g>') },
+  concert: { picture: 'concert.jpg', over: svg(1920, 1080, `<g opacity=".9">${caption(1830, 92, 'end', 34, 'music hits')}<path d="M70 56h112v44H70z" fill="#e0246e"/>${caption(126, 88, 'middle', 28, 'LIVE')}</g>`) },
+};

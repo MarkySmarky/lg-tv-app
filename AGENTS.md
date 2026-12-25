@@ -42,6 +42,7 @@ Never uninstall the app from a TV to "fix" an install: that deletes the person's
 - Secrets (certificate passwords, passphrases, tokens) never in logs, output or the repo.
 - **Pictures in the README** are drawn by `npm run screenshots`, never taken by hand: change what a screen or a button
   does, then redraw and commit them. Only invented channels and stations, never a real broadcaster's name or logo.
+  The living room around the TV is [made with Blender](scripts/screenshots/blender/README.md).
 - **No channel list in the repo and nothing published**: TVs download it from iptv-org, and radio stations from Radio Browser, themselves.
   Don't commit `app/data/`, and don't add a job that hosts a list.
 - No personal details (names, emails, home addresses/IPs, exact TV serials) in code, docs or tests;

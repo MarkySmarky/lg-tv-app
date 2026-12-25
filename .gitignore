@@ -4,6 +4,7 @@ dist/
 test-results/
 playwright-report/
 .cache/
+__pycache__/
 .superpowers/
 
 # Local working notes (plans, specs, research): not part of the open-source repo
