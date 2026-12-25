@@ -8,6 +8,7 @@ updating needs something from you, **minor** for something new, **patch** for fi
 
 **On the TV**
 - Home and Radio: the title and the button hints start on the same line as the cards, as the clock ends where they end.
+- Flags fill their circles and cards again, on Home, Radio, Countries and in search. They stood too far to the right.
 
 ## 1.0.0
 

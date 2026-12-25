@@ -210,16 +210,16 @@ test('every row hidden: one tile brings them all back', async ({ page }) => {
 
 test('Home and Radio: the title and the hints start where the cards start, as the clock ends where they end', async ({ page }) => {
   await open(page);
-  const box = (sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right }; });
-  const aligned = async (title) => {
-    await expect(screenTitle(page)).toHaveText(title);
-    const card = await box('.screen:visible .row');
-    expect((await box('.screen:visible h1')).left).toBe(card.left);
-    expect((await box('#hints .hint')).left).toBe(card.left);
-    expect((await box('#clock')).right).toBe(card.right);
-  };
-  await aligned(/Good/);
-  expect((await box('.home .hero-date')).left).toBe((await box('.home .row')).left);
+  // Measured in one go, and again until it settles: Radio draws its rows anew when its stations arrive.
+  const offsets = () => page.evaluate(() => {
+    const screen = [...document.querySelectorAll('.screen')].find((e) => e.offsetWidth);
+    const box = (e) => e.getBoundingClientRect(), card = box(screen.querySelector('.row'));
+    const starts = [...screen.querySelectorAll('h1, .hero-date'), document.querySelector('#hints .hint')];
+    return { width: card.width, starts: starts.map((e) => box(e).left - card.left), clock: box(document.querySelector('#clock')).right - card.right };
+  });
+  await expect(screenTitle(page)).toHaveText(/Good/);
+  await expect.poll(offsets).toEqual({ width: 1730, starts: [0, 0, 0], clock: 0 });   // the greeting, the date, the hints
   await press(page, 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter');   // Browse: Radio
-  await aligned('Radio');
+  await expect(screenTitle(page)).toHaveText('Radio');
+  await expect.poll(offsets).toEqual({ width: 1730, starts: [0, 0, 0], clock: 0 });   // its title, the line below it, the hints
 });

@@ -215,6 +215,25 @@ test('the flag stands beside the name in the previews, and the country\'s name o
   await expect(inWords).toHaveText('Israel');
 });
 
+test('a flag fills its circle or its card edge to edge: on Home, on Radio, in Countries and in search', async ({ page }) => {
+  await open(page);
+  await page.route('https://flagcdn.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"/>' }));
+  const fills = (where, shape) => expect.poll(() => page.locator(`.screen:visible ${where} .art:has(img)`).evaluateAll((arts) => arts.map((art) => {
+    const img = art.querySelector('img'), css = getComputedStyle(img), from = img.offsetParent === art ? { offsetLeft: 0, offsetTop: 0 } : art;
+    return [getComputedStyle(art).borderTopLeftRadius, img.offsetLeft - from.offsetLeft, img.offsetTop - from.offsetTop,   // layout sizes: a focused tile is scaled
+      img.offsetWidth - art.clientWidth, img.offsetHeight - art.clientHeight, css.borderTopLeftRadius, css.boxShadow].join(' ');
+  }).filter((v, i, all) => all.indexOf(v) === i)), { message: where, timeout: 5000 }).toEqual([shape + ' 0 0 0 0 0px none']);
+  await page.evaluate(() => { App.ctx.store.togglePin('country', 'FR'); App.ctx.goSection('countries'); });
+  await fills('.tile.country', '8px');
+  await page.evaluate(() => App.ctx.goSection('home'));
+  await fills('.tile.round', '50%');
+  await toRadio(page);
+  await fills('.tile.round', '50%');
+  await page.evaluate(() => App.ctx.goSection('search'));
+  await page.locator('.search-input').fill('fra');
+  await fills('.found .tile.country', '50%');
+});
+
 test('page titles show a country as its flag, and its name only when the flag cannot be had', async ({ page }) => {
   await open(page);
   await page.route('https://flagcdn.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"/>' }));
