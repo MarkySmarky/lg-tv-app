@@ -12,6 +12,8 @@ About 10,000 live TV channels, and radio from around the world, in an app made f
 no ads and no tracking. It isn't in an app store: you, or your coding agent, build it from this repo and put it on your own TV.
 Change whatever you like on the way.
 
+https://github.com/user-attachments/assets/6b60d1f2-a1cd-4c53-8a03-a161b3c5ddcd
+
 ## Install it
 
 Open your coding agent (Claude Code, Codex, Cursor, …) on a computer on the same network as the TV, and say:
