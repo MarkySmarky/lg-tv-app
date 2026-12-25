@@ -33,7 +33,7 @@ jobs:
           PWD_: ${{ secrets.ANDROID_KEYSTORE_PWD }}
         run: |
           if [ -z "$KS" ] || [ -z "$PWD_" ]; then
-            echo "::error::set ANDROID_KEYSTORE_B64/ANDROID_KEYSTORE_PWD (see AGENTS.md)"; exit 1
+            echo "::error::set ANDROID_KEYSTORE_B64/ANDROID_KEYSTORE_PWD (see platforms/android/AGENTS.md)"; exit 1
           fi
       - run: npm ci
       - name: Build the app

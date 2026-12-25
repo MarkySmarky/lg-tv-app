@@ -19,7 +19,7 @@ export function readBrand(id, { root = REPO } = {}) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch (e) {
-    throw new Error(`platforms/${id}/brand.json: ${e.message}`);
+    throw new Error(`platforms/${id}/brand.json: ${e.message}`, { cause: e });
   }
 }
 
@@ -29,7 +29,7 @@ export function build(id, { outDir, root = REPO } = {}) {
   const out = resolve(root, outDir || join('dist', id));
   const brandDir = join(root, 'platforms', id);
   rmSync(out, { recursive: true, force: true });
-  cpSync(join(root, 'app'), out, { recursive: true });
+  cpSync(join(root, 'app'), out, { recursive: true, filter: (f) => !f.endsWith('.md') }); // app/AGENTS.md is for agents, not TVs
   cpSync(join(brandDir, 'platform.js'), join(out, 'js', 'platform.js'));
   if (existsSync(join(brandDir, 'files'))) cpSync(join(brandDir, 'files'), out, { recursive: true });
   return out;

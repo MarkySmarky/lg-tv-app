@@ -2,8 +2,12 @@
   "name": "live-tv",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "test": "node --test \"test/**/*.test.mjs\" \"platforms/**/*.test.mjs\"",
+    "lint": "eslint .",
     "e2e": "playwright test --project=e2e",
     "perf": "playwright test --project=perf --workers=1",
     "build": "node scripts/build.mjs",
@@ -15,8 +19,11 @@
     "deploy:samsung": "node scripts/tv.mjs install samsung --tv $SAMSUNG_TV"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "acorn": "^8.19.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "sharp": "^0.35.6"
   }
 }

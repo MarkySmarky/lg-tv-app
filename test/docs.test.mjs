@@ -63,6 +63,32 @@ test('CLAUDE.md points at AGENTS.md', () => {
   assert.equal(read('CLAUDE.md').trim(), '@AGENTS.md');
 });
 
+// Every agent loads the root file in every session: what only one folder needs goes in that folder's AGENTS.md.
+const FOLDERS = ['app', 'platforms', ...brands().filter((b) => readBrand(b).status !== 'dev').map((b) => `platforms/${b}`)];
+
+test('AGENTS.md stays short: under 120 lines', () => {
+  assert.ok(AGENTS.split('\n').length < 120, `${AGENTS.split('\n').length} lines: move what only one folder needs to its own AGENTS.md`);
+});
+
+for (const dir of FOLDERS) {
+  test(`${dir}/ has its own AGENTS.md, Claude Code finds it, and the root one links it`, () => {
+    assert.ok(existsSync(new URL(`../${dir}/AGENTS.md`, import.meta.url)), `${dir}/AGENTS.md`);
+    assert.equal(read(`${dir}/CLAUDE.md`).trim(), '@AGENTS.md');   // Claude Code reads CLAUDE.md where the repo has one
+    assert.ok(AGENTS.includes(`(${dir}/AGENTS.md)`));
+  });
+}
+
+test('every link between the guides leads to a file, and to a heading that is there', () => {
+  const slug = (h) => h.toLowerCase().replace(/[^\w\- ]/g, '').trim().replace(/ /g, '-');
+  for (const doc of ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'AGENTS.md', 'docs/adapting.md', 'docs/architecture.md', 'docs/design-system.md', 'platforms/README.md', ...FOLDERS.map((d) => d + '/AGENTS.md')]) {
+    for (const [, path, hash] of read(doc).matchAll(/\]\((?!https?:|mailto:)([^)#]*)(?:#([^)]+))?\)/g)) {
+      const url = path ? new URL(path, new URL('../' + doc, import.meta.url)) : new URL('../' + doc, import.meta.url);
+      assert.ok(existsSync(url), `${doc}: ${path}`);
+      if (hash) assert.ok([...readFileSync(url, 'utf8').matchAll(/^#+ (.+)$/gm)].some((m) => slug(m[1]) === hash), `${doc}: ${path}#${hash}`);
+    }
+  }
+});
+
 // "Decisions that stay" in AGENTS.md: | decision | `file`: "test name" |. A decision counts only while its test is there.
 const decisions = (doc) => (doc.split('## Decisions that stay')[1] || '').split('\n## ')[0].split('\n')
   .filter((l) => /^\|(?! *(Decision|-))/.test(l)).map((line) => ({ line, guards: [...line.matchAll(/`([^`]+)`: "([^"]+)"/g)].map((m) => ({ file: m[1], name: m[2] })) }));

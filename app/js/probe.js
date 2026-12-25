@@ -10,7 +10,7 @@
   function classify(status, text) {
     if (!status) return 'unknown';
     if (status >= 200 && status < 300) {
-      var body = String(text || '').replace(/^[﻿\s]+/, '');
+      var body = String(text || '').replace(/^[\uFEFF\s]+/, '');
       if (body.indexOf('#EXTM3U') === 0) {
         return body.indexOf('#EXT-X-ENDLIST') !== -1 ? 'invalid' : 'alive';  // finished video, not live
       }

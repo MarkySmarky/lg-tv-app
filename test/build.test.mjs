@@ -1,7 +1,7 @@
 // scripts/build.mjs: one package folder per TV brand.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brands, build } from '../scripts/build.mjs';
@@ -18,6 +18,12 @@ test('lg build: the shared app, the LG adapter as js/platform.js, and appinfo.js
   assert.ok(existsSync(join(out, 'index.html')));
   assert.equal(readFileSync(join(out, 'js/platform.js'), 'utf8'), readFileSync(repo('platforms/lg/platform.js'), 'utf8'));
   assert.equal(JSON.parse(readFileSync(join(out, 'appinfo.json'), 'utf8')).id, 'com.family.livetv');
+});
+
+test('the notes for coding agents stay out of the package', () => {
+  const out = build('lg', { outDir: join(tmp(), 'lg') });
+  assert.ok(existsSync(repo('app/AGENTS.md')));
+  assert.deepEqual(readdirSync(out, { recursive: true }).filter((f) => f.endsWith('.md')), []);
 });
 
 test('samsung build has config.xml and no LG manifest', () => {
