@@ -1,3 +1,4 @@
+import { appVersion } from '../scripts/release-notes.mjs';
 import { test, expect, press, catalog } from './fixtures.mjs';
 
 const focused = (page) => page.locator('.screen:visible .focused');
@@ -963,7 +964,7 @@ test('Settings: the bottom of the list never cuts through a text', async ({ page
 test('Settings, About: the version, the channel list\'s date, and the legal page', async ({ page }) => {
   await openSettings(page);
   await toSetting(page, 'Version');
-  await expect(settingValue(page)).toHaveText('1.0.0');
+  await expect(settingValue(page)).toHaveText(appVersion());
   await toSetting(page, 'Channel list');
   await expect(settingValue(page)).toHaveText('Updated 1 January 2026');
   await toSetting(page, 'Legal and privacy');

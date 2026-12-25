@@ -80,7 +80,7 @@ for (const dir of FOLDERS) {
 
 test('every link between the guides leads to a file, and to a heading that is there', () => {
   const slug = (h) => h.toLowerCase().replace(/[^\w\- ]/g, '').trim().replace(/ /g, '-');
-  for (const doc of ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'AGENTS.md', 'docs/adapting.md', 'docs/architecture.md', 'docs/design-system.md', 'platforms/README.md', ...FOLDERS.map((d) => d + '/AGENTS.md')]) {
+  for (const doc of ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/adapting.md', 'docs/architecture.md', 'docs/design-system.md', 'platforms/README.md', ...FOLDERS.map((d) => d + '/AGENTS.md')]) {
     for (const [, path, hash] of read(doc).matchAll(/\]\((?!https?:|mailto:)([^)#]*)(?:#([^)]+))?\)/g)) {
       const url = path ? new URL(path, new URL('../' + doc, import.meta.url)) : new URL('../' + doc, import.meta.url);
       assert.ok(existsSync(url), `${doc}: ${path}`);

@@ -18,6 +18,8 @@ TV models, and translations.
   <https://github.com/iptv-org/iptv/issues>. Every install picks up their fix the next day. Radio stations come
   from [Radio Browser](https://www.radio-browser.info), where anyone can add or correct one.
 
+- **People notice the change?** Add a line to [CHANGELOG.md](CHANGELOG.md), under *Unreleased*.
+- **Be kind:** the [code of conduct](CODE_OF_CONDUCT.md) covers what your agent posts too.
 - **Found a vulnerability?** Report it in private, not as an issue: [SECURITY.md](SECURITY.md).
 
 ## For maintainers: make the checks required
@@ -25,3 +27,12 @@ TV models, and translations.
 On GitHub: **Settings → Rules → Rulesets → New branch ruleset**, target `main`, enable
 **Require status checks to pass**, and add the `test`, `e2e` and `performance` checks (from the `ci` workflow). Pull requests
 then can't be merged until they are green.
+
+## For maintainers: release a version
+
+1. In a pull request: raise the version in `app/js/config.js`, `platforms/lg/files/appinfo.json` and
+   `platforms/samsung/files/config.xml` (`npm test` checks that they match), and in [CHANGELOG.md](CHANGELOG.md) move what is
+   under *Unreleased* to a new `## <version>`.
+2. Merge it, then on GitHub: **Actions → release → Run workflow** (or `gh workflow run release`).
+
+The Android APK in the *Latest build* release is separate: it is rebuilt on every merge.

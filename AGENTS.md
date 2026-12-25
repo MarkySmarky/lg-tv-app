@@ -47,6 +47,7 @@ Never uninstall the app from a TV to "fix" an install: that deletes the person's
 - No personal details (names, emails, home addresses/IPs, exact TV serials) in code, docs or tests;
   record fixtures with ids, MACs and addresses blanked.
 - Tests first: write the failing test, watch it fail, then the code.
+- A change that people who watch or build the app will notice gets a line in [CHANGELOG.md](CHANGELOG.md), under **Unreleased**.
 - **Speed and size limits** (`e2e/performance.spec.mjs`): make the change fit. Ask the person before raising one, and give the
   reason in the pull request.
 - **Commits** use the identity in this repo's git config (a GitHub no-reply address), never a work address. A new clone starts

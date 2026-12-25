@@ -1,0 +1,14 @@
+name: An idea, or a change you made
+description: Suggest something, or ask if a change from your own copy fits here.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would be better, and for whom?
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Already made it? Link the commit or branch
