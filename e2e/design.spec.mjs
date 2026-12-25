@@ -214,8 +214,7 @@ class Gate {
   }
 
   async look(page, state) {
-    await page.evaluate(() => window.__design.settled());
-    const r = await page.evaluate(() => window.__design.measure());
+    const r = await page.evaluate(() => window.__design.settled().then(() => window.__design.measure()));   // in one go: nothing joins between them
     this.measured += r.measured; this.texts += r.texts; this.focused += r.focused;
     if (!r.measured) this.blank.push(state);
     r.covered.forEach((s) => this.covered.add(s));
@@ -330,6 +329,27 @@ test('self-test: an exception that is no longer needed is reported', async ({ pa
     'exception ".gone" | no such coloured rule | delete it from EXCEPTIONS in e2e/design.spec.mjs',
   ]);
   expect(about(lines, '".obtn"')).toEqual([]);
+});
+
+// The dial draws the logos beside the middle one a moment later: they can join the page while it waits for the first.
+test('self-test: a picture that joins the page while it settles is waited for too', async ({ page }) => {
+  await page.addInitScript(probe);
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ json: LIST }));
+  await page.route('https://pictures.test/**', async (r) => {
+    await new Promise((done) => setTimeout(done, 200));
+    await r.fulfill({ contentType: 'image/svg+xml', body: svg(360, 202, '#ffffff') });
+  });
+  await page.goto('/');
+  await expect(page.locator('.home .focused')).toHaveCount(1);
+  const loaded = await page.evaluate(async () => {
+    const add = (name) => { const i = document.body.appendChild(new Image()); i.src = 'https://pictures.test/' + name; return i; };
+    const first = add('first');
+    let late;
+    setTimeout(() => { late = add('late'); }, 50);
+    await window.__design.settled();
+    return [first.complete, late.complete];
+  });
+  expect(loaded).toEqual([true, true]);
 });
 
 // The probe works out what is behind a text; a screenshot without the text shows what really is.
