@@ -308,6 +308,14 @@ for (const [what, css] of [['no', 'none'], ['a faint', '0 0 0 8px rgba(128, 128,
   });
 }
 
+test('self-test: a layer that a theme hides is not counted, and a faded ::before counts only as much as it shows', async ({ page }) => {
+  const lines = await spoil(page, addHtml, `<style>.theme-black #cover { display: none; } #tint::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #ffffff; opacity: 0.1; } #tint b { position: relative; }</style>
+    <div style="position: relative; color: #ffffff"><i id="cover" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #eeeeee"></i><b id="covered" style="position: relative">covered</b></div>
+    <div id="tint" style="position: relative; color: #ffffff"><b>tinted</b></div>`);
+  expect(about(lines, '#covered').map((l) => l.split(' ')[0])).toEqual(['sunset', 'signal', 'ocean', 'aurora', 'velvet', 'daylight']);
+  expect(about(lines, 'tinted')).toEqual([]);
+});
+
 test('self-test: a coloured rule and a screen that no state shows are reported, with what to do', async ({ page }) => {
   const lines = await spoil(page, () => {
     const styles = Array.from(document.styleSheets).find((s) => /styles\.css$/.test(s.href));
