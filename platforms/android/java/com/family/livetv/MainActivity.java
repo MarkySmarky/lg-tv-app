@@ -2,6 +2,7 @@ package com.family.livetv;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -30,7 +31,14 @@ public class MainActivity extends Activity {
 
     webView = new WebView(this);
     webView.setBackgroundColor(Color.BLACK);
-    webView.setWebChromeClient(new WebChromeClient()); // needed for <video>
+    webView.setWebChromeClient(new WebChromeClient() { // needed for <video>
+      // Without this, the WebView draws a big play sign on gray wherever the <video> has no picture,
+      // and the <video> is behind every screen. An empty bitmap is transparent; null means the play sign.
+      @Override
+      public Bitmap getDefaultVideoPoster() {
+        return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+      }
+    });
     WebSettings s = webView.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);

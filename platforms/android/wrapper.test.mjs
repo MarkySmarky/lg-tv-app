@@ -16,6 +16,10 @@ test('wrapper configures the WebView and bridge', () => {
   }
 });
 
+test('an empty <video> shows nothing: without a poster from the wrapper, the WebView draws a big play sign', () => {
+  assert.match(java, /public Bitmap getDefaultVideoPoster\(\) \{\s*return Bitmap\.createBitmap\(1, 1, Bitmap\.Config\.ARGB_8888\);/);
+});
+
 test('wrapper forwards every Android key code platform.js maps', () => {
   const codes = [...platform.matchAll(/\b(1\d{3})\s*:/g)].map(m => Number(m[1]) - 1000);
   assert.ok(codes.length >= 10);
