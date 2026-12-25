@@ -1,0 +1,45 @@
+name: Something doesn't work
+description: The app, or installing it, does something wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out names, home addresses, IP addresses, passphrases, tokens and TV serial numbers.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The buttons you pressed, or the command you ran, help most.
+    validations:
+      required: true
+  - type: dropdown
+    id: brand
+    attributes:
+      label: Where does it happen?
+      options: [LG, Samsung, Android TV or Google TV, Fire TV, Android car head unit, On the computer (installing or npm), Somewhere else]
+    validations:
+      required: true
+  - type: input
+    id: tv
+    attributes:
+      label: TV model year and OS version
+      placeholder: 2020 model, webOS 5
+  - type: input
+    id: version
+    attributes:
+      label: Live TV version
+      description: In the app, Settings shows it. From a clone, `git log -1 --format=%h` is even better.
+    validations:
+      required: true
+  - type: checkboxes
+    id: changed
+    attributes:
+      label: Your copy
+      options:
+        - label: I (or my agent) changed the app's code. If so, say above what was changed.
+  - type: textarea
+    id: output
+    attributes:
+      label: What the command printed
+      description: For an install problem, `npm run tv -- doctor <brand> --tv <ip> --json`, with the addresses taken out.
+      render: text

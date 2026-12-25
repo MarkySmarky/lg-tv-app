@@ -249,7 +249,8 @@ Found a vulnerability? Report it in private: see [SECURITY.md](SECURITY.md).
 ## Contributing
 
 Issues and pull requests are welcome, especially support for new TVs, translations and fixes for
-specific TV models. See [CONTRIBUTING.md](CONTRIBUTING.md).
+specific TV models. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). What changed in each version is in
+the [changelog](CHANGELOG.md).
 
 **Broken or missing channel?** The channel list comes from iptv-org. Report it to
 [iptv-org/iptv](https://github.com/iptv-org/iptv/issues), and every Live TV install picks up the fix

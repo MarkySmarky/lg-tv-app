@@ -1,0 +1,26 @@
+# Changelog
+
+What changed for the people who watch, and for those who build the app. Versions are `major.minor.patch`: **major** when
+updating needs something from you, **minor** for something new, **patch** for fixes. How to update:
+[docs/adapting.md](docs/adapting.md#keep-your-changes-and-still-get-updates).
+
+## Unreleased
+
+Nothing yet.
+
+## 1.0.0
+
+The first numbered version.
+
+**On the TV**
+- About 10,000 live channels by country and category, with search, favorites, previews and other sources when one fails.
+- Radio: a country's stations on a dial, and a station that plays on while you browse.
+- Seven themes, a Home you arrange yourself, and settings for how the app starts, looks and plays.
+- LG (webOS 5+) and Samsung (Tizen 4.0+). Android TV, Google TV, Fire TV and Android car head units are experimental.
+
+**For people who build it**
+- `npm run tv` finds the TV, says what is missing and who fixes it, and installs or updates the app.
+- **LG, if you installed before this version:** LG's own tools are no longer part of `npm install`. The next install stops
+  once and shows the command that fetches them. The TV's registration and key stay.
+- Node.js 22 or newer.
+- Guides for coding agents in each folder, and [how to make the app yours](docs/adapting.md).

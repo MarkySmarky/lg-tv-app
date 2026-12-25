@@ -1,0 +1,35 @@
+name: release
+
+# Publishes the version in app/js/config.js as a GitHub release, with its part of CHANGELOG.md. Only when the owner starts
+# it: Actions → release → Run workflow, or `gh workflow run release`. How to prepare one: CONTRIBUTING.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # makes the tag and the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(node scripts/release-notes.mjs --version)"
+          node scripts/release-notes.mjs > "$RUNNER_TEMP/notes.md"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::v$VERSION is already released: raise the version first (see CONTRIBUTING.md)"; exit 1
+          fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Live TV $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

@@ -23,7 +23,8 @@ Rules and checks for each: [AGENTS.md](../AGENTS.md). See it without a TV: `npm 
 1. Fork the repo on GitHub and clone your fork. Then add this one:
    `git remote add upstream https://github.com/MarkySmarky/live-tv.git`
 2. Keep your own changes on a branch, `mine`: `git switch -c mine`. Leave `main` as it is here.
-3. To update: `git fetch upstream && git merge upstream/main`, then `npm install`, `npm test`, and the same
+3. To update: `git fetch upstream`, and read what is new: `git diff HEAD...upstream/main -- CHANGELOG.md`. Then
+   `git merge upstream/main`, `npm install`, `npm test`, and the same
    `npm run tv -- install …` as the first time. Favorites stay.
 
 - **Keep the app ids.** With another id the TV installs a second app, with empty favorites.

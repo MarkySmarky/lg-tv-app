@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A channel is missing, broken or wrong
+    url: https://github.com/iptv-org/iptv/issues
+    about: The channel list comes from iptv-org. Once it is fixed there, every TV gets it.
+  - name: A radio station is missing, broken or wrong
+    url: https://www.radio-browser.info
+    about: Radio stations come from Radio Browser, where anyone can add or correct one.
+  - name: A security problem
+    url: https://github.com/MarkySmarky/live-tv/security/advisories/new
+    about: Please report it in private, not as an issue.
