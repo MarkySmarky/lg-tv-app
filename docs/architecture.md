@@ -1,6 +1,6 @@
 # How Live TV fits together
 
-Three pictures: where the channels come from, how the app is layered, and how a build gets onto a
+Three pictures and a map: where the channels come from, how the app is layered, and how a build gets onto a
 TV. Everything TV-specific lives in `platforms/<brand>/`; the contract for that folder is in
 [platforms/README.md](../platforms/README.md).
 
@@ -80,3 +80,16 @@ flowchart LR
 `npm run tv -- find` discovers TVs on the network, `doctor` reports each prerequisite with its fix
 and who does it (the agent, or the person at the TV), and `install` builds and installs. Re-running
 `install` updates the app in place, so favorites stay.
+
+## 4. Where things are
+
+| Path | What it is |
+|---|---|
+| `app/` | The TV app, the same on every TV: classic scripts (ES modules and `fetch` don't work from `file://` on TVs), native HLS playback, a virtualised channel grid, fallback across each channel's stream sources. |
+| `platforms/<brand>/` | Everything brand-specific: remote keys and exit (`platform.js`), the app manifest (`files/`), finding and installing on that TV (`installer.mjs`). Contract: [platforms/README.md](../platforms/README.md). |
+| `scripts/screenshots.mjs`, `scripts/screenshots/` | Draw the README's pictures: the real app, driven like a remote, showing invented channels and stations. |
+| `tools/radio-test/` | Not part of the app: a test page to find out what radio plays on a real TV. [How to run it](../tools/radio-test/README.md). |
+| `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
+| `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.6 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
+| `app/js/radio-build.js`, `radio-source.js` | Radio stations, one country at a time and only when Radio needs them: the TV asks [Radio Browser](https://www.radio-browser.info) for a country's 500 most played stations, keeps the ones a TV can play, merges duplicates and remembers the last five countries. |
+| `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). `android-apk`: on every merge, builds and signs the Android APK (without a channel list) and replaces it in the *Latest build* release. |

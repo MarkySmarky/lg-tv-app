@@ -12,13 +12,13 @@ const AGENTS = read('AGENTS.md');
 for (const id of brands()) {
   const b = readBrand(id);
   if (b.status === 'supported') {
-    test(`${b.name} is in the README's Supported TVs table and in AGENTS.md`, () => {
+    test(`${b.name} is in the README's table of TVs and in AGENTS.md`, () => {
       assert.match(README, new RegExp(`^\\| ${b.name} \\|`, 'm'));
       assert.ok(AGENTS.includes(`platforms/${id}/`));
     });
   }
   if (b.status === 'dev') {
-    test(`${b.name} (not a TV) is not in the Supported TVs table`, () => {
+    test(`${b.name} (not a TV) is not in the README's table of TVs`, () => {
       assert.doesNotMatch(README, new RegExp(`^\\| ${b.name} \\|`, 'm'));
     });
   }
@@ -32,6 +32,17 @@ test('every picture the README shows is in the repo, and npm run screenshots dra
   assert.deepEqual([...shown].sort(), [...OUTPUTS].sort());
   assert.ok(JSON.parse(read('package.json')).scripts.screenshots, 'npm run screenshots');
   assert.ok(AGENTS.includes('npm run screenshots'), 'AGENTS.md tells agents how to redraw them');
+});
+
+test('the social preview is drawn too, at the size GitHub asks for and under its 1 MB limit', async () => {
+  const { SOCIAL } = await import('../scripts/screenshots.mjs');
+  const png = readFileSync(new URL('../' + SOCIAL, import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1280, 640]);
+  assert.ok(png.length < 1e6);
+});
+
+test('the first command on the README is the one sentence for a coding agent', () => {
+  assert.match(README.split('```')[1], /^text\nClone \S+ and install it on my TV\. Follow its AGENTS\.md\.\n$/);
 });
 
 test('README and AGENTS.md link the architecture diagrams', () => {
@@ -55,7 +66,7 @@ test('AGENTS.md starts agents on the install playbook', () => {
 });
 
 test('nobody is sent to install Tizen Studio', () => {
-  assert.doesNotMatch(README, /tizen-studio|Tizen Studio/);
+  for (const doc of [README, read('docs/install.md')]) assert.doesNotMatch(doc, /tizen-studio|Tizen Studio/);
   assert.doesNotMatch(AGENTS, /tizen-studio|Tizen Studio/);
 });
 
@@ -80,7 +91,7 @@ for (const dir of FOLDERS) {
 
 test('every link between the guides leads to a file, and to a heading that is there', () => {
   const slug = (h) => h.toLowerCase().replace(/[^\w\- ]/g, '').trim().replace(/ /g, '-');
-  for (const doc of ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', 'CHANGELOG.md', 'AGENTS.md', 'docs/adapting.md', 'docs/architecture.md', 'docs/design-system.md', 'platforms/README.md', ...FOLDERS.map((d) => d + '/AGENTS.md')]) {
+  for (const doc of ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', 'CHANGELOG.md', 'docs/install.md', 'AGENTS.md', 'docs/adapting.md', 'docs/architecture.md', 'docs/design-system.md', 'platforms/README.md', ...FOLDERS.map((d) => d + '/AGENTS.md')]) {
     for (const [, path, hash] of read(doc).matchAll(/\]\((?!https?:|mailto:)([^)#]*)(?:#([^)]+))?\)/g)) {
       const url = path ? new URL(path, new URL('../' + doc, import.meta.url)) : new URL('../' + doc, import.meta.url);
       assert.ok(existsSync(url), `${doc}: ${path}`);

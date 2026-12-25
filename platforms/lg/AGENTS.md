@@ -9,7 +9,7 @@ The steps for every TV are in the root [AGENTS.md](../../AGENTS.md); this is wha
 - The person needs a free LG developer account and the Developer Mode app on the TV. When doctor asks for the passphrase,
   they read it off that app; run `install lg --tv <ip> --passphrase <code>`.
 - LG ends Developer Mode sessions unless they are extended. After every LG install, set up the nightly renewal: the
-  README's "Keep Developer Mode alive".
+  "Keep Developer Mode alive" in [docs/install.md](../../docs/install.md#lg-webos).
 
 ## A second LG TV
 
