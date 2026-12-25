@@ -45,10 +45,10 @@ to send one back here for everyone.
 
 ## What it does
 
-**A new TV for your actual TV.** The same screen on the wall and the same remote in your hand. Everything you see on it is new.
+**Your new TV.** It's the screen you already have on the wall, and the remote you already hold. Everything you see on it is new.
 
 <p align="center">
-  <img src="docs/screenshots/living-room.webp" alt="A living room in the evening, with Live TV on the TV on the wall: hot-air balloons over a misty valley, and a bar of channels below them. Above it: A new TV for your actual TV." width="100%">
+  <img src="docs/screenshots/living-room.webp" alt="A living room in the evening, with Live TV on the TV on the wall: hot-air balloons over a misty valley, and a bar of channels below them. Above it: Your new TV." width="100%">
 </p>
 
 <p align="center">
