@@ -31,7 +31,7 @@ and `platforms/` use the variables and never write a colour themselves.
 | Fixed meaning | `--failed`, `--on-failed`, `--yellow` | An off-air badge and the remote's yellow button. The same in every theme. `--blue` and `--live` are too. |
 | Light | `--light`, `--deep`, `--sun` | The light behind Home and the loading screen: its colour, its darker colour, and where it comes from (`--sun` is a position, so it is in `app/styles.css`). |
 | Frame | `--ring-from`, `--ring-to` | The icon's line round the picture on The Screen, Signal's Home. The same in every theme. |
-| App icon | `--icon-top`, `--icon-bottom`, `--icon-glow`, `--icon-glow-2`, `--icon-from`, `--icon-to`, `--icon-screen` | The app's icon on the loading screen, in the menu and on Signal's Home: its tile, the glow in the corner, its line, and the screen inside. The icon in the TV's own list is a picture and stays as it is. |
+| App icon | `--icon-top`, `--icon-bottom`, `--icon-glow`, `--icon-glow-2`, `--icon-from`, `--icon-to`, `--icon-screen` | The app's icon on the loading screen, in the menu and on Signal's Home: its tile, the glow in the corner, its line, and the screen inside. The radio's bars wear the line's two colours. The icon in the TV's own list is a picture and stays as it is. |
 | Loading | `--shine` | The glass shine that crosses the icon. |
 
 Text must have a contrast of 4.5 on what it sits on, small print 3. `npm test` works this out for the usual pairs in

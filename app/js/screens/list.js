@@ -224,8 +224,8 @@
 
   // "Radio is playing: <station>", with the player's sound bars.
   function radioLine(station) {
-    var line = UI.el('div', 'radio-is playing'), waves = line.appendChild(UI.el('div', 'waves'));
-    for (var i = 0; i < 4; i++) waves.appendChild(UI.el('i'));
+    var line = UI.el('div', 'radio-is playing');
+    line.appendChild(UI.waves(4));
     line.appendChild(UI.el('span', null, 'Radio is playing: '));
     line.appendChild(UI.el('span', 'station', station.n)).dir = 'auto';
     return line;

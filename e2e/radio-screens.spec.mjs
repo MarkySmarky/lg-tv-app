@@ -400,6 +400,52 @@ test('a station that is off-air says so on the dial: OK tries again, Right moves
   await hearing(page, 'Alef');
 });
 
+const dancing = (page, where) => page.locator(where).evaluateAll((bars) => bars.filter((b) => getComputedStyle(b).animationName !== 'none').length);
+
+test('bars dance on the scale while the station plays, stop with it, and rest with the screen', async ({ page }) => {
+  await open(page);
+  await toStations(page);
+  const bars = '.dial .scale .eq b';
+  await expect(page.locator('.dial .scale .eq i').first()).toBeAttached();
+  expect(await dancing(page, bars)).toBe(0);
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+  const layers = await dancing(page, bars);
+  expect(layers).toBeGreaterThan(5);
+  expect(layers).toBeLessThan(16);                                 // each one is a layer that a slow TV draws
+  await press(page, 'ArrowRight');                                 // another station under the needle
+  await expect.poll(() => dancing(page, bars)).toBe(0);
+  await press(page, 'ArrowLeft');
+  await expect.poll(() => dancing(page, bars)).toBe(layers);
+  await page.evaluate(() => { App.config.restAfter = 300; });
+  await press(page, 'ArrowUp');
+  await expect(page.locator('.rest')).toHaveCount(1);
+  expect(await dancing(page, bars)).toBe(0);
+  await page.evaluate(() => { App.config.restAfter = 60000; });
+  await press(page, 'ArrowUp');
+  await expect.poll(() => dancing(page, bars)).toBe(layers);
+  await press(page, 'ArrowDown', 'Enter');
+  await expect.poll(() => dancing(page, bars)).toBe(0);
+});
+
+test('the player on Home has bars above the name, which keeps its room; Animations off holds all bars still', async ({ page }) => {
+  await open(page);
+  await toStations(page);
+  await press(page, 'Enter');
+  await hearing(page, 'Alef');
+  await press(page, 'Escape', 'Escape');
+  await expect(page.locator('#radiobar.playing')).toBeVisible();
+  expect(await dancing(page, '#radiobar .waves i')).toBe(5);
+  const name = await page.locator('#radiobar .rb-name').boundingBox(), bars = await page.locator('#radiobar .waves').boundingBox();
+  expect(bars.height).toBeGreaterThan(24);
+  expect(bars.y + bars.height).toBeLessThanOrEqual(name.y + 1);
+  await page.evaluate(() => { App.ctx.store.setChoice('motion', 'off'); });
+  await expect(page.locator('body')).toHaveClass(/still/, { timeout: 10000 });
+  await page.evaluate(() => { App.ctx.openRadio(); });
+  await hearing(page, 'Alef');
+  expect(await dancing(page, '.waves i, .eq b')).toBe(0);
+});
+
 test('the screen rests when nobody touches the remote; the first button only wakes it', async ({ page }) => {
   await open(page);
   await page.evaluate(() => { App.config.restAfter = 300; });

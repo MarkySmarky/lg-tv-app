@@ -9,6 +9,7 @@
   var STEP = 240;      // px between two stations on the scale (.scale in styles.css)
   var BANDS = 1730;    // px the genres have
   var JUMP = 10;       // stations per CH+/CH- on a longer dial; a shorter one steps one, and round
+  var LAYERS = 11;     // the bars on the scale dance in this many groups: a layer for each bar is too much for a TV
   var PLACES = [[240, 300], [1080, 620], [620, 160], [260, 700], [1100, 240], [700, 460]];   // the resting screen: left, top in px, one a minute
 
   // opts: { country, genre } for a country's stations, or { list, index, title, place, onReturn(index) }.
@@ -41,6 +42,13 @@
     this.title = this.el.appendChild(UI.el('div', 'dname'));
     this.sub = this.el.appendChild(UI.el('div', 'dsub'));
     var scale = this.el.appendChild(UI.el('div', 'scale'));
+    var eq = scale.appendChild(UI.el('div', 'eq')), i, b;
+    for (i = 0; i < LAYERS; i++) eq.appendChild(UI.el('b'));
+    for (i = 0; i < 96; i++) {                                 // tallest at the needle
+      b = eq.children[i * 7 % LAYERS].appendChild(UI.el('i'));
+      b.style.left = i * 18 + 3 + 'px';
+      b.style.height = 12 + 36 * Math.exp(-Math.pow((i - 47.5) / 22, 2)) + 'px';
+    }
     this.tape = scale.appendChild(UI.el('div', 'tape'));
     scale.appendChild(UI.el('i', 'needle'));
 
@@ -153,7 +161,7 @@
     var ch = this.current(), words = [(App.radioGenres || {})[ch.k[0]]], failed = this.ctx.store.isFailed(ch.id);
     var onAir = this.isPlaying() && st.type === 'playing';
     this.el.classList.toggle('tuning', st.type === 'tuning');
-    this.el.classList.toggle('onair', onAir);
+    this.el.classList.toggle('onair', onAir && !this.resting);
     this.logos[this.at].classList.toggle('failed', failed);
     words.push(onAir ? 'On air' : st.type === 'tuning' ? 'Connecting…' : st.type === 'buffering' ? st.note : st.type === 'offair' ? App.Format.offAirShort(st.reason)
       : st.type !== 'idle' ? '' : failed ? (st.note ? 'Not on air right now. Press OK to try again.' : 'May be off-air') : st.note);
@@ -249,6 +257,7 @@
     tick();
     this.restTick = setInterval(tick, 5000);
     cover.addEventListener('click', function () { self.rouse(); });
+    this.held();                                               // the bars stop
     document.body.appendChild(cover);                          // over the menu too
     document.getElementById('clock').style.display = 'none';
   };

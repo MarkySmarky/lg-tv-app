@@ -125,8 +125,8 @@
         open.innerHTML = '';
         open.appendChild(UI.disc(ch, 'small'));
         var text = open.appendChild(UI.el('div', 'rb-text')), country = this.ctx.catalog.countryByCode[ch.c];
-        var line = text.appendChild(UI.el('div', 'rb-line')), waves = line.appendChild(UI.el('div', 'waves'));
-        for (var i = 0; i < 4; i++) waves.appendChild(UI.el('i'));
+        var line = text.appendChild(UI.el('div', 'rb-line'));
+        line.appendChild(UI.waves(5));
         this.word = line.appendChild(UI.el('span'));
         var name = text.appendChild(UI.el('div', 'rb-name'));
         name.appendChild(UI.el('span', null, ch.n)).dir = 'auto';

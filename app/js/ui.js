@@ -145,6 +145,13 @@
     return d;
   }
 
+  // n bars that dance while it plays.
+  function waves(n) {
+    var w = el('div', 'waves');
+    while (n--) w.appendChild(el('i'));
+    return w;
+  }
+
   // The country as its flag, beside a name. Its name in words when the flag can't be had.
   function flag(country) {
     var f = new Image();
@@ -464,6 +471,6 @@
   App.UI = {
     time: time, el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
     flagArt: flagArt, iconArt: iconArt, roundTile: roundTile,
-    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
+    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, waves: waves, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
   };
 })(window.App = window.App || {});
