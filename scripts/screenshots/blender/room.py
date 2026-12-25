@@ -24,6 +24,7 @@ SIDEBOARD_TOP, TABLE_TOP = 0.61, 0.368
 
 # Where the camera stands, what it looks at, its lens and f-number; and how bright the TV and the photo are (room.mjs).
 VIEWS = {
+    "hero": dict(width=1600, camera=((0.75, -4.1, 1.22), (-0.72, 0, 1.2), 36, 3.2), power=1.5, exposure=1.2),
     "evening": dict(width=1600, camera=((0.3, -5.3, 1.38), (0, 0, 0.95), 40, 3.2), power=1.5, exposure=1.15),
     "sofa": dict(width=800, camera=((0.86, -2.98, 1.24), (0.14, 0, 1.10), 33, 6.3), power=1.6, exposure=1.5),
     "side": dict(width=800, camera=((-1.2, -3.35, 1.42), (0, 0, 1.17), 41, 3.2), power=1.5, exposure=1.3),

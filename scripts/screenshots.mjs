@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { light } from './screenshots/room.mjs';
 
-export const OUTPUTS = ['hero.png', 'living-room.webp', 'moments.webp', 'remote.png'].map((name) => `docs/screenshots/${name}`);
+export const OUTPUTS = ['hero.webp', 'living-room.webp', 'moments.webp', 'remote.png'].map((name) => `docs/screenshots/${name}`);
 // Shown where someone shares a link to the repo. GitHub has no API for it: upload it in Settings → Social preview.
 export const SOCIAL = 'docs/screenshots/social.png';
 const PORT = 8766;   // not the tests' port: both can run at once
@@ -74,7 +74,6 @@ async function capture(browser, dir) {
   await focused.filter({ hasText: 'Harbor FM' }).waitFor();
   await press('y', 'ArrowRight', 'y', 'Enter');            // two favorite stations, then play the second
   await page.locator('.dial.onair').waitFor();
-  await shot('dial');
   await press('Escape', 'Escape');                         // Home, with the station still playing
   await page.locator('#radiobar.playing').waitFor();
   await shot('home');
@@ -126,7 +125,7 @@ async function capture(browser, dir) {
 }
 
 // Each view of the room (screenshots/room/, rendered by screenshots/blender/), and the screen that is on in it.
-const ON_THE_TV = { evening: 'player', sofa: 'list', side: 'home', morning: 'daylight', night: 'concert' };
+const ON_THE_TV = { hero: 'home', evening: 'player', sofa: 'list', side: 'home', morning: 'daylight', night: 'concert' };
 
 // Saved as room-<room>.png in dir.
 async function hang(dir, room, screen) {
@@ -166,7 +165,7 @@ async function main() {
     await capture(browser, dir);
     await copyFile(at('assets/icon.svg'), join(dir, 'icon.svg'));
     for (const [room, screen] of Object.entries(ON_THE_TV)) await hang(dir, room, screen);
-    await compose(browser, dir, 'hero.png', 1600, 840);
+    await compose(browser, dir, 'hero.webp', 1600, 840);
     await compose(browser, dir, 'living-room.webp', 1600, 880);
     await compose(browser, dir, 'moments.webp', 1600, 1048);
     await compose(browser, dir, 'remote.png', 1600, 1080);
