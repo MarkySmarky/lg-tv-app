@@ -140,7 +140,7 @@ async function main() {
     await capture(browser, dir);
     await copyFile(at('assets/icon.svg'), join(dir, 'icon.svg'));
     await compose(browser, dir, 'hero', 1600, 840);
-    await compose(browser, dir, 'remote', 1600, 980);
+    await compose(browser, dir, 'remote', 1600, 1080);
     await compose(browser, dir, 'tour', 1600, 1080);
     await compose(browser, dir, 'social', 1280, 640);
     console.log(`Drew ${[...OUTPUTS, SOCIAL].join(', ')}`);

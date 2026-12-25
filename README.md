@@ -63,7 +63,7 @@ to send one back here for everyone.
 ## Using it
 
 <p align="center">
-  <img src="docs/screenshots/remote.png" alt="The remote: arrows move and tune the radio, OK opens or plays, Left opens the side menu, Red stops the radio, Yellow favorites, Blue edits Home rows or returns to the last channel, CH+/CH- change channel or station, numbers jump to a channel, Back goes back" width="880">
+  <img src="docs/screenshots/remote.png" alt="The remote and what its buttons do. Arrows move, preview a channel and tune the radio, and Left at the edge opens the menu. OK opens or plays. Back goes back. Red stops the radio, Yellow favorites or pins, Blue edits Home rows or goes back to the last channel. CH+ and CH- change channel or station. Numbers jump to a channel." width="100%">
 </p>
 
 <details>
