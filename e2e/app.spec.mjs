@@ -281,7 +281,8 @@ test('rows never slide under the side menu', async ({ page }) => {
   }
   await expect(page.locator('#hints .hint').first()).toBeVisible();
   const hint = await page.locator('#hints .hint').first().boundingBox();
-  expect(hint.x).toBeGreaterThanOrEqual(180);
+  const menu = await page.locator('.menu').boundingBox();
+  expect(hint.x).toBeGreaterThan(menu.x + menu.width);
 });
 
 test('a long Home row stays inside its card, on both sides', async ({ page }) => {
