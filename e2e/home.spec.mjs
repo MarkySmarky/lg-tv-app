@@ -207,3 +207,19 @@ test('every row hidden: one tile brings them all back', async ({ page }) => {
   await press(page, 'Enter');
   await expect(titles(page)).toHaveText(['Israel', 'Browse']);
 });
+
+test('Home and Radio: the title and the hints start where the cards start, as the clock ends where they end', async ({ page }) => {
+  await open(page);
+  const box = (sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right }; });
+  const aligned = async (title) => {
+    await expect(screenTitle(page)).toHaveText(title);
+    const card = await box('.screen:visible .row');
+    expect((await box('.screen:visible h1')).left).toBe(card.left);
+    expect((await box('#hints .hint')).left).toBe(card.left);
+    expect((await box('#clock')).right).toBe(card.right);
+  };
+  await aligned(/Good/);
+  expect((await box('.home .hero-date')).left).toBe((await box('.home .row')).left);
+  await press(page, 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter');   // Browse: Radio
+  await aligned('Radio');
+});

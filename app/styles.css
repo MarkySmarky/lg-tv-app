@@ -664,6 +664,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .stile.focused .scap { margin-top: 24px; font-size: 28px; }
 
 /* ---------- home hero ---------- */
+.screen.home { padding-left: 160px; }  /* the title starts where the cards do, as the clock ends where they end */
 .home .header h1 { font-size: 60px; line-height: 1; font-weight: 300; }
 .hero-date { font-size: 24px; color: var(--dim); margin-top: 16px; }
 /* The same box as .header, so the time sits level with every screen's title; it ends where Home's cards end. */
@@ -673,7 +674,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 #clock.big { font-size: 104px; letter-spacing: -2px; }
 #clock.big small { letter-spacing: 0; }
 #clock.off { display: none; }
-#clock.cards ~ #hints { padding-left: 160px; }  /* lists: the hints start where the cards do */
+#clock.cards ~ #hints, #clock.big ~ #hints { padding-left: 160px; }  /* lists, Home and Radio: the hints start where the cards do */
 
 /* ---------- settings ---------- */
 .settings-list { position: relative; margin-top: 20px; width: 1300px; overflow: hidden; }

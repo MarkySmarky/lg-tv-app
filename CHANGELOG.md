@@ -6,7 +6,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
 
 ## Unreleased
 
-Nothing yet.
+**On the TV**
+- Home and Radio: the title and the button hints start on the same line as the cards, as the clock ends where they end.
 
 ## 1.0.0
 
