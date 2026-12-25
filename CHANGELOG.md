@@ -6,7 +6,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
 
 ## Unreleased
 
-Nothing yet.
+**On the TV**
+- Flags fill their circles and cards again, on Home, Radio, Countries and in search. They stood too far to the right.
 
 ## 1.0.0
 
