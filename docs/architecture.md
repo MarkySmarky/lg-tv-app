@@ -72,7 +72,7 @@ flowchart LR
   agent["you or your agent:<br/>npm run tv -- install brand --tv ip"] --> doctor["installer.mjs checks()<br/>who fixes what: agent or human"]
   doctor -->|"all ok"| install["installer.mjs install()"]
   dist --> install
-  install -->|"LG: webOS tools from npm install"| tvlg["LG TV"]
+  install -->|"LG: webOS tools in ~/.livetv/lg/tools"| tvlg["LG TV"]
   install -->|"Samsung: Tizen tools in a container"| tvs["Samsung TV"]
   install -->|"Android: build tools + adb in a container"| tva["Android device"]
 ```

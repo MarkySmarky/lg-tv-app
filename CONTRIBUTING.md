@@ -17,6 +17,8 @@ TV models, and translations.
   <https://github.com/iptv-org/iptv/issues>. Every install picks up their fix the next day. Radio stations come
   from [Radio Browser](https://www.radio-browser.info), where anyone can add or correct one.
 
+- **Found a vulnerability?** Report it in private, not as an issue: [SECURITY.md](SECURITY.md).
+
 ## For maintainers: make the checks required
 
 On GitHub: **Settings → Rules → Rulesets → New branch ruleset**, target `main`, enable

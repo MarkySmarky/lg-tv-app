@@ -11,7 +11,7 @@ const TV = '192.0.2.20';
 const fixture = (f) => readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8');
 const device = (over = {}) => ({ name: 'tv', deviceinfo: { ip: TV, port: '9922', user: 'prisoner' }, details: { privatekey: 'tv_webos', passphrase: 'ABC123' }, ...over });
 
-function world({ tools = true, devices = [device()], ports = { 3000: true, 9922: true }, key = true, connects = true, ssdp = true } = {}) {
+function world({ tools = true, version = '3.2.6', devices = [device()], ports = { 3000: true, 9922: true }, key = true, connects = true, ssdp = true } = {}) {
   const ran = [], logs = [];
   const home = mkdtempSync(join(tmpdir(), 'livetv-lg-home-'));
   mkdirSync(join(home, '.ssh'));
@@ -20,6 +20,7 @@ function world({ tools = true, devices = [device()], ports = { 3000: true, 9922:
     ran.push({ cmd, args });
     const tool = cmd.split('/').pop();
     if (!tools) return { code: 127, stdout: '', stderr: 'not found' };
+    if (tool === 'ares-setup-device' && args[0] === '--version') return { code: 0, stdout: `Version: ${version}\n`, stderr: '' };
     if (tool === 'ares-setup-device' && args[0] === '-F') return { code: 0, stdout: JSON.stringify(devices), stderr: '' };
     if (tool === 'ares-device') return { code: connects ? 0 : 1, stdout: '', stderr: connects ? '' : 'connect ECONNREFUSED' };
     if (tool === 'ares-package') { writeFileSync(join(args[args.indexOf('-o') + 1], 'com.family.livetv_1.0.0_all.ipk'), 'ipk'); }
@@ -61,11 +62,28 @@ test('checks: all good', async () => {
   assert.deepEqual(list.map((c) => c.id), ['webos-tools', 'tv-reachable', 'developer-mode', 'device', 'key', 'connection']);
 });
 
-test('checks: webOS tools missing → the agent runs npm install', async () => {
-  const f = failed(await checks(world({ tools: false }).ctx));
+test('checks: webOS tools missing → the agent installs them outside the repo, at one exact version', async () => {
+  const w = world({ tools: false });
+  const f = failed(await checks(w.ctx));
   assert.equal(f.id, 'webos-tools');
   assert.equal(f.who, 'agent');
-  assert.match(f.fix, /npm install/);
+  assert.equal(f.fix, `npm install --prefix "${join(w.ctx.stateDir, 'tools')}" --save-exact @webos-tools/cli@3.2.6`);
+});
+
+test('checks: another version of the webOS tools → the agent installs the one this repo asks for', async () => {
+  const f = failed(await checks(world({ version: '3.2.5' }).ctx));
+  assert.equal(f.id, 'webos-tools');
+  assert.match(f.detail, /3\.2\.5/);
+  assert.match(f.fix, /@webos-tools\/cli@3\.2\.6$/);
+});
+
+test('every webOS tool runs from the state folder, never from this repo', async () => {
+  const w = world();
+  w.ctx.opts.passphrase = 'Q7X2PL';
+  await checks(w.ctx);
+  await install(w.ctx);
+  assert.ok(w.ran.length > 5);
+  for (const r of w.ran) assert.ok(r.cmd.startsWith(join(w.ctx.stateDir, 'tools', 'node_modules', '.bin') + '/'), r.cmd);
 });
 
 test('checks: Developer Mode off (port 9922 closed) → the person turns it on', async () => {
@@ -80,6 +98,7 @@ test('checks: TV not registered with the webOS tools → the exact command for t
   const f = failed(await checks(world({ devices: [] }).ctx));
   assert.equal(f.id, 'device');
   assert.equal(f.who, 'agent');
+  assert.ok(f.fix.startsWith('npx --prefix '), f.fix);
   assert.match(f.fix, /ares-setup-device -a tv -i "host=192\.0\.2\.20"/);
 });
 

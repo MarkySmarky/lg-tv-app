@@ -1,11 +1,13 @@
-// Install Live TV on an LG (webOS) TV, with the webOS tools from `npm install` (no global install).
+// Install Live TV on an LG (webOS) TV, with LG's own webOS tools. They are not a dependency of this repo: they pin
+// old packages with known vulnerabilities, so only a computer that installs on an LG TV gets them, in ~/.livetv/lg/tools/.
 // Driven by `npm run tv` (scripts/tv-lib.mjs); the installer contract is in platforms/README.md.
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-const REPO = new URL('../../', import.meta.url).pathname;
-const bin = (tool) => join(REPO, 'node_modules', '.bin', tool);
+const TOOLS = '3.2.6'; // Dependabot doesn't see this one: look for a newer @webos-tools/cli now and then.
+const toolsDir = (ctx) => join(ctx.stateDir, 'tools');
+const bin = (ctx, tool) => join(toolsDir(ctx), 'node_modules', '.bin', tool);
 const check = (id, ok, detail, fix = '', who = 'agent') => ({ id, ok, detail, fix, who });
 const tag = (xml, name) => ((xml.match(new RegExp(`<${name}>([^<]*)</${name}>`)) || [])[1] || '');
 
@@ -27,8 +29,8 @@ export async function detect(ip, net) {
 
 const DEVICE = () => process.env.DEVICE || 'tv';
 
-async function registered(run, name) {
-  const r = await run(bin('ares-setup-device'), ['-F']);
+async function registered(ctx, name) {
+  const r = await ctx.run(bin(ctx, 'ares-setup-device'), ['-F']);
   try { return JSON.parse(r.stdout).find((d) => d.name === name) || null; } catch (e) { return null; }
 }
 
@@ -39,11 +41,14 @@ export async function checks(ctx) {
   const list = [];
   const add = (c) => { list.push(c); return c.ok; };
 
-  if (!add((await run(bin('ares-setup-device'), ['--version'])).code === 0
-    ? check('webos-tools', true, 'webOS tools installed')
-    : check('webos-tools', false, 'The webOS tools are not installed in this project.', 'npm install'))) return list;
+  const v = await run(bin(ctx, 'ares-setup-device'), ['--version']);
+  const have = v.code === 0 ? (v.stdout.match(/\d+\.\d+\.\d+\S*/) || ['an unknown version'])[0] : '';
+  if (!add(have === TOOLS
+    ? check('webos-tools', true, `webOS tools ${TOOLS} installed`)
+    : check('webos-tools', false, have ? `The webOS tools are ${have}, not ${TOOLS}.` : 'LG\'s webOS tools are not installed yet.',
+      `npm install --prefix "${toolsDir(ctx)}" --save-exact @webos-tools/cli@${TOOLS}`))) return list;
 
-  let entry = await registered(run, dev);
+  let entry = await registered(ctx, dev);
   const ip = ctx.tv || (entry && entry.deviceinfo.ip) || '';
   if (!ip) {
     add(check('tv-reachable', false, 'No TV address given and no TV registered yet.', 'Find the TV with `npm run tv -- find`, then pass --tv <ip>.'));
@@ -64,7 +69,7 @@ export async function checks(ctx) {
   if (!entry || entry.deviceinfo.ip !== ip) {
     const how = entry ? `-m ${dev} -i "host=${ip}"` : `-a ${dev} -i "host=${ip}" -i "port=9922" -i "username=prisoner" -i "default=true"`;
     add(check('device', false, entry ? `The webOS tools know this TV at ${entry.deviceinfo.ip}, not ${ip}.` : 'The TV is not registered with the webOS tools yet.',
-      `npx ares-setup-device ${how}`));
+      `npx --prefix "${toolsDir(ctx)}" ares-setup-device ${how}`));
     return list;
   }
   add(check('device', true, `registered as "${dev}"`));
@@ -78,7 +83,7 @@ export async function checks(ctx) {
       mkdirSync(dirname(keyFile), { recursive: true, mode: 0o700 });
       writeFileSync(keyFile, k.body, { mode: 0o600 });
       chmodSync(keyFile, 0o600);
-      await run(bin('ares-setup-device'), ['-m', dev, '-i', `privatekey=${keyName}`, '-i', `passphrase=${ctx.opts.passphrase}`]);
+      await run(bin(ctx, 'ares-setup-device'), ['-m', dev, '-i', `privatekey=${keyName}`, '-i', `passphrase=${ctx.opts.passphrase}`]);
     }
   }
   if (!add(existsSync(keyFile)
@@ -87,7 +92,7 @@ export async function checks(ctx) {
       'On the TV: open the Developer Mode app and make sure Key Server is on. Tell the agent the passphrase it shows ' +
       `(6 letters/digits); the agent then runs: npm run tv -- install lg --tv ${ip} --passphrase <passphrase>`, 'human'))) return list;
 
-  const c = await run(bin('ares-device'), ['-i', '-d', dev]);
+  const c = await run(bin(ctx, 'ares-device'), ['-i', '-d', dev]);
   add(c.code === 0
     ? check('connection', true, 'connected')
     : check('connection', false, 'The webOS tools cannot connect to the TV.',
@@ -104,7 +109,7 @@ export async function install(ctx) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const step = async (tool, args) => {
-    const r = await run(bin(tool), args);
+    const r = await run(bin(ctx, tool), args);
     if (r.code !== 0) throw new Error(`${tool} failed: ` + (r.stderr || r.stdout).trim().split('\n').slice(-2).join(' | '));
   };
   log('Packaging…');
