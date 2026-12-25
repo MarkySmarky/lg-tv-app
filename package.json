@@ -16,7 +16,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@webos-tools/cli": "^3.2.6",
     "acorn": "^8.19.2",
     "sharp": "^0.35.6"
   }

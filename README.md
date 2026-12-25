@@ -109,18 +109,20 @@ npm run tv -- install <lg|samsung|android> --tv <ip>
 1. Create a free account at <https://webostv.developer.lge.com>.
 2. On the TV: LG Content Store → **Developer Mode** → install, open, sign in. Turn on **Dev Mode
    Status** (the TV restarts), open the app again and turn on **Key Server**.
-3. `npm run tv -- install lg --tv <ip> --passphrase <code>` with the passphrase the Developer Mode
+3. Put LG's own tools on the computer, with the `npm install` command that `doctor lg` shows (once; they stay in
+   `~/.livetv/lg/tools/`, apart from this project: [why](SECURITY.md#what-to-know)).
+4. `npm run tv -- install lg --tv <ip> --passphrase <code>` with the passphrase the Developer Mode
    app shows. Later updates: `npm run deploy`.
-4. **Keep Developer Mode alive.** LG removes developer apps when the Developer Mode session runs out.
+5. **Keep Developer Mode alive.** LG removes developer apps when the Developer Mode session runs out.
    The included workflow renews it every night from GitHub. The `DEVMODE_TOKEN` secret holds one
    session token per TV, one per line:
    ```sh
-   npx ares-novacom -d tv --run "cat /var/luna/preferences/devmode_enabled"   # prints the session token
+   npx --prefix ~/.livetv/lg/tools ares-novacom -d tv --run "cat /var/luna/preferences/devmode_enabled"   # prints the session token
    gh secret set DEVMODE_TOKEN                                                 # paste all tokens, one per line
    gh workflow run daily
    ```
    **More than one LG TV:** register each under its own name, so updating one never points the tools
-   away from another: `npx ares-setup-device -a tv2 -i "host=<ip>" -i "port=9922" -i "username=prisoner"`,
+   away from another: `npx --prefix ~/.livetv/lg/tools ares-setup-device -a tv2 -i "host=<ip>" -i "port=9922" -i "username=prisoner"`,
    then `DEVICE=tv2 npm run tv -- install lg --tv <ip> --passphrase <code>`. Read its token with
    `-d tv2` and set the secret again with every TV's token (the secret can't be read back, so collect
    all tokens each time).
@@ -205,7 +207,7 @@ npm run catalog     # build app/data/catalog.json from iptv-org (not committed) 
 npm run tv -- find | doctor | install | remote   # see "Install it on your TV"
 ```
 
-To debug on the TV: **LG** `npx ares-inspect -d tv -a com.family.livetv --open`. **Android** `adb logcat` shows the app's console.
+To debug on the TV: **LG** `npx --prefix ~/.livetv/lg/tools ares-inspect -d tv -a com.family.livetv --open`. **Android** `adb logcat` shows the app's console.
 
 
 ### How it fits together
@@ -235,6 +237,10 @@ More diagrams (channel data, app layers, install flow): [docs/architecture.md](d
 Copy the closest folder in `platforms/`, fill it in, and run `npm test` until the contract test is
 green for your folder; then test on a real TV and open a pull request. The step-by-step guide (for
 people and coding agents) is in [AGENTS.md](AGENTS.md#adding-a-tv-brand).
+
+## Security
+
+Found a vulnerability? Report it in private: see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

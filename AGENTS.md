@@ -22,7 +22,9 @@ waiting on the person, `1` anything else.
 5. Ask the person to open a country and play a channel, then to open **Radio** and play a station.
 
 Brand notes:
-- **LG** (`platforms/lg/`): the person needs a free LG developer account and the Developer Mode app
+- **LG** (`platforms/lg/`): LG's own tools are not in `npm install`; doctor gives the command that puts them in
+  `~/.livetv/lg/tools/` (run them with `npx --prefix ~/.livetv/lg/tools ares-…`). Never add them to `package.json`: they bring
+  known vulnerabilities. The person needs a free LG developer account and the Developer Mode app
   on the TV. When doctor asks for the passphrase, the person reads it off the Developer Mode app;
   run `install lg --tv <ip> --passphrase <code>`. LG ends Developer Mode sessions unless they are
   extended; the README's "Keep Developer Mode alive" sets up the nightly renewal. Set it up after
