@@ -21,7 +21,7 @@ test('android-apk workflow uses only the two keystore secrets and never echoes t
   const names = [...t.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(names)].sort(), ['ANDROID_KEYSTORE_B64', 'ANDROID_KEYSTORE_PWD']);
   assert.doesNotMatch(t, /echo[^\n]*\$\{?(KEYSTORE_B64|KEYSTORE_PWD|ANDROID_KEYSTORE)/);
-  assert.match(t, /set ANDROID_KEYSTORE_B64\/ANDROID_KEYSTORE_PWD \(see AGENTS\.md\)/);
+  assert.match(t, /set ANDROID_KEYSTORE_B64\/ANDROID_KEYSTORE_PWD \(see platforms\/android\/AGENTS\.md\)/);
 });
 
 test('android-apk workflow packages with PACKAGE_ONLY and uploads to the latest release', () => {
@@ -44,6 +44,11 @@ test('the merge gate runs every scenario and the performance checks on each pull
     assert.doesNotMatch(job, /^    (if|needs):/m);                         // a skipped job counts as passed
   }
   assert.doesNotMatch(ci, /continue-on-error|\|\| true/);
+});
+
+test('the linter runs in the test job, which main requires', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(ci.split(/^  e2e:$/m)[0], /run: npm run lint$/m);
 });
 
 test('a leftover test.only fails CI instead of skipping the other scenarios', async () => {

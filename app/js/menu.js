@@ -45,7 +45,7 @@
   }
 
   // A menu item, with its pointer handlers. It finds its own place, which moves when the station joins.
-  SideMenu.prototype.add = function (key) {
+  SideMenu.prototype.add = function () {
     var self = this, mi = UI.el('div', 'mi');
     mi.addEventListener('mouseenter', function () { if (!self.isOpen) self.open(self.section); self.focus(self.items.indexOf(mi)); });
     mi.addEventListener('click', function () { self.select(self.items.indexOf(mi)); });

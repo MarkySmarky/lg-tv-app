@@ -3,13 +3,14 @@
 Thanks for helping! The most wanted contributions are **support for more TVs**, fixes for specific
 TV models, and translations.
 
-- **Adding a TV brand:** follow the step-by-step guide in [AGENTS.md](AGENTS.md#adding-a-tv-brand).
+- **Changed it for your own TV?** [Make it yours, and give back](docs/adapting.md) shows how to send one change without the rest.
+- **Adding a TV brand:** follow the step-by-step guide in [platforms/AGENTS.md](platforms/AGENTS.md#adding-a-tv-brand).
   It is written for coding agents but works the same for people. The contract each brand folder must
   pass is in [platforms/README.md](platforms/README.md), and the big picture is in
   [docs/architecture.md](docs/architecture.md).
 - **Changing how something looks:** the colours, sizes and motion to use are in [docs/design-system.md](docs/design-system.md). `npm test` checks them.
 - **Changed what a screen or button does?** Redraw the README's pictures: `npm run screenshots`.
-- **Before a pull request:** `npm test && npm run e2e && npm run perf`. GitHub runs the same checks on every pull
+- **Before a pull request:** `npm run lint && npm test && npm run e2e && npm run perf`. GitHub runs the same checks on every pull
   request, plus a build of every brand.
 - **Tested on a real TV:** say which model and OS version in the pull request. Automatic tests
   imitate TVs, but only a real TV proves it.

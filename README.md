@@ -92,7 +92,7 @@ replace each other.
 Cursor, …) and say *"install Live TV on my TV"*. It follows [AGENTS.md](AGENTS.md): it finds the TV,
 checks everything, does what it can itself, and tells you the few things to do on the TV.
 
-By hand, it's the same commands. You need [Node.js](https://nodejs.org) 18+ and a computer on the
+By hand, it's the same commands. You need [Node.js](https://nodejs.org) 22+ and a computer on the
 same network as the TV:
 
 ```sh
@@ -103,6 +103,9 @@ npm run tv -- install <lg|samsung|android> --tv <ip>
 ```
 
 `doctor` walks you through the TV side. In short:
+
+**Want it different?** Ask your agent to change it. [Make it yours](docs/adapting.md) says where things are, how to keep
+your changes when you update, and how to send one back.
 
 ### LG (webOS)
 
@@ -198,6 +201,7 @@ The quickest way needs no computer: see [Install on Android](#install-on-android
 ```sh
 npm install
 npm test            # unit, contract, installer and docs tests (and an ES2017 check of the app)
+npm run lint        # unused and undefined names
 npm run e2e         # Playwright: drives the app in Chromium, using the keyboard as the remote
 npm run perf        # speed and size limits, on a slowed-down Chromium
 npm run serve       # preview at http://localhost:8080 (use a 1920x1080 window)
@@ -236,7 +240,7 @@ More diagrams (channel data, app layers, install flow): [docs/architecture.md](d
 
 Copy the closest folder in `platforms/`, fill it in, and run `npm test` until the contract test is
 green for your folder; then test on a real TV and open a pull request. The step-by-step guide (for
-people and coding agents) is in [AGENTS.md](AGENTS.md#adding-a-tv-brand).
+people and coding agents) is in [platforms/AGENTS.md](platforms/AGENTS.md#adding-a-tv-brand).
 
 ## Security
 

@@ -205,7 +205,6 @@
     this.log('next');
     if (this.opts.memory && this.curSrc) this.opts.memory.urlFailed(this.curSrc, 'video');
     var recovering = this.state.type === 'buffering' || this.state.type === 'playing';
-    var ch = this.channel;
     this.idx++;
     this.reconnected = false;
     if (this.idx >= this.order.length) { this.offAir(); return; }

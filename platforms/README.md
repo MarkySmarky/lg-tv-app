@@ -7,6 +7,7 @@ automatically: a new folder is tested without editing any test.
 
 ```
 platforms/<brand>/
+  AGENTS.md          installing on this brand, for coding agents (CLAUDE.md beside it: `@AGENTS.md`)
   brand.json         what the brand is and how well it's supported
   platform.js        the in-app adapter (ES2017 classic script): sets App.Platform
   files/             copied into the package root: the TV's app manifest

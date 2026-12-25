@@ -783,7 +783,6 @@ test("TV: the refill after our jump back gets no nudges, even after 'seeked'", (
 
 test('TV: a nudge does not set off the next stall', () => {
   const { video, clock, states, tuner, listener } = setup();
-  const seeks = [];
   tuner.tune(A, listener);
   video.fire('playing');
   clock.tick(1000);
