@@ -366,7 +366,6 @@ test('OK while watching shows the channel bar along the bottom', async ({ page }
   await expect(page.locator('#hints')).toBeEmpty();         // nothing over the bar
   await expect(strip.locator('.stile.focused .sname')).toHaveText('Kan 11');
   await expect(strip.locator('.stile.current .dot')).toBeVisible();                  // the playing channel
-  await expect(strip.locator('.sclock')).toHaveText(/^\d\d:\d\d$/);
   await expect(strip.locator('.stile:not(.empty) .initials')).toHaveText(['Kan 11', 'i24 News', 'Gone TV']); // list order
   await expect(strip.locator('.stile .snum')).toHaveText(['11']);   // only channels that have a number
   await expect(strip.locator('.scards')).toBeHidden();      // no guide: nothing above the logos
@@ -396,6 +395,43 @@ test('OK while watching shows the channel bar along the bottom', async ({ page }
   }
   await expect(page.locator('.screen.player')).toBeVisible();
   expect(await page.locator('#menu.open').count()).toBe(0);
+});
+
+test('the time stands on the top right of the channel bar, with and without a guide', async ({ page }) => {
+  const t = Date.now(), at = (min) => new Date(t + min * 60000).toISOString();
+  await page.route('https://web.freetv.tv/**', (r) => r.fulfill({ json: [{ title: 'On now', since: at(-10), till: at(10) }] }));
+  await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
+  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
+  await watching(page, 'Kan 11');
+  const time = page.locator('.player .sclock'), bar = page.locator('.player .strip');
+  await expect(time).toHaveCount(0);                        // only the picture
+  const onTheBar = async () => {
+    await bar.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((x) => x.finished)));   // slides are over
+    const c = await time.boundingBox(), b = await bar.boundingBox();
+    expect(c.x + c.width).toBe(1920);
+    expect(Math.abs(c.y + c.height - b.y)).toBeLessThanOrEqual(1);   // joined to its top edge, clear of the programmes and logos
+    return b.height;
+  };
+  await press(page, 'Enter');
+  await expect(time).toHaveText(/^\d\d:\d\d$/);
+  await expect(bar.locator('.scard.now')).toBeVisible();
+  const tall = await onTheBar();
+  await press(page, 'ArrowRight');                          // i24 News has no guide
+  await expect(bar.locator('.scards')).toBeHidden();
+  expect(await onTheBar()).toBeLessThan(tall);
+  await press(page, 'Escape');
+  await expect(time).toHaveCount(0);
+});
+
+test('the time on the channel bar follows the 12-hour setting, with a small PM', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 0, 15, 21, 5));
+  await page.evaluate(() => App.ctx.store.setSetting('h12', true));
+  await press(page, 'Enter', 'Enter');
+  await watching(page, 'Kan 11');
+  await press(page, 'Enter');
+  await expect(page.locator('.player .sclock')).toHaveText('9:05 PM');
+  await expect(page.locator('.player .sclock small')).toHaveText('PM');
+  expect((await page.locator('.player .sclock').boundingBox()).height).toBe(64);   // the PM doesn't make it taller
 });
 
 test('the channel bar shows the focused channel\'s programmes as picture cards', async ({ page }) => {

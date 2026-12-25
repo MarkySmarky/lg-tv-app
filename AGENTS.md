@@ -121,6 +121,7 @@ here and a test that guards it (`npm test` checks that every test named here exi
 | The previews show the country as its flag beside the name, not in words, unless the page's title already shows that flag. | `e2e/radio-screens.spec.mjs`: "the flag stands beside the name in the previews, and the country's name only without it" |
 | A page's title shows a country as its flag, not in words (its name only when the flag can't be had). | `e2e/radio-screens.spec.mjs`: "page titles show a country as its flag, and its name only when the flag cannot be had" |
 | A flag in the page's title isn't repeated on the page. | `e2e/radio-screens.spec.mjs`: "a page with a flag in its title does not repeat that flag below it" |
+| In full screen, the time stands on the top right of the channel bar, with and without a guide. | `e2e/app.spec.mjs`: "the time stands on the top right of the channel bar, with and without a guide" |
 | App ids never change. | `test/build.test.mjs`: "the app ids never change" |
 | Every pull request runs all three checks, and none can be skipped. | `test/ci.test.mjs`: "the merge gate runs every scenario and the performance checks on each pull request" |
 

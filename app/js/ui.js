@@ -454,8 +454,15 @@
     });
   }
 
+  // A clock's text. "9:05 PM": the PM is small.
+  function time(box, date, h12) {
+    var parts = App.Format.clock(date, h12).split(' ');
+    box.textContent = parts[0];
+    if (parts[1]) box.appendChild(el('small', null, ' ' + parts[1]));
+  }
+
   App.UI = {
-    el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
+    time: time, el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
     flagArt: flagArt, iconArt: iconArt, roundTile: roundTile,
     actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
   };

@@ -125,6 +125,7 @@ const STATES = [
   { name: 'Player, off-air, next button', go: keys('ArrowRight') },
   { name: 'Player, off-air with a logo', start: USED, stream: { type: 'offair', reason: 'down' }, go: watch('kan.il'), ready: '.obtn.focused' },
   { name: 'Player, buffering', start: USED, stream: { type: 'buffering', note: 'Buffering…' }, go: watch('kan.il'), ready: '.buffer-badge' },
+  { name: 'Player, bar with a 12-hour time', start: USED, stream: { type: 'playing' }, go: async (page) => { await watch('i24.il')(page); await page.evaluate(() => App.ctx.store.setSetting('h12', true)); await press(page, 'ArrowUp'); }, ready: '.sclock small' },
   { name: 'Player, bar with programmes', start: USED, stream: { type: 'playing' }, go: async (page) => { await watch('kan.il')(page); await press(page, 'ArrowUp'); }, ready: '.scard.now' },
   { name: 'Player, bar on another channel', go: keys('ArrowRight') },
   { name: 'Player, toast', go: async (page) => { await press(page, 'Escape'); await toast('No channel 7 in this list')(page); }, ready: '#toast.show' },

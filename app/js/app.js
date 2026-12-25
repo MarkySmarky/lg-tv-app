@@ -26,10 +26,8 @@
 
   // Every few seconds: the clock on every screen, the light (Home and the loading screen), and Settings' motion and hints.
   function tick() {
-    var now = new Date(), el = document.getElementById('clock');
-    var time = App.Format.clock(now, ctx.store.setting('h12')).split(' ');   // "9:05 PM": the PM is small
-    el.textContent = time[0];
-    if (time[1]) el.appendChild(UI.el('small', null, ' ' + time[1]));
+    var now = new Date();
+    UI.time(document.getElementById('clock'), now, ctx.store.setting('h12'));
     document.body.className = App.Format.sky(ctx.store.choice('light'), now) +
       (ctx.store.choice('motion') === 'off' ? ' still' : '') + (ctx.store.choice('hints') === 'off' ? ' nohints' : '');
   }
