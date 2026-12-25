@@ -158,6 +158,7 @@
   // A bar along the bottom: neighbouring channels' logos in list order, and above them the focused
   // channel's programmes (nothing when it has no guide). Left/Right look along it while the channel
   // keeps playing, OK switches, CH+/CH- switch at once. Back or a quiet moment hides it.
+  // The time stands on its top right corner.
   Player.prototype.openStrip = function () {
     this.strip = { el: UI.el('div', 'strip'), at: this.index, tiles: {} };   // tiles: list position -> element
     this.strip.el.appendChild(this.strip.cards = UI.el('div', 'scards'));
@@ -182,7 +183,7 @@
 
   Player.prototype.drawStrip = function () {
     var st = this.strip;
-    st.clock.textContent = App.Format.clock(new Date(), this.ctx.store.setting('h12'));
+    UI.time(st.clock, new Date(), this.ctx.store.setting('h12'));
     // Nine slots, the focus always in the middle; slots past the list's ends stay empty. Tiles still
     // in view are kept: making them again reloads their logos, which froze the TV on every press.
     var from = st.at - 4, to = st.at + 4, i;
