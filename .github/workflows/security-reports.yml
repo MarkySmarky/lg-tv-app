@@ -1,0 +1,29 @@
+name: security-reports
+
+# Looks for new private vulnerability reports every day, so that none waits longer than SECURITY.md promises. The log
+# is public: it shows a report's id, state and date, never what it says. Only useful in a repo whose owner set the
+# SECURITY_REPORTS_TOKEN secret; skipped otherwise. The secret is a fine-grained token for this repo only, with one
+# permission: "Repository security advisories", read-only. The repo also needs one closed test draft advisory: it
+# proves on every run that the token still sees private reports.
+on:
+  schedule:
+    - cron: '43 21 * * *'   # every day, 21:43 UTC (GitHub can start it hours later)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: List the open reports
+        env:
+          SECURITY_REPORTS_TOKEN: ${{ secrets.SECURITY_REPORTS_TOKEN }}
+        run: node scripts/security-reports.mjs
