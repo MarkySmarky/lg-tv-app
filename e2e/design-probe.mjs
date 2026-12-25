@@ -93,13 +93,17 @@ export function probe() {
   }
   function layersOf(point, it) {
     const { x, y } = point;
+    if (it.style.display === 'none') return [];   // this theme or light hides it
     let all = fill(it.style, it.box, x, y);
     if (it.el.tagName === 'VIDEO') all = it.el.hasAttribute('src') ? [[VIDEO]] : [];
     if (it.el.tagName === 'IMG') all.push(PICTURE);
+    const layers = all.map((options) => ({ options, groups: it.groups }));
     for (const s of it.pseudo) {
-      if (s.content !== 'none' && s.display !== 'none' && s.position === 'absolute') all = all.concat(fill(s, pseudoBox(it.el, s), x, y));
+      if (s.content === 'none' || s.display === 'none' || s.position !== 'absolute') continue;
+      const groups = +s.opacity < 1 ? it.groups.concat({ e: s, o: +s.opacity }) : it.groups;
+      for (const options of fill(s, pseudoBox(it.el, s), x, y)) layers.push({ options, groups });
     }
-    return all.map((options) => ({ options, groups: it.groups }));
+    return layers;
   }
   // Blend layers; the ones inside a see-through element are blended together first.
   function blend(layers, depth) {
