@@ -87,7 +87,7 @@ and who does it (the agent, or the person at the TV), and `install` builds and i
 |---|---|
 | `app/` | The TV app, the same on every TV: classic scripts (ES modules and `fetch` don't work from `file://` on TVs), native HLS playback, a virtualised channel grid, fallback across each channel's stream sources. |
 | `platforms/<brand>/` | Everything brand-specific: remote keys and exit (`platform.js`), the app manifest (`files/`), finding and installing on that TV (`installer.mjs`). Contract: [platforms/README.md](../platforms/README.md). |
-| `scripts/screenshots.mjs`, `scripts/screenshots/` | Draw the README's pictures: the real app, driven like a remote, showing invented channels and stations. |
+| `scripts/screenshots.mjs`, `scripts/screenshots/` | Draw the README's pictures: the real app, driven like a remote, showing invented channels and stations, on the TV of a rendered living room. The room itself is made with [Blender](../scripts/screenshots/blender/README.md). |
 | `tools/radio-test/` | Not part of the app: a test page to find out what radio plays on a real TV. [How to run it](../tools/radio-test/README.md). |
 | `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
 | `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.6 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
