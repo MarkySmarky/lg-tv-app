@@ -209,7 +209,7 @@
     var code = el('div', 'initials', country.code);
     art.appendChild(code);
     var img = new Image();
-    img.className = 'flag';
+    img.className = 'flag-art';   // .flag is the one beside a name
     img.onload = function () { code.style.display = 'none'; };
     img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
     img.src = flagUrl(country.code);
