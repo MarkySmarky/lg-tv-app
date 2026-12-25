@@ -20,7 +20,7 @@ platforms/<brand>/
 
 | Field | Type | Meaning |
 |---|---|---|
-| `name` | string | Shown in the README table, e.g. `"Samsung"`. |
+| `name` | string | Shown in the README's table, e.g. `"Samsung"`. |
 | `os` | string | e.g. `"Tizen"`. |
 | `minVersion` | string | Oldest OS version it should work on. |
 | `testedModels` | string[] | Real TVs it was tested on, e.g. `["2018 model (Tizen 4.0)"]`. |
@@ -28,7 +28,7 @@ platforms/<brand>/
 | `engine`, `package` | string | Optional notes: browser engine, package format. |
 
 - **supported**: tested on a real TV, `testedModels` not empty, has `installer.mjs` and `files/`,
-  listed in the README's Supported TVs table and in AGENTS.md (a test checks).
+  listed in the README's table of TVs and in AGENTS.md (a test checks).
 - **experimental**: has `installer.mjs` and `files/`; may not be tested on a real TV yet.
 - **dev**: not a TV (`browser`, used by `npm run serve`, Playwright and CI). No installer.
 

@@ -23,4 +23,5 @@ The first numbered version.
 - **LG, if you installed before this version:** LG's own tools are no longer part of `npm install`. The next install stops
   once and shows the command that fetches them. The TV's registration and key stay.
 - Node.js 22 or newer.
+- The README starts with the one sentence to give your agent. Installing by hand has [its own page](docs/install.md).
 - Guides for coding agents in each folder, and [how to make the app yours](docs/adapting.md).

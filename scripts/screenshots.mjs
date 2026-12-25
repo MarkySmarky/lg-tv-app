@@ -8,7 +8,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const OUTPUTS = ['docs/screenshots/hero.png', 'docs/screenshots/remote.png'];
+export const OUTPUTS = ['docs/screenshots/hero.png', 'docs/screenshots/remote.png', 'docs/screenshots/tour.png'];
+// Shown where someone shares a link to the repo. GitHub has no API for it: upload it in Settings → Social preview.
+export const SOCIAL = 'docs/screenshots/social.png';
 const PORT = 8766;   // not the tests' port: both can run at once
 const root = fileURLToPath(new URL('..', import.meta.url));
 const at = (p) => join(root, p);
@@ -34,7 +36,7 @@ async function capture(browser, dir) {
   await page.clock.setFixedTime(new Date(2026, 0, 15, 20, 30));
   await page.addInitScript(mediaStub);
   await page.addInitScript(() => {
-    localStorage.setItem('livetv.v1', JSON.stringify({ settings: { autoPinned: 'DE' }, pins: [{ type: 'country', id: 'DE' }], favorites: ['news24', 'docs', 'fun'], recent: ['news24', 'kids'] }));
+    if (!localStorage.getItem('livetv.v1')) localStorage.setItem('livetv.v1', JSON.stringify({ settings: { autoPinned: 'DE' }, pins: [{ type: 'country', id: 'DE' }], favorites: ['news24', 'docs', 'fun'], recent: ['news24', 'kids'] }));
     window.addEventListener('DOMContentLoaded', () => { App.config.minChannels = 1; });
   });
   await page.route((url) => url.hostname !== 'localhost', (r) => r.abort());
@@ -75,6 +77,42 @@ async function capture(browser, dir) {
   await page.locator('.player .state.playing').waitFor({ state: 'attached' });
   await press('Enter');                                    // the channel bar
   await shot('player');
+
+  // The tour: a list with its preview, Signal's Home, the Theme screen, and the dial in Daylight.
+  const restart = async (theme) => {
+    await page.evaluate((t) => {
+      const d = JSON.parse(localStorage.getItem('livetv.v1'));
+      d.settings.theme = t;
+      d.favorites = ['news24', 'docs', 'fun'];                // no stations: Radio then opens on the country's
+      d.recentRadio = [];
+      localStorage.setItem('livetv.v1', JSON.stringify(d));
+    }, theme);
+    await page.reload();
+    await focused.first().waitFor();
+  };
+  const showVideo = () => page.addStyleTag({ content: `#video { background: url("data:image/svg+xml,${encodeURIComponent(demo.picture)}") center / cover; }` });
+  await restart('sunset');
+  await showVideo();
+  await page.evaluate(() => App.ctx.openList('country', 'DE'));
+  await page.locator('.screen:visible .pstate.playing').waitFor({ state: 'attached' });
+  await shot('list');
+  await restart('sunset');
+  await page.evaluate(() => App.ctx.goSection('settings'));
+  const setting = page.locator('.screen:visible .setting.focused .sname');
+  for (let i = 0; i < 40 && await setting.textContent() !== 'Theme'; i++) await press('ArrowDown');
+  await press('Enter');
+  await page.locator('.themes-screen .focused').waitFor();
+  await shot('themes');
+  await restart('signal');
+  await showVideo();
+  await page.locator('.stage .pstate.playing').waitFor({ state: 'attached' });
+  await shot('signal');
+  await restart('daylight');
+  await page.evaluate(() => App.ctx.goSection('radio'));
+  await focused.filter({ hasText: 'Harbor FM' }).waitFor();
+  await press('ArrowRight', 'ArrowRight', 'Enter');
+  await page.locator('.dial.onair').waitFor();
+  await shot('daylight');
   await page.close();
 }
 
@@ -103,7 +141,9 @@ async function main() {
     await copyFile(at('assets/icon.svg'), join(dir, 'icon.svg'));
     await compose(browser, dir, 'hero', 1600, 840);
     await compose(browser, dir, 'remote', 1600, 980);
-    console.log(`Drew ${OUTPUTS.join(', ')}`);
+    await compose(browser, dir, 'tour', 1600, 1080);
+    await compose(browser, dir, 'social', 1280, 640);
+    console.log(`Drew ${[...OUTPUTS, SOCIAL].join(', ')}`);
     if (process.argv.includes('--keep')) console.log(`The screens they were made from: ${dir}`);
     else await rm(dir, { recursive: true });
   } finally {

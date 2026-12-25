@@ -19,6 +19,6 @@ app, …). Out of scope: Roku (not a web platform) and TVs whose apps load from 
 6. `npm test` until the `platforms/<brand>` group is green. The contract is in
    [platforms/README.md](README.md); if you need a new hook, that's its own small PR first.
 7. Test on a real TV with `npm run tv -- install <brand> --tv <ip>`, TV and radio both; then set `status: "supported"`,
-   add the model to `testedModels` and a row to the README's Supported TVs table, and list it in the root AGENTS.md.
+   add the model to `testedModels` and a row to the README's table of TVs, and list it in the root AGENTS.md.
 8. Write the brand's own `AGENTS.md` (what the person must do, what must be kept) and a `CLAUDE.md` with `@AGENTS.md`.
 9. Open a pull request with the TV model and OS version you tested on.

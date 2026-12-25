@@ -1,7 +1,7 @@
 name: daily
 
 # Keeps each LG TV's Developer Mode session alive, so LG doesn't remove the app. Only useful in a repo
-# whose owner set the DEVMODE_TOKEN secret (see README, "Keep Developer Mode alive"); skipped otherwise.
+# whose owner set the DEVMODE_TOKEN secret (see docs/install.md, "Keep Developer Mode alive"); skipped otherwise.
 # (The channel list is not built or published here: each TV downloads it from iptv-org itself.)
 on:
   schedule:
