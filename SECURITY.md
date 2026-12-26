@@ -10,7 +10,7 @@ as an advisory, with your name if you want it there.
 
 ## Which versions get fixes
 
-Only the newest: `main`, and the Android APK built from it. Updating is the same command as installing, and keeps
+Only the newest: `main`, and the Android APK and LG package built from it. Updating is the same command as installing, and keeps
 your favorites.
 
 ## What to know
@@ -23,6 +23,7 @@ your favorites.
 - **LG's own tools** (`@webos-tools/cli`) contain packages with known vulnerabilities that only LG can update. So
   they aren't part of `npm install`: `npm run tv -- doctor lg` asks for them only when you install on an LG TV,
   and keeps them apart in `~/.livetv/lg/tools/`. To remove them, delete that folder.
+  The ready-made LG package is made with them on GitHub, in a job that can't change anything in this repo.
 - **Developer Mode** lets a computer install apps on the TV. Turn it on only on a network you trust.
 - A channel that shows something wrong isn't a vulnerability: report it to
   [iptv-org](https://github.com/iptv-org/iptv/issues).

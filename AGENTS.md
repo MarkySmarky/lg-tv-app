@@ -114,5 +114,5 @@ npm run catalog              # build app/data/catalog.json from iptv-org (never 
 npm run tv -- find | doctor | install | remote
 ```
 
-Supported now: `platforms/lg/` (webOS 5+), `platforms/samsung/` (Tizen 4.0+). Experimental: `platforms/android/`. Desktop preview and
+Supported now: `platforms/lg/` (webOS 5+; webOS 4 is experimental), `platforms/samsung/` (Tizen 4.0+). Experimental: `platforms/android/`. Desktop preview and
 tests: `platforms/browser/`.

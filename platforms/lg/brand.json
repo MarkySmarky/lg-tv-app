@@ -1,8 +1,8 @@
 {
   "name": "LG",
   "os": "webOS",
-  "minVersion": "5",
-  "engine": "Chromium 68",
+  "minVersion": "4.0",
+  "engine": "Chromium 53 (webOS 4), Chromium 68 (webOS 5)",
   "testedModels": ["2020 model (webOS 5)"],
   "package": "ipk",
   "status": "supported"

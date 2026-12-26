@@ -9,7 +9,7 @@ automatically: a new folder is tested without editing any test.
 platforms/<brand>/
   AGENTS.md          installing on this brand, for coding agents (CLAUDE.md beside it: `@AGENTS.md`)
   brand.json         what the brand is and how well it's supported
-  platform.js        the in-app adapter (ES2017 classic script): sets App.Platform
+  platform.js        the in-app adapter (ES2016 classic script): sets App.Platform
   files/             copied into the package root: the TV's app manifest
   installer.mjs      find, check and install this brand's TVs (Node ES module)
   *.test.mjs         the brand's own tests (picked up by npm test)
@@ -34,7 +34,7 @@ platforms/<brand>/
 
 ## The adapter: `App.Platform` (platform.js)
 
-Runs on the TV, so: ES2017, a classic script (no modules), no network, no inline code.
+Runs on the TV, so: ES2016, a classic script (no modules), no network, no inline code.
 
 | Member | Type | Meaning |
 |---|---|---|

@@ -43,7 +43,7 @@ flowchart TB
   subgraph screens["Screens (app/js/screens)"]
     home["home"] --- list["list"] --- countries["countries"] --- search["search"] --- player["player"] --- radio["radio + dial"] --- settings["settings + themes"]
   end
-  subgraph core["Shared core (app/js), identical on every TV, ES2017"]
+  subgraph core["Shared core (app/js), identical on every TV, ES2016"]
     nav["nav + keys"] --- store["store"] --- catalog["catalog"] --- tuner["tuner + probe"] --- ui["ui + menu"]
   end
   screens --> core
@@ -92,4 +92,4 @@ and who does it (the agent, or the person at the TV), and `install` builds and i
 | `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
 | `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.7 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
 | `app/js/radio-build.js`, `radio-source.js` | Radio stations, one country at a time and only when Radio needs them: the TV asks [Radio Browser](https://www.radio-browser.info) for a country's 500 most played stations, keeps the ones a TV can play, merges duplicates and remembers the last five countries. |
-| `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). `security-reports`: looks for new private vulnerability reports every day (only where the owner set it up). `android-apk`: on every merge, builds and signs the Android APK (without a channel list) and replaces it in the *Latest build* release. |
+| `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). `security-reports`: looks for new private vulnerability reports every day (only where the owner set it up). `android-apk`: on every merge, builds and signs the Android APK (without a channel list) and replaces it in the *Latest build* release. `lg-ipk`: the same for the LG package, which needs no signing. |

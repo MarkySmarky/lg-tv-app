@@ -8,7 +8,7 @@ export default [
   js.configs.recommended,
   {
     rules: {
-      'no-unused-vars': ['error', { caughtErrors: 'none' }], // ES2017 has no `catch {}` without a name
+      'no-unused-vars': ['error', { caughtErrors: 'none' }], // ES2016 has no `catch {}` without a name
       'no-useless-escape': 'off', // style: `\/` in a character class does no harm
       'no-useless-assignment': 'off', // style: `var x = null` before a try
       'no-regex-spaces': 'off', // style: the workflow tests match indentation
@@ -16,9 +16,9 @@ export default [
   },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
-    // Runs on the TV: ES2017, classic scripts that share one global, App.
+    // Runs on the TV: ES2016, classic scripts that share one global, App.
     files: ['app/**/*.js', 'platforms/*/platform.js', 'tools/radio-test/page/*.js'],
-    languageOptions: { ecmaVersion: 2017, sourceType: 'script', globals: { ...globals.browser, App: 'readonly' } },
+    languageOptions: { ecmaVersion: 2016, sourceType: 'script', globals: { ...globals.browser, App: 'readonly' } },
   },
   {
     // Runs on the computer. The tests also hand functions to the browser, so they know its names too.

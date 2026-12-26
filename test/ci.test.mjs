@@ -33,6 +33,30 @@ test('android-apk workflow packages with PACKAGE_ONLY and uploads to the latest 
   assert.match(t, /permissions:\s*\n\s+contents: write/);
 });
 
+// The LG package: the same release, no secrets, and LG's tools (with their known vulnerabilities) never see the GitHub token.
+const lg = () => readFileSync(new URL('../.github/workflows/lg-ipk.yml', import.meta.url), 'utf8');
+
+test('lg-ipk workflow builds on push to main + manual, without a channel list', () => {
+  assert.match(lg(), /^on:\s*\n\s+push:\s*\n\s+branches: \[main\]\s*\n\s+workflow_dispatch:/m);
+  assert.doesNotMatch(lg(), /npm run catalog|catalog\.json/);
+  assert.match(lg(), /if \[ -e dist\/lg\/data \]/);
+});
+
+test('lg-ipk workflow packages with the same webOS tools version as the installer', () => {
+  const version = readFileSync(new URL('../platforms/lg/installer.mjs', import.meta.url), 'utf8').match(/TOOLS = '([\d.]+)'/)[1];
+  assert.ok(lg().includes(`@webos-tools/cli@${version}`), version);
+});
+
+test('lg-ipk workflow gives the GitHub token only to a job that runs none of LG\'s tools', () => {
+  const [, build, publish] = lg().split(/^  (?=(?:build|publish):$)/m);
+  assert.match(build, /ares-package/);
+  assert.doesNotMatch(build, /github\.token|secrets\.|contents: write/);
+  assert.match(publish, /contents: write/);
+  assert.doesNotMatch(publish, /ares-|npm /);
+  assert.match(publish, /gh release upload latest LiveTV\.ipk --clobber/);
+  assert.doesNotMatch(lg(), /secrets\./);
+});
+
 test('the merge gate runs every scenario and the performance checks on each pull request', () => {
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(ci, /^on:\s*\n\s+pull_request:\s*\n\s+push:/m);          // no path or branch filter

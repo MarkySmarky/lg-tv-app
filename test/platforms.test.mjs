@@ -41,9 +41,9 @@ for (const id of brands()) {
       if (brand.status === 'supported') assert.ok(brand.testedModels.length > 0, `${id}: a supported brand names the models it was tested on`);
     });
 
-    test('platform.js is ES2017 and defines exactly the App.Platform contract', () => {
+    test('platform.js is ES2016 and defines exactly the App.Platform contract', () => {
       const src = readFileSync(join(dir, 'platform.js'), 'utf8');
-      assert.doesNotThrow(() => parse(src, { ecmaVersion: 2017, sourceType: 'script' }), `${id}: platform.js must be ES2017`);
+      assert.doesNotThrow(() => parse(src, { ecmaVersion: 2016, sourceType: 'script' }), `${id}: platform.js must be ES2016`);
       const P = loadApp([], { platform: id }).Platform;
       assert.ok(P, `${id}: platform.js must set App.Platform`);
       assert.deepEqual(Object.keys(P).sort(), PLATFORM_MEMBERS, `${id}: App.Platform members (add a new one through platforms/README.md first)`);

@@ -1,7 +1,7 @@
 // Turns the raw iptv-org API files into the compact catalog the app uses. Runs on the TV (inside a
 // background worker, see catalog-source.js) and in Node (scripts/build-catalog.mjs): one source.
 // Every dropped stream/channel is counted in the report: nothing is skipped silently.
-// Plain ES2017 and no DOM: it must also run in a Web Worker, where there is no `window`.
+// Plain ES2016 and no DOM: it must also run in a Web Worker, where there is no `window`.
 (function (App) {
   'use strict';
 

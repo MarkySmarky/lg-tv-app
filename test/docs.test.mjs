@@ -65,6 +65,12 @@ test('AGENTS.md starts agents on the install playbook', () => {
   assert.ok(AGENTS.includes('npm run tv -- install'));
 });
 
+test('the ready-made LG package is in the guide by hand, and the README says webOS 4 is experimental', () => {
+  assert.ok(read('docs/install.md').includes('https://github.com/MarkySmarky/live-tv/releases/download/latest/LiveTV.ipk'));
+  assert.match(README, /^\| LG \|.*webOS 4.*experimental/m);
+  assert.equal(readBrand('lg').minVersion, '4.0');
+});
+
 test('nobody is sent to install Tizen Studio', () => {
   for (const doc of [README, read('docs/install.md')]) assert.doesNotMatch(doc, /tizen-studio|Tizen Studio/);
   assert.doesNotMatch(AGENTS, /tizen-studio|Tizen Studio/);

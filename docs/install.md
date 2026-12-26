@@ -17,6 +17,27 @@ npm run tv -- install <lg|samsung|android> --tv <ip>
 
 ## LG (webOS)
 
+webOS 5 and newer. webOS 4 (TVs from 2018 and 2019) is experimental: it isn't tested on a real TV yet, so please
+[say how it went](https://github.com/MarkySmarky/live-tv/issues).
+
+### With an app, no commands
+
+You still need a computer (Windows, Mac or Linux) on the same network as the TV. An LG TV can't open the file by itself.
+
+1. Create a free account at <https://webostv.developer.lge.com>.
+2. On the TV: LG Content Store → **Developer Mode** → install, open, sign in. Turn on **Dev Mode Status** (the TV restarts),
+   open the app again and turn on **Key Server**. Keep it open: it shows the TV's IP address and a passphrase.
+3. On the computer, download the app package:
+   **https://github.com/MarkySmarky/live-tv/releases/download/latest/LiveTV.ipk**
+4. On the computer, install [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest) (free, not
+   made by this project or LG). Add your TV in it, with the IP address and the passphrase.
+5. In webOS Dev Manager, open **Apps**, choose **Install** and pick `LiveTV.ipk`. Live TV is now in the TV's list of apps.
+
+**LG removes the app when the Developer Mode time runs out.** Before that, open the Developer Mode app on the TV and extend it.
+To update, install the newer `LiveTV.ipk` over the old one; don't remove the app first, or your favorites go too.
+
+### With commands
+
 1. Create a free account at <https://webostv.developer.lge.com>.
 2. On the TV: LG Content Store → **Developer Mode** → install, open, sign in. Turn on **Dev Mode
    Status** (the TV restarts), open the app again and turn on **Key Server**.

@@ -1,5 +1,5 @@
 /* Live TV — designed for a 1920x1080 TV seen from the couch.
-   Chromium 68 (webOS 5): no flexbox `gap`, `inset`, `aspect-ratio` or `backdrop-filter`.
+   Chromium 53 (webOS 4): no grid, flexbox `gap`, `inset`, `aspect-ratio` or `backdrop-filter`.
    Animate only transform and opacity: the TV's GPU is slow at everything else. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 /* How everything that follows the focus moves: a fast start, a soft landing. */
