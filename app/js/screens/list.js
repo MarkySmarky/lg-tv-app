@@ -16,14 +16,19 @@
   var LIST = { cols: 1, tileH: 92, rowGap: 8, colGap: 0, height: 844 };
   var PAGE = 8; // rows per CH+/CH- page
 
-  function guideRow(ctx, ch, i, showCountry) {
+  // p: the show that search found on this channel, told instead of the country.
+  function guideRow(ctx, ch, i, showCountry, p) {
     var t = UI.el('div', 'tile grow');
     t.appendChild(UI.el('div', 'num', String(i + 1)));
     t.appendChild(UI.plate(ch, 'lg'));
     var info = UI.el('div', 'info');
     info.appendChild(UI.el('div', 'name', ch.n));
     var country = ctx.catalog.countryByCode[ch.c];
-    if (showCountry && country) info.appendChild(UI.where(country, ch.r && !ctx.stations));
+    if (p) {
+      var when = info.appendChild(UI.el('div', 'where'));
+      when.appendChild(UI.el('span', 'found-show', p.title)).dir = 'auto';
+      when.appendChild(UI.el('span', null, '\u00a0· ' + (Date.parse(p.since) <= Date.now() ? 'Now' : App.Epg.clock(p.since))));
+    } else if (showCountry && country) info.appendChild(UI.where(country, ch.r && !ctx.stations));
     t.appendChild(info);
     if (ctx.store.isFav(ch.id)) t.appendChild(UI.favBadge('favorites'));
     if (ctx.store.isFailed(ch.id)) {
@@ -33,7 +38,8 @@
     return t;
   }
 
-  // opts: {items, showCountry, place, onOk(i), emptyText}
+  // opts: {items, showCountry, place, onOk(i), emptyText, shows}
+  // shows: optional, channel id -> the show to tell on its row.
   // place: the country in the page's title; its flag isn't shown again here.
   function GuidePanel(ctx, opts) {
     var self = this;
@@ -46,7 +52,7 @@
     this.grid = new UI.VirtualGrid(gridOpts({
       items: this.items, cols: LIST.cols, tileH: LIST.tileH, rowGap: LIST.rowGap, colGap: LIST.colGap,
       height: opts.height || LIST.height, emptyText: opts.emptyText,
-      make: function (ch, i) { return guideRow(ctx, ch, i, opts.showCountry); },
+      make: function (ch, i) { return guideRow(ctx, ch, i, opts.showCountry, opts.shows && opts.shows[ch.id]); },
       ok: function (ch, i) { opts.onOk(i); },
       onFocus: function () { self.focusChanged(); }
     }));

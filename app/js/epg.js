@@ -8,7 +8,7 @@
     'Kan11.il': 3370462, 'Keshet12.il': 3340020, 'Channel13.il': 3328044, 'Now14.il': 3457869,
     'KanEducational.il': 3370497, 'Makan33.il': 3371021, 'KnessetChannel.il': 3362990
   };
-  var HOUR = 3600000, FRESH_MS = 30 * 60000;
+  var HOUR = 3600000, FRESH_MS = 30 * 60000, WAIT_MS = 10000;
   var cache = {}; // id -> { at, list }
 
   function stamp(ms) { // 2026-12-21T02:00+0000: the only time form the API accepts
@@ -49,6 +49,25 @@
       .catch(function () { cb(null); });
   }
 
+  // Gets the guides of these channels, for find(). cb() once: when all answered or failed, or after a while.
+  function load(ids, cb) {
+    var left = ids.length;
+    function done() { if (cb) cb(); cb = null; }
+    setTimeout(done, left ? WAIT_MS : 0);
+    ids.forEach(function (id) { App.Epg.lookup(id, function () { if (--left === 0) setTimeout(done, 0); }); });
+  }
+
+  // Shows on now or later with this in the title, in the guides loaded so far: [{ id, p }], the first on
+  // each channel, the soonest first.
+  function find(query, now) {
+    var q = query.trim().toLowerCase(), out = [];
+    for (var id in cache) {
+      var p = q && cache[id].list.filter(function (x) { return x.title && Date.parse(x.till) > now && x.title.toLowerCase().indexOf(q) >= 0; })[0];
+      if (p) out.push({ id: id, p: p });
+    }
+    return out.sort(function (a, b) { return Date.parse(a.p.since) - Date.parse(b.p.since); });
+  }
+
   // The programme's artwork, scaled by the guide's image server; null when it has none.
   function picture(p, w, h) {
     var wide = p.images && p.images['16x9'], url = wide && wide[0] && wide[0].templateUrl;
@@ -58,5 +77,5 @@
 
   function clock(iso) { return App.Format.clock(new Date(iso), App.Epg.h12); } // h12: the Settings choice
 
-  App.Epg = { clock: clock, ids: FREETV, guideUrl: guideUrl, nowNext: nowNext, picture: picture, lookup: lookup };
+  App.Epg = { clock: clock, ids: FREETV, guideUrl: guideUrl, nowNext: nowNext, picture: picture, lookup: lookup, load: load, find: find };
 })(window.App = window.App || {});

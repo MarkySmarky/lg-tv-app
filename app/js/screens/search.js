@@ -1,5 +1,5 @@
 // Search: type part of a name. Matching countries and categories show as a row; matching
-// channels as a guide list with a live preview. Focusing the text field opens the TV keyboard.
+// channels, by name or by a show in their guide, as a guide list with a live preview. Focusing the text field opens the TV keyboard.
 // Two sides, TV and radio; Right on the results changes sides. Radio is one country's stations: the one
 // opened last, else the person's own, which is downloaded only when the radio side is first shown.
 (function (App) {
@@ -78,9 +78,33 @@
     return null;
   };
 
+  // Adds the channels with a matching show to r, after the ones found by name. → channel id → its show.
+  // The guides are asked for once, at the first search.
+  Search.prototype.addShows = function (q, r) {
+    var self = this, byId = this.ctx.catalog.byId, shows = {};
+    if (!q) return shows;
+    if (!this.guides) {
+      this.guides = 'asked';
+      App.Epg.load(Object.keys(App.Epg.ids).filter(function (id) { return byId[id]; }), function () {
+        self.guides = 'here';
+        if (self.gone) return;
+        if (self.zone === 'input') self.runSearch(false, true);
+        else if (self.zone === 'side') self.runSearch();
+        else self.late = true;                                   // nothing moves under the focus: focusInput() shows them
+      });
+    }
+    App.Epg.find(q, Date.now()).forEach(function (hit) {
+      var ch = byId[hit.id];
+      if (!ch || r.channels.indexOf(ch) >= 0) return;
+      shows[hit.id] = hit.p;
+      r.channels.push(ch);
+    });
+    return shows;
+  };
+
   Search.prototype.label = function (i, name, r) {
     var n = r ? r.channels.length : 0;
-    this.sides[i].textContent = name + (r && this.input.value.trim() ? ' · ' + n + (n === LIMIT ? '+' : '') : '');
+    this.sides[i].textContent = name + (r && this.input.value.trim() ? ' · ' + n + (n >= LIMIT ? '+' : '') : '');
     this.sides[i].classList.toggle('on', this.radio === !!i);
   };
 
@@ -88,6 +112,8 @@
   Search.prototype.runSearch = function (failed, typed) {
     var self = this, q = this.input.value.trim(), radio = this.ctx.radio, none = { countries: [], categories: [], channels: [] };
     var tv = this.ctx.catalog.searchAll(q, LIMIT), stations = radio.current && radio.current.searchAll(q, LIMIT);
+    var shows = this.addShows(q, tv);
+    this.late = false;
     if (typed && q) this.pickSide(tv, stations);
     var cat = !this.radio ? null : failed ? radio.current : this.stations(), ctx = this.ctx, wait = this.radio && !cat;
     if (cat) ctx = App.stationsCtx(ctx, cat);
@@ -100,8 +126,9 @@
       .concat(r.categories.map(function (k) { return { type: 'category', id: k.id, item: k }; })));
     if (this.panel) { this.panel.destroy(); this.el.removeChild(this.panel.el); }
     this.panel = new App.Screens.GuidePanel(ctx, {
-      items: this.results, showCountry: !this.radio, height: this.row.length ? 544 : undefined,  // shorter under the matches row
+      items: this.results, showCountry: !this.radio, shows: this.radio ? null : shows, height: this.row.length ? 544 : undefined,  // shorter under the matches row
       emptyText: wait ? (this.missing ? 'Could not get the stations. Is the TV online?' : 'Getting the stations…')
+        : !this.radio && q && this.guides === 'asked' ? 'Looking in the TV guides…'
         : q && !this.row.length ? 'Nothing matches “' + q + '”. Press Down to search ' + (this.radio ? 'TV.' : 'radio.') : '',
       onOk: function (i) { self.play(i); }
     });
@@ -152,6 +179,7 @@
     this.leave();
     this.panel.stopPreview();
     this.zone = 'input';
+    if (this.late) this.runSearch();
     this.input.classList.add('focused');
     this.input.focus();
   };

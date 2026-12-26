@@ -196,6 +196,68 @@ test('search finds a channel by its name in another language', async ({ page }) 
   await watching(page, 'Kan 11');
 });
 
+// Guides for two channels, which answer when the test says so. asked: how many were requested.
+const guides = async (page) => {
+  const t = Date.now(), at = (min) => new Date(t + min * 60000).toISOString(), g = { asked: 0 };
+  const answered = new Promise((ok) => { g.answer = ok; });
+  await page.route('https://web.freetv.tv/**', async (r) => {
+    g.asked++;
+    await answered;
+    const kan = r.request().url().includes('=1&');
+    await r.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: kan
+      ? [{ title: 'סרט', since: at(-30), till: at(30) }, { title: 'חדשות הערב', since: at(30), till: at(60) }]
+      : [{ title: 'חדשות הבוקר', since: at(-10), till: at(10) }, { title: 'France', since: at(10), till: at(20) }] });
+  });
+  await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; App.Epg.ids['f24.fr'] = 2; });
+  return g;
+};
+const rows = (page) => page.locator('.screen:visible .guide .grow');
+
+test('search finds a show in the guides: its channel, with the title and when; the guides are asked for only then', async ({ page }) => {
+  const g = await guides(page);
+  await toSearch(page);
+  expect(g.asked).toBe(0);
+  await page.keyboard.type('חדש');
+  await expect(page.locator('.screen:visible .empty')).toHaveText('Looking in the TV guides…');
+  g.answer();
+  await expect(rows(page)).toHaveCount(2);
+  await expect(rows(page).first()).toContainText('France 24');
+  await expect(rows(page).first().locator('.where')).toHaveText('חדשות הבוקר · Now');
+  await expect(rows(page).last()).toContainText('Kan 11');
+  await expect(rows(page).last().locator('.where')).toHaveText(/^חדשות הערב\s· \d\d:\d\d$/);
+  await expect(page.locator('.screen:visible .side').first()).toHaveText('TV · 2');
+  await page.keyboard.type('ות');
+  await expect(rows(page)).toHaveCount(2);
+  expect(g.asked).toBe(2);
+  await press(page, 'ArrowDown', 'Enter');
+  await watching(page, 'France 24');
+});
+
+test('search: a channel found by name keeps its place and is not repeated for its shows', async ({ page }) => {
+  (await guides(page)).answer();
+  await toSearch(page);
+  await page.keyboard.type('fra');
+  await page.waitForTimeout(700);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).locator('.where')).toHaveText('France');
+});
+
+test('search: guides that come while the focus is on the results wait, so nothing moves under it', async ({ page }) => {
+  const g = await guides(page);
+  await page.evaluate(() => { App.ctx.catalog.byId['i24.il'].an = ['חדשות']; });
+  await toSearch(page);
+  await page.keyboard.type('חדשות');
+  await expect(rows(page)).toHaveCount(1);
+  await press(page, 'ArrowDown');
+  await expect(focused(page)).toContainText('i24 News');
+  g.answer();
+  await page.waitForTimeout(500);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(focused(page)).toContainText('i24 News');
+  await press(page, 'ArrowUp');
+  await expect(rows(page)).toHaveCount(3);
+});
+
 test('search finds a country and opens it', async ({ page }) => {
   await toSearch(page);
   await page.keyboard.type('isr');

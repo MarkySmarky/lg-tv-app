@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 // platform: also run that TV brand's adapter, platforms/<platform>/platform.js (it sets App.Platform).
-export function loadApp(files, { platform } = {}) {
-  const ctx = { console };
+// globals: what else the page would have, such as a fetch that answers for a site.
+export function loadApp(files, { platform, globals } = {}) {
+  const ctx = { console, ...globals };
   ctx.window = ctx;
   vm.createContext(ctx);
   const paths = files.map((f) => '../app/js/' + f);
