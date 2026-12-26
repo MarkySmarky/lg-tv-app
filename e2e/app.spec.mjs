@@ -186,6 +186,16 @@ test('search by name and play a result', async ({ page }) => {
   await watching(page, 'France 24');
 });
 
+test('search finds a channel by its name in another language', async ({ page }) => {
+  await toSearch(page);
+  await page.keyboard.type('כאן');
+  const results = page.locator('.screen:visible .guide .grow');
+  await expect(results).toHaveCount(1);
+  await expect(results.first()).toContainText('Kan 11');
+  await press(page, 'ArrowDown', 'Enter');
+  await watching(page, 'Kan 11');
+});
+
 test('search finds a country and opens it', async ({ page }) => {
   await toSearch(page);
   await page.keyboard.type('isr');

@@ -210,6 +210,17 @@ test('search ranks prefix matches first and is case-insensitive', () => {
   same(cat.search('  '), []);
 });
 
+test("search finds a channel by its other names, after the channels whose own name matches, and once", () => {
+  const ch = (id, n, an) => Object.assign({ id, n, c: 'IL', k: [], l: '', s: [] }, an && { an });
+  const cat = new App.Catalog({ countries: [], categories: [], channels: [
+    ch('c24', 'Channel 24', ['ערוץ 24', 'Keshet 12']), ch('hd', 'My Keshet 12'), ch('k12', 'Keshet 12', ['קשת 12', 'Keshet 12 HD']), ch('kan', 'Kan 11'),
+  ] }, new App.Store(memoryStorage()));
+  const ids = (q) => cat.searchAll(q).channels.map((c) => c.id);
+  same(ids('קשת'), ['k12']);
+  same(ids('24'), ['c24']);
+  same(ids('KESHET'), ['k12', 'hd', 'c24']);
+});
+
 test('isValidCatalog rejects empty/broken data', () => {
   assert.equal(App.isValidCatalog(data), true);
   assert.equal(App.isValidCatalog(null), false);

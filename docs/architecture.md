@@ -9,7 +9,7 @@ TV. Everything TV-specific lives in `platforms/<brand>/`; the contract for that 
 ```mermaid
 flowchart LR
   iptv["iptv-org public API<br/>(channels, streams, logos)"] -->|"~3 MB download, about twice a day"| worker["background worker on the TV<br/>catalog-build.js"]
-  worker -->|"channel list ~2.6 MB"| store["kept on the TV<br/>(its own storage)"]
+  worker -->|"channel list ~2.7 MB"| store["kept on the TV<br/>(its own storage)"]
   store --> app["Live TV app"]
   install["at install time:<br/>scripts/build-catalog.mjs"] -.->|"starting copy in the package"| app
   streams["stations' own servers"] -->|"video"| app
