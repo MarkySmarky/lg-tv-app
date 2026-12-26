@@ -27,7 +27,7 @@ only you can do on the TV, such as turning on Developer Mode.
 
 | Maker | Platform | Tested on | What you need |
 |---|---|---|---|
-| LG | webOS 5+ | a 2020 model | A free LG developer account |
+| LG | webOS 5+; webOS 4 (2018-2019) is experimental | a 2020 model; webOS 4 not yet on a real TV | A free LG developer account |
 | Samsung | Tizen 4.0+ | a 2018 model | Docker or Colima on the computer |
 | Android TV, Google TV, Fire TV, car head units (experimental) | Android 7+, Fire OS 6+ | not yet on a real device | `adb` for the ready-made app; Docker or Colima to build your own |
 

@@ -4,7 +4,7 @@ The same on every TV. How it is layered: [docs/architecture.md](../docs/architec
 
 ## Rules
 
-- App code (`app/`, `platforms/*/platform.js`) runs on old TV browsers: **ES2017 only**, classic
+- App code (`app/`, `platforms/*/platform.js`) runs on old TV browsers: **ES2016 only** (LG webOS 4 is Chromium 53: no `async`), classic
   `<script>` files (no modules, no bundler), no inline scripts. `npm test` checks all of this.
 - Anything drawn on screen follows [docs/design-system.md](../docs/design-system.md): colours live **only** in `app/themes.css`, and font
   sizes, weights, corners, motion and filters come from its lists. A new variable goes in every theme, a theme's CSS changes

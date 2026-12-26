@@ -13,6 +13,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
 - Flags fill their circles and cards again, on Home, Radio, Countries and in search. They stood too far to the right.
 - Radio: bars dance on the dial's scale whenever a station is heard, and the player on Home has bigger ones too.
 - Android: the big play sign behind the screens, and in the preview before a channel plays, is gone.
+- LG: a ready-made package, `LiveTV.ipk`, to install with an app instead of commands: [how](docs/install.md#with-an-app-no-commands).
+- LG TVs from 2018 and 2019 (webOS 4) can try the app. Experimental: it isn't tested on a real one yet.
 
 ## 1.0.0
 

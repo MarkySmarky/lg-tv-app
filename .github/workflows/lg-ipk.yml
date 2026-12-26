@@ -1,0 +1,61 @@
+name: lg-ipk
+
+# Packages the LG app on every merge to main and puts it on the `latest` release as LiveTV.ipk, for people who install it
+# with an app instead of commands (docs/install.md). LG packages aren't signed, so there is no key to keep. No channel list is
+# built or published here. LG's tools have known vulnerabilities (SECURITY.md): they run in a job that may only read, and
+# the job that may write runs none of them.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: lg-ipk
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Build the app
+        run: |
+          npm run build -- lg
+          if [ -e dist/lg/data ]; then echo "::error::dist/lg/data exists (a channel list must not be packaged)"; exit 1; fi
+      # The version is the one in platforms/lg/installer.mjs (npm test checks).
+      - name: Package it with LG's tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lg-tools" --ignore-scripts --save-exact @webos-tools/cli@3.2.6
+          mkdir -p "$RUNNER_TEMP/ipk"
+          "$RUNNER_TEMP/lg-tools/node_modules/.bin/ares-package" dist/lg -o "$RUNNER_TEMP/ipk" --no-minify
+          mv "$RUNNER_TEMP"/ipk/com.family.livetv_*_all.ipk LiveTV.ipk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lg-ipk
+          path: LiveTV.ipk
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # reads the package the build job made
+      contents: write # the package goes on the `latest` release
+    steps:
+      - name: Publish to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name lg-ipk
+          NOTES="Built from main on every merge: LiveTV.apk for Android, LiveTV.ipk for LG. How to install: https://github.com/MarkySmarky/live-tv/blob/main/docs/install.md"
+          gh release view latest >/dev/null 2>&1 || gh release create latest --prerelease --title "Latest build" --notes "$NOTES"
+          gh release edit latest --notes "$NOTES"
+          gh release upload latest LiveTV.ipk --clobber

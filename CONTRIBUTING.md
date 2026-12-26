@@ -35,4 +35,4 @@ then can't be merged until they are green.
    under *Unreleased* to a new `## <version>`.
 2. Merge it, then on GitHub: **Actions → release → Run workflow** (or `gh workflow run release`).
 
-The Android APK in the *Latest build* release is separate: it is rebuilt on every merge.
+The Android APK and the LG package in the *Latest build* release are separate: they are rebuilt on every merge.
