@@ -11,7 +11,7 @@ updating needs something from you, **minor** for something new, **patch** for fi
 - Search finds shows on now or in the next hours, on the Israeli channels that have a TV guide.
 - Home and Radio: the title and the button hints start on the same line as the cards, as the clock ends where they end.
 - Flags fill their circles and cards again, on Home, Radio, Countries and in search. They stood too far to the right.
-- Radio: bars dance on the dial's scale while the station plays, and the player on Home has bigger ones too.
+- Radio: bars dance on the dial's scale whenever a station is heard, and the player on Home has bigger ones too.
 - Android: the big play sign behind the screens, and in the preview before a channel plays, is gone.
 
 ## 1.0.0

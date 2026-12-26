@@ -162,6 +162,8 @@
     var onAir = this.isPlaying() && st.type === 'playing';
     this.el.classList.toggle('tuning', st.type === 'tuning');
     this.el.classList.toggle('onair', onAir && !this.resting);
+    // Its own sound before OK counts too, and that of a station that plays on while the needle is elsewhere.
+    this.el.classList.toggle('heard', !this.resting && (st.type === 'playing' || this.ctx.bar.on && this.ctx.bar.st.type === 'playing'));
     this.logos[this.at].classList.toggle('failed', failed);
     words.push(onAir ? 'On air' : st.type === 'tuning' ? 'Connecting…' : st.type === 'buffering' ? st.note : st.type === 'offair' ? App.Format.offAirShort(st.reason)
       : st.type !== 'idle' ? '' : failed ? (st.note ? 'Not on air right now. Press OK to try again.' : 'May be off-air') : st.note);
