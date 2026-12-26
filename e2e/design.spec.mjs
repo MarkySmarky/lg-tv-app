@@ -158,6 +158,7 @@ const STATES = [
   { name: 'Stations, while another plays', start: USED, stream: { type: 'playing' }, go: async (page) => { await behind(0)(page); await page.evaluate(() => App.ctx.show(new App.Screens.Dial(App.stationsCtx(App.ctx, App.ctx.radio.current), { country: 'IL' }))); await press(page, 'ArrowRight'); }, ready: '.dial .dsub' },
   { name: 'Stations, a flag that does not come', go: async (page) => { await listen(0)(page); await page.evaluate(() => document.querySelector('.dname .flag').onerror()); }, ready: '.flag-name' },
   { name: 'Favorites with stations', stream: { type: 'playing' }, go: async (page) => { await section('favorites')(page); await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown'); }, ready: '.pstate.radio' },
+  { name: 'Search, a show', stream: { type: 'playing' }, go: async (page) => { await section('search')(page); await type('evening', 'TV · 1')(page); await press(page, 'ArrowDown'); }, ready: '.grow.focused .found-show' },
   { name: 'Search, radio', stream: { type: 'playing' }, go: async (page) => { await radio(page); await section('search')(page); await type('a', /Radio in Israel · 11/)(page); await press(page, 'ArrowDown'); }, ready: '.side.on' },
   { name: 'Search, a side without results', go: async (page) => { await type('zzz', /Radio in Israel · 0/)(page); await press(page, 'ArrowUp', 'ArrowDown'); }, ready: '.side.focused' },
   { name: 'Stations, none to show', start: USED, go: async (page) => { await radio(page); await page.evaluate(() => { const s = App.ctx.store; s.setChoice('offAir', 'hide'); App.ctx.radio.current.data.channels.forEach((c) => s.markFailed(c.id, 'gone')); }); await page.evaluate(() => App.ctx.show(new App.Screens.Dial(App.stationsCtx(App.ctx, App.ctx.radio.current), { country: 'IL' }))); }, ready: '.dial.bare .dname' },
@@ -259,6 +260,7 @@ function prepare(now) {
     .map(([from, till, title, images]) => ({ since: at(from), till: at(till), title, images }));
   App.Epg.ids['kan.il'] = 1;
   App.Epg.lookup = (id, answer) => answer(id === 'kan.il' ? App.Epg.nowNext(shows, now) : null);
+  App.Epg.find = (q) => shows.filter((p) => p.title.toLowerCase().includes(q)).slice(0, 1).map((p) => ({ id: 'kan.il', p }));
 }
 
 test('every screen and every coloured style works in all seven themes', async ({ page }) => {

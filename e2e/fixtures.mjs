@@ -13,7 +13,7 @@ export const catalog = {
     { id: 'news', name: 'News', count: 4 },
   ],
   channels: [
-    { id: 'kan.il', n: 'Kan 11', o: 11, c: 'IL', k: ['news'], l: '', s: [{ u: 'https://s/kan-ok.m3u8', q: '' }] },
+    { id: 'kan.il', n: 'Kan 11', an: ['כאן 11'], o: 11, c: 'IL', k: ['news'], l: '', s: [{ u: 'https://s/kan-ok.m3u8', q: '' }] },
     { id: 'i24.il', n: 'i24 News', c: 'IL', k: ['news'], l: '', s: [{ u: 'https://s/i24-silent-dead.m3u8', q: '' }, { u: 'https://s/i24-ok.m3u8', q: '' }] },
     { id: 'gone.il', n: 'Gone TV', c: 'IL', k: [], l: '', s: [{ u: 'https://s/gone-dead.m3u8', q: '' }, { u: 'https://s/gone-hang.m3u8', q: '' }] },
     { id: 'f24.fr', n: 'France 24', c: 'FR', k: ['news', 'kids'], l: '', s: [{ u: 'https://s/f24-ok.m3u8', q: '' }] },

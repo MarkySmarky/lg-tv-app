@@ -9,7 +9,7 @@ TV. Everything TV-specific lives in `platforms/<brand>/`; the contract for that 
 ```mermaid
 flowchart LR
   iptv["iptv-org public API<br/>(channels, streams, logos)"] -->|"~3 MB download, about twice a day"| worker["background worker on the TV<br/>catalog-build.js"]
-  worker -->|"channel list ~2.6 MB"| store["kept on the TV<br/>(its own storage)"]
+  worker -->|"channel list ~2.7 MB"| store["kept on the TV<br/>(its own storage)"]
   store --> app["Live TV app"]
   install["at install time:<br/>scripts/build-catalog.mjs"] -.->|"starting copy in the package"| app
   streams["stations' own servers"] -->|"video"| app
@@ -90,6 +90,6 @@ and who does it (the agent, or the person at the TV), and `install` builds and i
 | `scripts/screenshots.mjs`, `scripts/screenshots/` | Draw the README's pictures: the real app, driven like a remote, showing invented channels and stations, on the TV of a rendered living room. The room itself is made with [Blender](../scripts/screenshots/blender/README.md). |
 | `tools/radio-test/` | Not part of the app: a test page to find out what radio plays on a real TV. [How to run it](../tools/radio-test/README.md). |
 | `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
-| `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.6 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
+| `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.7 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
 | `app/js/radio-build.js`, `radio-source.js` | Radio stations, one country at a time and only when Radio needs them: the TV asks [Radio Browser](https://www.radio-browser.info) for a country's 500 most played stations, keeps the ones a TV can play, merges duplicates and remembers the last five countries. |
 | `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). `security-reports`: looks for new private vulnerability reports every day (only where the owner set it up). `android-apk`: on every merge, builds and signs the Android APK (without a channel list) and replaces it in the *Latest build* release. |

@@ -6,7 +6,7 @@
   'use strict';
 
 // Raise when the list's shape or order changes: TVs holding an older list rebuild it at launch.
-const CATALOG_FORMAT = 2;
+const CATALOG_FORMAT = 3;
 App.CATALOG_FORMAT = CATALOG_FORMAT;
 
 const BAD_LOGO_FORMATS = new Set(['AVIF']); // not supported by the TV's Chromium 68 engine
@@ -113,6 +113,7 @@ function buildCatalog(raw, opts = {}) {
       l: pickLogo(logosByChannel.get(id)),
       s,
     });
+    if (ch.alt_names && ch.alt_names.length) out[out.length - 1].an = ch.alt_names;   // often the name in its own language
     if (LINEUP_IL[id]) out[out.length - 1].o = LINEUP_IL[id];
   }
   // Cable numbers first, then Israeli channels by type, then A-Z.

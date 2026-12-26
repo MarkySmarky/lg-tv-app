@@ -33,3 +33,46 @@ test('picture: the programme artwork at the asked size, over https; none is null
     assert.equal(Epg.picture(none, 360, 202), null);
   }
 });
+
+// The guide site, answering from lists by its own live id; a missing one fails.
+const guideApp = (lists) => {
+  const E = loadApp(['epg.js'], { globals: { setTimeout, fetch: async (url) => {
+    const list = lists[/liveId\[\]=(\d+)/.exec(url)[1]];
+    return { ok: !!list, status: list ? 200 : 500, json: async () => list.slice() };
+  } } }).Epg;
+  return { E, load: (ids) => new Promise((done) => E.load(ids, done)) };
+};
+const HOUR = 3600000, show = (title, from, till) => ({ title, since: new Date(Date.now() + from * HOUR).toISOString(), till: new Date(Date.now() + till * HOUR).toISOString() });
+const found = (E, q) => JSON.parse(JSON.stringify(E.find(q, Date.now()))).map((h) => [h.id, h.p.title]);
+
+test('find: shows on now or later by part of the title, the soonest first, one for each channel', async () => {
+  const { E, load } = guideApp({
+    3370462: [show('Evening News', 3, 4), show('Old News', -3, -2), show('Late News', 5, 6)],
+    3340020: [show('Film', -1, 1), show(null, 1, 2), show('NEWS now', -0.5, 0.5)],
+  });
+  await load(['Kan11.il', 'Keshet12.il']);
+  assert.deepEqual(found(E, 'news'), [['Keshet12.il', 'NEWS now'], ['Kan11.il', 'Evening News']]);
+  assert.deepEqual(found(E, 'old'), [], 'a show that is over is not found');
+  assert.deepEqual(found(E, ' '), []);
+});
+
+test('load: a guide that fails leaves the others to search', async () => {
+  const { E, load } = guideApp({ 3340020: [show('Film', -1, 1)] });
+  await load(['Kan11.il', 'Keshet12.il', 'NoGuide.il']);
+  assert.deepEqual(found(E, 'film'), [['Keshet12.il', 'Film']]);
+});
+
+test('load: a guide site that never answers is not waited for', async () => {
+  const E = loadApp(['epg.js'], { globals: { setTimeout: (fn) => setTimeout(fn, 5), fetch: () => new Promise(() => {}) } }).Epg;
+  let calls = 0;
+  await new Promise((done) => E.load(['Kan11.il'], () => { calls++; done(); }));
+  assert.equal(calls, 1);
+});
+
+test('load: with no channel to ask for, it answers without waiting, and never before it returns', async () => {
+  const { E } = guideApp({});
+  const at = Date.now();
+  let returned = false;
+  await new Promise((ok) => { E.load([], () => { assert.ok(returned); ok(); }); returned = true; });
+  assert.ok(Date.now() - at < 5000);
+});

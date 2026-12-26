@@ -108,15 +108,19 @@
       .slice(0, limit);
   };
 
+  // By name, then by the channel's other names (an), such as the one in its own language.
   Catalog.prototype.search = function (query, limit) {
     var q = (query || '').trim().toLowerCase();
     if (!q) return [];
-    var starts = [], contains = [], chans = this.data.channels;
+    var starts = [], contains = [], others = [], chans = this.data.channels;
+    function has(name) { return name.toLowerCase().indexOf(q) >= 0; }
     for (var i = 0; i < chans.length; i++) {
-      var n = chans[i].n.toLowerCase(), at = n.indexOf(q);
-      if (at === 0) starts.push(chans[i]); else if (at > 0) contains.push(chans[i]);
+      var ch = chans[i], at = ch.n.toLowerCase().indexOf(q);
+      if (at === 0) starts.push(ch);
+      else if (at > 0) contains.push(ch);
+      else if (ch.an && ch.an.some(has)) others.push(ch);
     }
-    return starts.concat(contains).slice(0, limit || 300);
+    return starts.concat(contains, others).slice(0, limit || 300);
   };
 
   // Countries screen: the TV's country and pinned countries first, then every country A–Z.

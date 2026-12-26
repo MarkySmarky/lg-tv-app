@@ -85,6 +85,15 @@ test('compact channel shape with streams sorted best-first', () => {
   });
 });
 
+test('a channel keeps its other names, so search can find them; without any, the list stays as small', () => {
+  const f = fixture();
+  f.channels[0].alt_names = ['כאן 11'];
+  f.channels[1].alt_names = [];
+  const { catalog } = buildCatalog(f);
+  assert.deepEqual(catalog.channels.find((c) => c.id === 'Kan11.il').an, ['כאן 11']);
+  assert.ok(!('an' in catalog.channels.find((c) => c.id === 'KidsUS.us')));
+});
+
 test('channel without a usable logo gets empty string', () => {
   const { catalog } = buildCatalog(fixture());
   assert.equal(catalog.channels.find((c) => c.id === 'KidsUS.us').l, '');
@@ -138,5 +147,5 @@ test('Israeli channels: cable numbers first, then by type (news, sport, kids), t
 
 test('the list carries its format number, so a TV can tell a list from an older app version', () => {
   assert.equal(buildCatalog(fixture()).catalog.v, Sandbox.CATALOG_FORMAT);
-  assert.ok(Sandbox.CATALOG_FORMAT >= 2);
+  assert.ok(Sandbox.CATALOG_FORMAT >= 3, 'lists from before other names were kept are built again');
 });
