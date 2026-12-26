@@ -9,8 +9,8 @@
 </p>
 
 About 10,000 live TV channels, and radio from around the world, in an app made for the remote. It is free, with no account,
-no ads and no tracking. It isn't in an app store: you, or your coding agent, build it from this repo and put it on your own TV.
-Change whatever you like on the way.
+no ads and no tracking. It isn't in an app store: your coding agent builds it from this repo and puts it on your own TV,
+with whatever you like changed on the way. For LG and Android there is also a ready-made package.
 
 https://github.com/user-attachments/assets/6b60d1f2-a1cd-4c53-8a03-a161b3c5ddcd
 
@@ -31,7 +31,11 @@ only you can do on the TV, such as turning on Developer Mode.
 | Samsung | Tizen 4.0+ | a 2018 model | Docker or Colima on the computer |
 | Android TV, Google TV, Fire TV, car head units (experimental) | Android 7+, Fire OS 6+ | not yet on a real device | `adb` for the ready-made app; Docker or Colima to build your own |
 
-Every computer also needs [Node.js](https://nodejs.org) 22+. Rather do it yourself? [Install by hand](docs/install.md).
+The computer also needs [Node.js](https://nodejs.org) 22+. Rather do it yourself? [Install by hand](docs/install.md).
+
+**No agent and no commands?** Install the ready-made package, rebuilt on every merge: on [LG](docs/install.md#with-an-app-no-commands)
+with a free app on a computer, on [Android](docs/install.md#without-a-computer) with no computer at all. Neither needs Node.js.
+
 Another TV? Your agent can [add its brand](platforms/AGENTS.md#adding-a-tv-brand), if the TV can install apps from a computer.
 
 ## Make it yours
