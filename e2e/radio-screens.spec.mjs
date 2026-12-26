@@ -402,19 +402,20 @@ test('a station that is off-air says so on the dial: OK tries again, Right moves
 
 const dancing = (page, where) => page.locator(where).evaluateAll((bars) => bars.filter((b) => getComputedStyle(b).animationName !== 'none').length);
 
-test('bars dance on the scale while the station plays, stop with it, and rest with the screen', async ({ page }) => {
+test('bars dance on the scale whenever a station is heard, stop with the sound, and rest with the screen', async ({ page }) => {
   await open(page);
   await toStations(page);
   const bars = '.dial .scale .eq b';
   await expect(page.locator('.dial .scale .eq i').first()).toBeAttached();
-  expect(await dancing(page, bars)).toBe(0);
+  await expect.poll(() => dancing(page, bars)).toBeGreaterThan(0);  // tuned to, without OK: it is heard
   await press(page, 'Enter');
   await hearing(page, 'Alef');
   const layers = await dancing(page, bars);
   expect(layers).toBeGreaterThan(5);
   expect(layers).toBeLessThan(16);                                 // each one is a layer that a slow TV draws
-  await press(page, 'ArrowRight');                                 // another station under the needle
-  await expect.poll(() => dancing(page, bars)).toBe(0);
+  await press(page, 'ArrowRight');                                 // another station under the needle: the first plays on
+  await expect(page.locator('.dial .dsub')).toContainText('Press OK to play');
+  expect(await dancing(page, bars)).toBe(layers);
   await press(page, 'ArrowLeft');
   await expect.poll(() => dancing(page, bars)).toBe(layers);
   await page.evaluate(() => { App.config.restAfter = 300; });
@@ -428,6 +429,15 @@ test('bars dance on the scale while the station plays, stop with it, and rest wi
   await expect.poll(() => dancing(page, bars)).toBe(0);
 });
 
+test('no sound, no bars: with silent previews the scale stays still until OK', async ({ page }) => {
+  await open(page, { settings: { autoPinned: 'IL', preview: 'silent' } });
+  await toStations(page);
+  await page.waitForTimeout(600);
+  expect(await dancing(page, '.eq b')).toBe(0);
+  await press(page, 'Enter');
+  await expect.poll(() => dancing(page, '.eq b')).toBeGreaterThan(0);
+});
+
 test('the player on Home has bars above the name, which keeps its room; Animations off holds all bars still', async ({ page }) => {
   await open(page);
   await toStations(page);
@@ -436,6 +446,7 @@ test('the player on Home has bars above the name, which keeps its room; Animatio
   await press(page, 'Escape', 'Escape');
   await expect(page.locator('#radiobar.playing')).toBeVisible();
   expect(await dancing(page, '#radiobar .waves i')).toBe(5);
+  expect(await page.locator('#radiobar .waves i').evaluateAll((all) => all.map((b) => getComputedStyle(b).animationIterationCount))).toEqual(Array(5).fill('infinite'));
   const name = await page.locator('#radiobar .rb-name').boundingBox(), bars = await page.locator('#radiobar .waves').boundingBox();
   expect(bars.height).toBeGreaterThan(24);
   expect(bars.y + bars.height).toBeLessThanOrEqual(name.y + 1);
