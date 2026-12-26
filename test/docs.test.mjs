@@ -71,6 +71,10 @@ test('the ready-made LG package is in the guide by hand, and the README says web
   assert.equal(readBrand('lg').minVersion, '4.0');
 });
 
+test('the README leads to the ready-made packages, for people without an agent', () => {
+  for (const at of ['with-an-app-no-commands', 'without-a-computer']) assert.ok(README.includes(`(docs/install.md#${at})`), at);
+});
+
 test('nobody is sent to install Tizen Studio', () => {
   for (const doc of [README, read('docs/install.md')]) assert.doesNotMatch(doc, /tizen-studio|Tizen Studio/);
   assert.doesNotMatch(AGENTS, /tizen-studio|Tizen Studio/);

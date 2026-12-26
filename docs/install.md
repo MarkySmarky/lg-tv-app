@@ -3,8 +3,9 @@
 Your coding agent does all of this for you: see [Install it](../README.md#install-it). This page is for doing it yourself, and for
 the parts on the TV.
 
-You need [Node.js](https://nodejs.org) 22+ and a computer on the
-same network as the TV:
+Ready-made packages, without commands or Node.js: [LG](#with-an-app-no-commands), [Android](#without-a-computer).
+
+For everything else you need [Node.js](https://nodejs.org) 22+ and a computer on the same network as the TV:
 
 ```sh
 git clone https://github.com/MarkySmarky/live-tv.git && cd live-tv && npm install
